@@ -13,5 +13,11 @@ namespace Metasia.Editor.Models.Settings
 
         [JsonPropertyName("mediaAccessorPriorityOrder")]
         public List<string> MediaAccessorPriorityOrder { get; set; } = [];
+
+        /// <summary>
+        /// 直近で指定したフォント。新しい順に保持する
+        /// </summary>
+        [JsonPropertyName("recentFonts")]
+        public List<string> RecentFonts { get; set; } = [];
     }
 }

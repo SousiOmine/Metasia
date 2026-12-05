@@ -12,6 +12,7 @@ using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Interactor;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Services;
 using ReactiveUI;
 
 namespace Metasia.Editor.ViewModels.Inspector.Properties;
@@ -30,7 +31,44 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _propertyIdentifier, value);
     }
 
-    public ObservableCollection<string> AvailableFonts { get; } = new();
+    public ObservableCollection<FontListItem> AvailableFonts { get; } = new();
+
+    /// <summary>
+    /// ComboBoxが選択している項目。項目オブジェクトを保持して選択状態を保つ
+    /// </summary>
+    public FontListItem? SelectedFontItem
+    {
+        get => _selectedFontItem;
+        set
+        {
+            if (ReferenceEquals(_selectedFontItem, value))
+            {
+                return;
+            }
+
+            if (value is null || value.IsSeparator || value.IsHeader)
+            {
+                if (!_isRebuildingFontList)
+                {
+                    RestoreSelectedFontItem();
+                }
+                return;
+            }
+
+            _selectedFontItem = value;
+            this.RaisePropertyChanged(nameof(SelectedFontItem));
+
+            if (_isRebuildingFontList)
+            {
+                return;
+            }
+
+            if (!string.Equals(_selectedFont, value.Name, StringComparison.CurrentCultureIgnoreCase))
+            {
+                SelectedFont = value.Name;
+            }
+        }
+    }
 
     public string SelectedFont
     {
@@ -40,10 +78,19 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
             var sanitized = string.IsNullOrWhiteSpace(value) ? MetaFontParam.Default.FamilyName : value;
             if (_selectedFont == sanitized)
             {
+                NormalizeSelectedFontItem();
                 return;
             }
             EnsureFontExists(sanitized);
             this.RaiseAndSetIfChanged(ref _selectedFont, sanitized);
+            NormalizeSelectedFontItem();
+
+            if (!_suppressChangeEvents)
+            {
+                _fontCatalogService.RegisterRecentFont(sanitized);
+                AddRecentFont(sanitized);
+            }
+
             ApplyFontChange();
         }
     }
@@ -79,14 +126,22 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
     private string _propertyDisplayName = string.Empty;
     private string _propertyIdentifier = string.Empty;
     private string _selectedFont = MetaFontParam.Default.FamilyName;
+    private FontListItem? _selectedFontItem;
     private bool _isBold;
     private bool _isItalic;
     private MetaFontParam _propertyValue;
     private bool _suppressChangeEvents;
+    private bool _isRebuildingFontList;
+
+    private readonly List<string> _allFonts = new();
+    private readonly List<string> _recentFonts = new();
+    private readonly Dictionary<string, FontListItem> _fontItems = new(StringComparer.CurrentCultureIgnoreCase);
+    private readonly Dictionary<string, FontListItem> _recentFontItems = new(StringComparer.CurrentCultureIgnoreCase);
 
     private readonly ISelectionState _selectionState;
     private readonly IEditCommandManager _editCommandManager;
     private readonly IProjectState _projectState;
+    private readonly IFontCatalogService _fontCatalogService;
     private readonly bool _allowMultiClipApply;
     private readonly IMetasiaObject? _owner;
 
@@ -97,6 +152,7 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
         string propertyIdentifier,
         MetaFontParam target,
         IEnumerable<string> installedFonts,
+        IFontCatalogService fontCatalogService,
         bool allowMultiClipApply = true,
         IMetasiaObject? owner = null)
     {
@@ -106,23 +162,32 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
         ArgumentNullException.ThrowIfNull(propertyIdentifier);
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(installedFonts);
+        ArgumentNullException.ThrowIfNull(fontCatalogService);
 
         _selectionState = selectionState;
         _editCommandManager = editCommandManager;
         _projectState = projectState;
+        _fontCatalogService = fontCatalogService;
         _allowMultiClipApply = allowMultiClipApply;
         _owner = owner;
         _propertyIdentifier = propertyIdentifier;
         _propertyDisplayName = propertyIdentifier;
         _propertyValue = target.Clone();
 
-        foreach (var font in installedFonts.Distinct(StringComparer.CurrentCultureIgnoreCase)
-                                          .OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase))
-        {
-            EnsureFontExists(font);
-        }
+        _allFonts.AddRange(installedFonts
+            .Where(font => !string.IsNullOrWhiteSpace(font))
+            .Select(font => font.Trim())
+            .Distinct(StringComparer.CurrentCultureIgnoreCase)
+            .OrderBy(font => font, StringComparer.CurrentCultureIgnoreCase));
+
+        _recentFonts.AddRange(fontCatalogService.GetRecentFonts()
+            .Where(font => !string.IsNullOrWhiteSpace(font))
+            .Select(font => font.Trim())
+            .Distinct(StringComparer.CurrentCultureIgnoreCase)
+            .Take(FontCatalogService.MaxRecentFonts));
 
         EnsureFontExists(_propertyValue.FamilyName);
+        RebuildAvailableFonts();
 
         _selectionState.SelectionChanged += OnSelectionChanged;
         _projectState.TimelineChanged += OnTimelineChanged;
@@ -178,18 +243,149 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
         {
             return;
         }
-        if (AvailableFonts.Any(x => string.Equals(x, font, StringComparison.CurrentCultureIgnoreCase)))
+
+        string trimmed = font.Trim();
+        if (_allFonts.Any(name => string.Equals(name, trimmed, StringComparison.CurrentCultureIgnoreCase)))
         {
             return;
         }
 
         var insertIndex = 0;
-        while (insertIndex < AvailableFonts.Count &&
-               string.Compare(AvailableFonts[insertIndex], font, StringComparison.CurrentCultureIgnoreCase) < 0)
+        while (insertIndex < _allFonts.Count &&
+               string.Compare(_allFonts[insertIndex], trimmed, StringComparison.CurrentCultureIgnoreCase) < 0)
         {
             insertIndex++;
         }
-        AvailableFonts.Insert(insertIndex, font);
+        _allFonts.Insert(insertIndex, trimmed);
+        RebuildAvailableFonts();
+    }
+
+    private void AddRecentFont(string font)
+    {
+        _recentFonts.RemoveAll(name => string.Equals(name, font, StringComparison.CurrentCultureIgnoreCase));
+        _recentFonts.Insert(0, font);
+
+        if (_recentFonts.Count > FontCatalogService.MaxRecentFonts)
+        {
+            _recentFonts.RemoveRange(FontCatalogService.MaxRecentFonts, _recentFonts.Count - FontCatalogService.MaxRecentFonts);
+        }
+    }
+
+    /// <summary>
+    /// 最近使ったフォント、区切り、通常一覧の順に並べ直す。
+    /// 最近使ったフォントは通常一覧にも残すため、同じ名前の項目が2つ存在する。
+    /// </summary>
+    private void RebuildAvailableFonts()
+    {
+        var desired = new List<FontListItem>();
+        var recentNames = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
+        var recentItems = new List<FontListItem>();
+
+        foreach (var font in _recentFonts)
+        {
+            if (string.IsNullOrWhiteSpace(font) || !recentNames.Add(font))
+            {
+                continue;
+            }
+
+            recentItems.Add(GetRecentFontItem(font));
+        }
+
+        if (recentItems.Count > 0)
+        {
+            desired.Add(FontListItem.Header);
+            desired.AddRange(recentItems);
+
+            if (_allFonts.Count > 0)
+            {
+                desired.Add(FontListItem.Separator);
+            }
+        }
+
+        foreach (var font in _allFonts)
+        {
+            desired.Add(GetFontItem(font));
+        }
+
+        _isRebuildingFontList = true;
+        try
+        {
+            AvailableFonts.Clear();
+            foreach (var item in desired)
+            {
+                AvailableFonts.Add(item);
+            }
+
+            _selectedFontItem = SelectPreferredFontItem(_selectedFont);
+            this.RaisePropertyChanged(nameof(SelectedFontItem));
+        }
+        finally
+        {
+            _isRebuildingFontList = false;
+        }
+    }
+
+    /// <summary>
+    /// フォント一覧を最新の最近使ったフォントで並べ直し、選択位置を返す
+    /// </summary>
+    public int RefreshFontList()
+    {
+        RebuildAvailableFonts();
+        return _selectedFontItem is null ? -1 : AvailableFonts.IndexOf(_selectedFontItem);
+    }
+
+    /// <summary>
+    /// 現在のフォント名に対応する項目を選び直す。区切りや一覧から消えた項目は選ばない
+    /// </summary>
+    private void NormalizeSelectedFontItem()
+    {
+        if (_selectedFontItem is null
+            || _selectedFontItem.IsSeparator
+            || _selectedFontItem.IsHeader
+            || !string.Equals(_selectedFontItem.Name, _selectedFont, StringComparison.CurrentCultureIgnoreCase)
+            || !AvailableFonts.Contains(_selectedFontItem))
+        {
+            _selectedFontItem = SelectPreferredFontItem(_selectedFont);
+        }
+
+        this.RaisePropertyChanged(nameof(SelectedFontItem));
+    }
+
+    private void RestoreSelectedFontItem()
+    {
+        NormalizeSelectedFontItem();
+    }
+
+    private FontListItem SelectPreferredFontItem(string font)
+    {
+        if (_recentFonts.Any(name => string.Equals(name, font, StringComparison.CurrentCultureIgnoreCase)))
+        {
+            return GetRecentFontItem(font);
+        }
+
+        return GetFontItem(font);
+    }
+
+    private FontListItem GetFontItem(string font)
+    {
+        if (!_fontItems.TryGetValue(font, out var item))
+        {
+            item = new FontListItem(font);
+            _fontItems[font] = item;
+        }
+
+        return item;
+    }
+
+    private FontListItem GetRecentFontItem(string font)
+    {
+        if (!_recentFontItems.TryGetValue(font, out var item))
+        {
+            item = new FontListItem(font, isRecent: true);
+            _recentFontItems[font] = item;
+        }
+
+        return item;
     }
 
     private void OnSelectionChanged()

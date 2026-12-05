@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:Metasia.Editor.ViewModels.Inspector.Properties"
+             xmlns:models="using:Metasia.Editor.Models"
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="50"
              x:Class="Metasia.Editor.Views.Inspector.Properties.MetaFontParamPropertyView"
              x:DataType="vm:MetaFontParamPropertyViewModel">
@@ -12,13 +13,42 @@
                    HorizontalAlignment="Center"
                    Width="100"
                    Margin="1"/>
-        <ComboBox ItemsSource="{Binding AvailableFonts}"
-                  SelectedItem="{Binding SelectedFont, Mode=TwoWay}"
+        <ComboBox x:Name="FontComboBox"
+                  ItemsSource="{Binding AvailableFonts}"
+                  SelectedItem="{Binding SelectedFontItem, Mode=TwoWay}"
+                  HorizontalContentAlignment="Stretch"
                   ToolTip.Tip="フォントを選択"
                   Width="220"
                   MinWidth="180"
+                  MaxDropDownHeight="420"
                   HorizontalAlignment="Center"
-                  Margin="2,8,0,0"/>
+                  Margin="2,8,0,0">
+            <ComboBox.ItemContainerTheme>
+                <ControlTheme TargetType="ComboBoxItem"
+                              BasedOn="{StaticResource {x:Type ComboBoxItem}}"
+                              x:DataType="models:FontListItem">
+                    <Setter Property="IsEnabled" Value="{Binding IsSelectable}"/>
+                </ControlTheme>
+            </ComboBox.ItemContainerTheme>
+            <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="models:FontListItem">
+                    <Grid>
+                        <TextBlock Text="{Binding Name}"
+                                   FontFamily="{Binding PreviewFontFamily}"
+                                   IsVisible="{Binding IsFont}"/>
+                        <TextBlock Text="最近使ったフォント"
+                                   Foreground="#6B7280"
+                                   FontSize="11"
+                                   IsVisible="{Binding IsHeader}"/>
+                        <Border Height="1"
+                                Background="#C8C8C8"
+                                Margin="0,4"
+                                HorizontalAlignment="Stretch"
+                                IsVisible="{Binding IsSeparator}"/>
+                    </Grid>
+                </DataTemplate>
+            </ComboBox.ItemTemplate>
+        </ComboBox>
         <CheckBox Content="B"
                   ToolTip.Tip="Bold"
                   IsChecked="{Binding IsBold, Mode=TwoWay}"
