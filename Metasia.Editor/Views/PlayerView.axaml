@@ -22,19 +22,52 @@
 						Minimum="{Binding SliderMinimum}" Maximum="{Binding SliderMaximum}" Value="{Binding Frame}"
                         TrackThickness="10"
 						SelectStartValue="{Binding SliderSelectionStart}" SelectEndValue="{Binding SliderSelectionEnd}" Padding="4"/>
-				<StackPanel Grid.Column="2" Orientation="Horizontal">
-					<Button Height="32" IsVisible="{Binding !IsPlaying}"
-							Command="{Binding Play}">
+				<StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+					<StackPanel.Styles>
+						<Style Selector="Button">
+							<Setter Property="Width" Value="34"/>
+							<Setter Property="Height" Value="32"/>
+							<Setter Property="Padding" Value="0"/>
+							<Setter Property="HorizontalContentAlignment" Value="Center"/>
+							<Setter Property="VerticalContentAlignment" Value="Center"/>
+						</Style>
+						<Style Selector="PathIcon">
+							<Setter Property="Width" Value="16"/>
+							<Setter Property="Height" Value="16"/>
+						</Style>
+					</StackPanel.Styles>
+					<Button IsVisible="{Binding !IsPlaying}"
+					        Command="{Binding Play}"
+					        ToolTip.Tip="再生"
+					        AutomationProperties.Name="再生">
 						<PathIcon Data="{StaticResource play_regular}" />
 					</Button>
-					<Button Height="32" IsVisible="{Binding IsPlaying}"
-							Command="{Binding Pause}">
+					<Button IsVisible="{Binding IsPlaying}"
+					        Command="{Binding Pause}"
+					        ToolTip.Tip="一時停止"
+					        AutomationProperties.Name="一時停止">
 						<PathIcon Data="{StaticResource pause_regular}" />
 					</Button>
-					<Button Height="32" Content="＜" Command="{Binding PreviousFrame}"/>
-					<Button Height="32" Content="＞" Command="{Binding NextFrame}"/>
-					<Button Height="32" Content="|&lt;" Command="{Binding SetSelectionStart}"/>
-					<Button Height="32" Content="&gt;|" Command="{Binding SetSelectionEnd}"/>
+					<Button Command="{Binding PreviousFrame}"
+					        ToolTip.Tip="1フレーム戻る"
+					        AutomationProperties.Name="1フレーム戻る">
+						<PathIcon Data="{StaticResource previous_frame_regular}" />
+					</Button>
+					<Button Command="{Binding NextFrame}"
+					        ToolTip.Tip="1フレーム進む"
+					        AutomationProperties.Name="1フレーム進む">
+						<PathIcon Data="{StaticResource next_frame_regular}" />
+					</Button>
+					<Button Command="{Binding SetSelectionStart}"
+					        ToolTip.Tip="選択範囲の開始を現在位置に設定"
+					        AutomationProperties.Name="選択範囲の開始を現在位置に設定">
+						<PathIcon Data="{StaticResource selection_start_regular}" />
+					</Button>
+					<Button Command="{Binding SetSelectionEnd}"
+					        ToolTip.Tip="選択範囲の終了を現在位置に設定"
+					        AutomationProperties.Name="選択範囲の終了を現在位置に設定">
+						<PathIcon Data="{StaticResource selection_end_regular}" />
+					</Button>
 				</StackPanel>
 				
 			</Grid>
