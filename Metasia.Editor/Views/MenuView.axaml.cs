@@ -21,6 +21,7 @@ namespace Metasia.Editor.Views
         private MenuViewModel? _viewModel => DataContext as MenuViewModel;
         private IDisposable? _newProjectHandlerDisposable;
         private IDisposable? _outputHandlerDisposable;
+        private IDisposable? _projectSettingsHandlerDisposable;
         private OutputWindow? _outputWindow;
         private NotificationHistoryWindow? _notificationHistoryWindow;
         private IDisposable? _openSettingsHandlerDisposable;
@@ -40,12 +41,14 @@ namespace Metasia.Editor.Views
             _newProjectHandlerDisposable?.Dispose();
             _openSettingsHandlerDisposable?.Dispose();
             _outputHandlerDisposable?.Dispose();
+            _projectSettingsHandlerDisposable?.Dispose();
             _pluginListHandlerDisposable?.Dispose();
             _openPluginSettingsHandlerDisposable?.Dispose();
             _aboutHandlerDisposable?.Dispose();
             _openNotificationsHandlerDisposable?.Dispose();
             _newProjectHandlerDisposable = null;
             _outputHandlerDisposable = null;
+            _projectSettingsHandlerDisposable = null;
             _outputWindow?.Close();
             _outputWindow = null;
             _notificationHistoryWindow?.Close();
@@ -122,6 +125,32 @@ namespace Metasia.Editor.Views
                     System.Diagnostics.Debug.WriteLine($"Error in OutputInteraction handler: {ex.Message}");
                     NotifyError("出力ウィンドウ失敗", $"出力ウィンドウの表示に失敗しました。\n{ex.Message}");
                     interaction.SetOutput(null);
+                }
+            });
+
+            _projectSettingsHandlerDisposable = viewModel.ProjectSettingsInteraction.RegisterHandler(async interaction =>
+            {
+                try
+                {
+                    var dialog = new ProjectSettingsDialog()
+                    {
+                        DataContext = interaction.Input
+                    };
+                    if (TopLevel.GetTopLevel(this) is Window window)
+                    {
+                        var result = await dialog.ShowDialog<bool>(window);
+                        interaction.SetOutput(result);
+                    }
+                    else
+                    {
+                        interaction.SetOutput(false);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Error in ProjectSettingsInteraction handler: {ex.Message}");
+                    NotifyError("プロジェクト設定ダイアログ失敗", $"プロジェクト設定ダイアログの表示に失敗しました。\n{ex.Message}");
+                    interaction.SetOutput(false);
                 }
             });
 
@@ -262,12 +291,14 @@ namespace Metasia.Editor.Views
             _newProjectHandlerDisposable?.Dispose();
             _openSettingsHandlerDisposable?.Dispose();
             _outputHandlerDisposable?.Dispose();
+            _projectSettingsHandlerDisposable?.Dispose();
             _pluginListHandlerDisposable?.Dispose();
             _openPluginSettingsHandlerDisposable?.Dispose();
             _openNotificationsHandlerDisposable?.Dispose();
             _aboutHandlerDisposable?.Dispose();
             _newProjectHandlerDisposable = null;
             _outputHandlerDisposable = null;
+            _projectSettingsHandlerDisposable = null;
             _outputWindow?.Close();
             _outputWindow = null;
             _notificationHistoryWindow?.Close();

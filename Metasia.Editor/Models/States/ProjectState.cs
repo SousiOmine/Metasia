@@ -5,6 +5,7 @@ using System;
 using System.Threading.Tasks;
 using Metasia.Core.Objects;
 using Metasia.Core.Project;
+using Metasia.Core.Sounds;
 using Metasia.Editor.Models.Projects;
 using SkiaSharp;
 
@@ -42,6 +43,11 @@ public class ProjectState : IProjectState
     /// プロジェクトが閉じられたときに発生するイベント
     /// </summary>
     public event Action? ProjectClosed;
+
+    /// <summary>
+    /// プロジェクト設定が変更されたときに発生するイベント
+    /// </summary>
+    public event Action? ProjectSettingsChanged;
 
     /// <summary>
     /// タイムラインが変更されたときに発生するイベント
@@ -87,7 +93,7 @@ public class ProjectState : IProjectState
     public async Task LoadProjectAsync(MetasiaEditorProject project)
     {
         _currentProject = project;
-        _currentProjectInfo = new ProjectInfo(project.ProjectFile.Framerate, new SKSize(project.ProjectFile.Resolution.Width, project.ProjectFile.Resolution.Height), 44100, 2);
+        _currentProjectInfo = project.CreateMetasiaProject().Info;
 
         await Task.Delay(100);
 
@@ -107,6 +113,43 @@ public class ProjectState : IProjectState
         _currentProjectInfo = null;
         _isDirty = false;
         ProjectClosed?.Invoke();
+    }
+
+    /// <summary>
+    /// 開いているプロジェクトの設定を変更する。
+    /// プロジェクトファイルとCurrentProjectInfoを同時に更新し、未保存の変更として扱う。
+    /// </summary>
+    public void ApplyProjectSettings(ProjectSettings settings)
+    {
+        if (_currentProject is null || _currentProjectInfo is null)
+        {
+            throw new InvalidOperationException("プロジェクトが読み込まれていないため、設定を変更できません。");
+        }
+
+        string? validationError = settings.Validate();
+        if (validationError is not null)
+        {
+            throw new ArgumentException(validationError, nameof(settings));
+        }
+
+        _currentProjectInfo.Framerate = settings.Framerate;
+        _currentProjectInfo.Size = new SKSize(settings.Width, settings.Height);
+        _currentProjectInfo.AudioSamplingRate = settings.AudioSamplingRate;
+        _currentProjectInfo.AudioChannelLayout = settings.AudioChannelLayout;
+
+        MetasiaProjectFile projectFile = _currentProject.ProjectFile;
+        projectFile.Framerate = settings.Framerate;
+        projectFile.Resolution = new VideoResolution
+        {
+            Width = settings.Width,
+            Height = settings.Height
+        };
+        projectFile.AudioSamplingRate = settings.AudioSamplingRate;
+        projectFile.AudioChannels = (int)settings.AudioChannelLayout;
+        projectFile.AudioChannelLayout = AudioChannelLayouts.ToName(settings.AudioChannelLayout);
+
+        IsDirty = true;
+        ProjectSettingsChanged?.Invoke();
     }
 
     /// <summary>

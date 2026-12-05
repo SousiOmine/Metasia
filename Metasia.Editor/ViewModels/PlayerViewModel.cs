@@ -201,8 +201,16 @@ namespace Metasia.Editor.ViewModels
             playbackState.PlaybackPaused += OnPlaybackPaused;
             playbackState.PlaybackSeeked += OnPlaybackFrameChanged;
             projectState.TimelineChanged += UpdateSlider;
+            projectState.ProjectSettingsChanged += OnProjectSettingsChanged;
 
             OnPlaybackFrameChanged();
+            NotifyProjectChanged();
+        }
+
+        private void OnProjectSettingsChanged()
+        {
+            playbackState.ImageCache?.Clear();
+            this.RaisePropertyChanged(nameof(CurrentTime));
             NotifyProjectChanged();
         }
 
@@ -269,6 +277,7 @@ namespace Metasia.Editor.ViewModels
                 playbackState.PlaybackPaused -= OnPlaybackPaused;
                 playbackState.PlaybackSeeked -= OnPlaybackFrameChanged;
                 projectState.TimelineChanged -= UpdateSlider;
+                projectState.ProjectSettingsChanged -= OnProjectSettingsChanged;
                 _editCommandManager.CommandExecuted -= OnCommandExecuted;
                 _editCommandManager.CommandPreviewExecuted -= OnCommandPreviewExecuted;
                 _editCommandManager.CommandUndone -= OnCommandUndone;

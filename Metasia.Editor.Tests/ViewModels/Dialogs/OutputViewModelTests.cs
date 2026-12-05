@@ -287,6 +287,7 @@ public class OutputViewModelTests
         }
 
         public event Action? ProjectLoaded;
+        public event Action? ProjectSettingsChanged;
         public event Action? ProjectClosed;
         public event Action? TimelineChanged;
         public event Action? CurrentTimelineChanged;
@@ -315,6 +316,11 @@ public class OutputViewModelTests
         public void MarkProjectSaved()
         {
             IsDirty = false;
+        }
+
+        public void ApplyProjectSettings(ProjectSettings settings)
+        {
+            ProjectSettingsChanged?.Invoke();
         }
 
         public void Dispose()

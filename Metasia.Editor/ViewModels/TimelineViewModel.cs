@@ -203,6 +203,7 @@ namespace Metasia.Editor.ViewModels
             editCommandManager.CommandUndone += OnCommandUndoneForControl;
             editCommandManager.CommandRedone += OnCommandRedoneForControl;
             _projectState.TimelineChanged += OnTimelineChangedForWidth;
+            _projectState.ProjectSettingsChanged += OnProjectSettingsChanged;
 
             UpdateControlLayerHighlights();
             UpdateInvalidAreas();
@@ -415,9 +416,23 @@ namespace Metasia.Editor.ViewModels
                 editCommandManager.CommandUndone -= OnCommandUndoneForControl;
                 editCommandManager.CommandRedone -= OnCommandRedoneForControl;
                 _projectState.TimelineChanged -= OnTimelineChangedForWidth;
+                _projectState.ProjectSettingsChanged -= OnProjectSettingsChanged;
             }
 
             base.Dispose(disposing);
+        }
+
+        /// <summary>
+        /// プロジェクト設定の変更をタイムライン表示に反映する
+        /// </summary>
+        private void OnProjectSettingsChanged()
+        {
+            if (_projectState.CurrentProjectInfo is null)
+            {
+                return;
+            }
+
+            FrameRate = _projectState.CurrentProjectInfo.Framerate;
         }
 
         private LayerObject? FindOwnerLayer(ClipObject targetObject)

@@ -48,6 +48,19 @@ public interface IProjectState : IDisposable
     event Action? ProjectLoaded;
 
     /// <summary>
+    /// プロジェクト設定が変更された時に発生するイベント
+    /// </summary>
+    event Action? ProjectSettingsChanged;
+
+    /// <summary>
+    /// 開いているプロジェクトの設定を変更する
+    /// </summary>
+    /// <param name="settings">変更後の設定</param>
+    /// <exception cref="InvalidOperationException">プロジェクトが開かれていない場合</exception>
+    /// <exception cref="ArgumentException">設定値が不正な場合</exception>
+    void ApplyProjectSettings(ProjectSettings settings);
+
+    /// <summary>
     /// プロジェクトが閉じられた時に発生するイベント
     /// </summary>
     event Action? ProjectClosed;
