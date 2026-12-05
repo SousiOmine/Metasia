@@ -1,9 +1,10 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
 using System.Buffers;
-using System.Diagnostics;
 using System.Threading;
 using Metasia.Core.Sounds;
 using Miniaudio.Net;
@@ -19,14 +20,15 @@ public sealed class MiniaudioService : IAudioService
     private AudioFormat _format;
     private readonly uint _bufferCapacityInFrames;
     private readonly object _gate = new();
+    private readonly ILogger<MiniaudioService> _logger;
     private bool _disposed;
 
-    public MiniaudioService()
-        : this(sampleRate: 44100, channels: 2)
+    public MiniaudioService(ILogger<MiniaudioService>? logger = null)
+        : this(sampleRate: 44100, channels: 2, logger: logger)
     {
     }
 
-    public MiniaudioService(uint sampleRate, uint channels, uint bufferCapacityInFrames = 8192)
+    public MiniaudioService(uint sampleRate, uint channels, uint bufferCapacityInFrames = 8192, ILogger<MiniaudioService>? logger = null)
     {
         if (sampleRate == 0) throw new ArgumentOutOfRangeException(nameof(sampleRate));
         if (channels == 0) throw new ArgumentOutOfRangeException(nameof(channels));
@@ -36,6 +38,7 @@ public sealed class MiniaudioService : IAudioService
         _channels = channels;
         _format = new AudioFormat((int)sampleRate, (int)channels);
         _bufferCapacityInFrames = bufferCapacityInFrames;
+        _logger = logger ?? NullLogger<MiniaudioService>.Instance;
 
         (_engine, _stream) = CreateResources(sampleRate, channels, bufferCapacityInFrames);
     }
@@ -66,7 +69,7 @@ public sealed class MiniaudioService : IAudioService
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"MiniaudioService の出力フォーマット切り替えに失敗: {ex.Message}");
+                _logger.LogWarning(ex, "出力フォーマットを切り替えられませんでした。サンプルレート: {SampleRate}, チャンネル数: {ChannelCount}", sampleRate, channelCount);
             }
 
             if (channelCount == 2)
@@ -81,7 +84,7 @@ public sealed class MiniaudioService : IAudioService
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"MiniaudioService のステレオへの復帰に失敗: {ex.Message}");
+                _logger.LogError(ex, "ステレオ出力への復帰に失敗しました。");
             }
 
             return false;

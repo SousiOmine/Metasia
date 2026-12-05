@@ -8,6 +8,8 @@ using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Services;
 using System;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Metasia.Editor.ViewModels.Timeline;
 
@@ -19,6 +21,7 @@ public class ClipViewModelFactory : IClipViewModelFactory
     private readonly ISelectionState selectionState;
     private readonly IProjectState projectState;
     private readonly IFileDialogService fileDialogService;
+    private readonly ILogger<ClipViewModel> _logger;
 
     public ClipViewModelFactory(
         IEditCommandManager editCommandManager,
@@ -26,7 +29,8 @@ public class ClipViewModelFactory : IClipViewModelFactory
         IClipColorProvider clipColorProvider,
         ISelectionState selectionState,
         IProjectState projectState,
-        IFileDialogService fileDialogService)
+        IFileDialogService fileDialogService,
+        ILogger<ClipViewModel>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(editCommandManager);
         ArgumentNullException.ThrowIfNull(timelineViewStateStore);
@@ -40,6 +44,7 @@ public class ClipViewModelFactory : IClipViewModelFactory
         this.selectionState = selectionState;
         this.projectState = projectState;
         this.fileDialogService = fileDialogService;
+        _logger = logger ?? NullLogger<ClipViewModel>.Instance;
     }
 
     public ClipViewModel Create(ClipObject targetObject, TimelineViewModel parentTimeline)
@@ -47,6 +52,6 @@ public class ClipViewModelFactory : IClipViewModelFactory
         ArgumentNullException.ThrowIfNull(targetObject);
         ArgumentNullException.ThrowIfNull(parentTimeline);
         var viewState = timelineViewStateStore.GetViewState(parentTimeline.Timeline.Id);
-        return new ClipViewModel(targetObject, parentTimeline, editCommandManager, viewState, clipColorProvider, selectionState, projectState, fileDialogService);
+        return new ClipViewModel(targetObject, parentTimeline, editCommandManager, viewState, clipColorProvider, selectionState, projectState, fileDialogService, _logger);
     }
 }

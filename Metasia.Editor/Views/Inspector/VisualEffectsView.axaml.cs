@@ -2,7 +2,8 @@ using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Metasia.Editor.Services.Logging;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
@@ -30,7 +31,7 @@ public partial class VisualEffectsView : UserControl
                 {
                     if (TopLevel.GetTopLevel(this) is not Window ownerWindow)
                     {
-                        Debug.WriteLine("VisualEffectsView: Owning window was not found when opening NewObjectSelectWindow.");
+                        AppLogging.For<VisualEffectsView>().LogWarning("NewObjectSelectWindowを開くためのウィンドウが見つかりませんでした。");
                         interaction.SetOutput(null);
                         return;
                     }

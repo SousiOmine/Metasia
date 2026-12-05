@@ -1,4 +1,5 @@
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Metasia.Core.Logging;
 using Metasia.Core.Attributes;
 using Metasia.Core.Objects.AudioEffects;
 using Metasia.Core.Objects.Parameters;
@@ -176,7 +177,7 @@ public class TimelineReferenceObject : ClipObject, IRenderable, IAudible
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Failed to render referenced timeline '{TargetTimelineId}': {ex.Message}");
+            CoreLog.For<TimelineReferenceObject>().LogDebug(ex, "参照タイムラインを描画できませんでした。 TimelineId={TimelineId}", TargetTimelineId);
             return new NormalRenderNode();
         }
     }
@@ -229,7 +230,7 @@ public class TimelineReferenceObject : ClipObject, IRenderable, IAudible
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Failed to render referenced timeline audio '{TargetTimelineId}': {ex.Message}");
+            CoreLog.For<TimelineReferenceObject>().LogDebug(ex, "参照タイムラインの音声を生成できませんでした。 TimelineId={TimelineId}", TargetTimelineId);
             return ApplyAudioEffects(result, context);
         }
 

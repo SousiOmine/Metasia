@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+using Metasia.Editor.Services.Logging;
 using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
@@ -94,6 +96,11 @@ public class ProjectSaveLoadManager
 
     public static MetasiaEditorProject Load(string projectFilePath)
     {
+        return Load(projectFilePath, null);
+    }
+
+    public static MetasiaEditorProject Load(string projectFilePath, ICollection<string>? warnings)
+    {
         if (!File.Exists(projectFilePath))
         {
             throw new FileNotFoundException($"プロジェクトファイルが見つかりません: {projectFilePath}");
@@ -160,7 +167,9 @@ public class ProjectSaveLoadManager
                 }
                 catch (Exception e)
                 {
-                    Console.WriteLine($"タイムライン '{timelineEntry.FullName}' の読み込みに失敗: {e.Message}");
+                    var message = $"タイムライン '{timelineEntry.FullName}' の読み込みに失敗しました。";
+                    AppLogging.For<ProjectSaveLoadManager>().LogError(e, "{Message}", message);
+                    warnings?.Add($"{message} {e.Message}");
                 }
             }
         }

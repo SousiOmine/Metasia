@@ -3,10 +3,11 @@ using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Avalonia.Controls;
 using Metasia.Core.Attributes;
 using Metasia.Core.Objects;
@@ -44,8 +45,20 @@ namespace Metasia.Editor.Services.PluginService
 
         private readonly MediaAccessorRouter _mediaAccessorRouter;
         private readonly TypeRegistry _typeRegistry;
-        private readonly EditorHostContext _hostContext;
+        private readonly INotificationService _notificationService;
         private readonly Func<Task<IEnumerable<IEditorPlugin>>> _pluginLoader;
+        private readonly ILogger<PluginService> _logger;
+        private readonly ILoggerFactory _loggerFactory;
+        private readonly IEditCommandManager _editCommandManager;
+        private readonly ISelectionState _selectionState;
+        private readonly ITimelineViewStateStore _timelineViewStateStore;
+        private readonly IPlaybackState _playbackState;
+        private readonly List<PluginLoadError> _pluginLoadErrors = [];
+
+        /// <summary>
+        /// 直近のプラグイン読み込みで発生した問題。
+        /// </summary>
+        public IReadOnlyList<PluginLoadError> PluginLoadErrors => _pluginLoadErrors;
 
         public PluginService(
             MediaAccessorRouter mediaAccessorRouter,
@@ -55,30 +68,59 @@ namespace Metasia.Editor.Services.PluginService
             ITimelineViewStateStore timelineViewStateStore,
             IPlaybackState playbackState,
             INotificationService notificationService,
-            Func<Task<IEnumerable<IEditorPlugin>>>? pluginLoader = null)
+            Func<Task<IEnumerable<IEditorPlugin>>>? pluginLoader = null,
+            ILogger<PluginService>? logger = null,
+            ILoggerFactory? loggerFactory = null)
         {
             _mediaAccessorRouter = mediaAccessorRouter;
             _typeRegistry = typeRegistry;
-            _hostContext = new EditorHostContext(editCommandManager, selectionState, timelineViewStateStore, playbackState, notificationService);
-            _pluginLoader = pluginLoader ?? PluginLoader.LoadEditorPluginsAsync;
+            _notificationService = notificationService;
+            _logger = logger ?? NullLogger<PluginService>.Instance;
+            _loggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
+            _editCommandManager = editCommandManager;
+            _selectionState = selectionState;
+            _timelineViewStateStore = timelineViewStateStore;
+            _playbackState = playbackState;
+            _pluginLoader = pluginLoader ?? (() => PluginLoader.LoadEditorPluginsAsync(error => _pluginLoadErrors.Add(error)));
         }
 
         public async Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync()
         {
-            Debug.WriteLine("Loading plugins...");
+            _logger.LogInformation("プラグインの読み込みを開始します。");
+            _pluginLoadErrors.Clear();
+
+            EditorPlugins.Clear();
+            MediaInputPlugins.Clear();
+            MediaOutputPlugins.Clear();
+            _pluginClipTypes.Clear();
+            _pluginVisualEffectTypes.Clear();
+            _pluginAudioEffectTypes.Clear();
+
             try
             {
-                EditorPlugins.Clear();
-                MediaInputPlugins.Clear();
-                MediaOutputPlugins.Clear();
-                _pluginClipTypes.Clear();
-                _pluginVisualEffectTypes.Clear();
-                _pluginAudioEffectTypes.Clear();
-
                 EditorPlugins = (await _pluginLoader()).ToList();
-                foreach (var plugin in EditorPlugins)
+            }
+            catch (Exception ex)
+            {
+                _pluginLoadErrors.Add(new PluginLoadError("loader", "プラグイン一覧を取得できませんでした。", ex));
+                _logger.LogError(ex, "プラグイン一覧を取得できませんでした。");
+            }
+
+            foreach (var plugin in EditorPlugins)
+            {
+                try
                 {
-                    plugin.Initialize(_hostContext);
+                    var pluginLogger = _loggerFactory.CreateLogger($"Metasia.Plugin.{plugin.PluginIdentifier}");
+                    var hostContext = new EditorHostContext(
+                        _editCommandManager,
+                        _selectionState,
+                        _timelineViewStateStore,
+                        _playbackState,
+                        _notificationService,
+                        new PluginLoggerAdapter(pluginLogger));
+
+                    plugin.Initialize(hostContext);
+
                     if (plugin is IMediaInputPlugin mediaInputPlugin)
                     {
                         MediaInputPlugins.Add(mediaInputPlugin);
@@ -87,34 +129,67 @@ namespace Metasia.Editor.Services.PluginService
                     {
                         MediaOutputPlugins.Add(mediaOutputPlugin);
                     }
+
+                    _logger.LogInformation("プラグインを初期化しました: {PluginName} {PluginVersion} {PluginIdentifier}", plugin.PluginName, plugin.PluginVersion, plugin.PluginIdentifier);
                 }
+                catch (Exception ex)
+                {
+                    RecordPluginError(plugin, "プラグインの初期化に失敗しました。", ex);
+                }
+            }
+
+            try
+            {
                 RegisterMediaInputPlugins();
                 RegisterMediaOutputPlugins();
                 RegisterPluginTypes();
             }
-            catch (Exception e)
+            catch (Exception ex)
             {
-                Console.WriteLine(e.Message);
+                _pluginLoadErrors.Add(new PluginLoadError("registration", "プラグインの登録処理に失敗しました。", ex));
+                _logger.LogError(ex, "プラグインの登録処理に失敗しました。");
             }
-            Debug.WriteLine($"{EditorPlugins.Count} plugins loaded.");
+
+            _logger.LogInformation("{PluginCount} 個のプラグインを読み込み、{ErrorCount} 件の問題を検出しました。", EditorPlugins.Count, _pluginLoadErrors.Count);
+
+            if (_pluginLoadErrors.Count > 0)
+            {
+                _notificationService.ShowWarning(
+                    "プラグイン読み込み警告",
+                    $"{_pluginLoadErrors.Count} 件のプラグインの問題を検出しました。詳細はログを確認してください。");
+            }
+
             return EditorPlugins;
+        }
+
+        private void RecordPluginError(IEditorPlugin plugin, string message, Exception exception)
+        {
+            _logger.LogError(exception, "{Message} プラグイン: {PluginName} {PluginIdentifier}", message, plugin.PluginName, plugin.PluginIdentifier);
+            _pluginLoadErrors.Add(new PluginLoadError(plugin.PluginIdentifier, message, exception));
         }
 
         private void RegisterPluginTypes()
         {
             foreach (var plugin in EditorPlugins)
             {
-                if (plugin is IClipTypeProvider clipProvider)
+                try
                 {
-                    RegisterClipTypes(plugin, clipProvider);
+                    if (plugin is IClipTypeProvider clipProvider)
+                    {
+                        RegisterClipTypes(plugin, clipProvider);
+                    }
+                    if (plugin is IVisualEffectTypeProvider visualEffectProvider)
+                    {
+                        RegisterVisualEffectTypes(plugin, visualEffectProvider);
+                    }
+                    if (plugin is IAudioEffectTypeProvider audioEffectProvider)
+                    {
+                        RegisterAudioEffectTypes(plugin, audioEffectProvider);
+                    }
                 }
-                if (plugin is IVisualEffectTypeProvider visualEffectProvider)
+                catch (Exception ex)
                 {
-                    RegisterVisualEffectTypes(plugin, visualEffectProvider);
-                }
-                if (plugin is IAudioEffectTypeProvider audioEffectProvider)
-                {
-                    RegisterAudioEffectTypes(plugin, audioEffectProvider);
+                    RecordPluginError(plugin, "プラグインの型登録に失敗しました。", ex);
                 }
             }
         }
@@ -128,7 +203,7 @@ namespace Metasia.Editor.Services.PluginService
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Failed to get clip types from {plugin.PluginIdentifier}: {ex}");
+                RecordPluginError(plugin, "クリップ型の取得に失敗しました。", ex);
                 return;
             }
 
@@ -162,7 +237,7 @@ namespace Metasia.Editor.Services.PluginService
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Failed to get visual effect types from {plugin.PluginIdentifier}: {ex}");
+                RecordPluginError(plugin, "視覚エフェクト型の取得に失敗しました。", ex);
                 return;
             }
 
@@ -196,7 +271,7 @@ namespace Metasia.Editor.Services.PluginService
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Failed to get audio effect types from {plugin.PluginIdentifier}: {ex}");
+                RecordPluginError(plugin, "音声エフェクト型の取得に失敗しました。", ex);
                 return;
             }
 
@@ -227,33 +302,33 @@ namespace Metasia.Editor.Services.PluginService
 
             if (!requiredBaseType.IsAssignableFrom(type))
             {
-                Debug.WriteLine($"Plugin {plugin.PluginIdentifier}: Type {type.Name} does not inherit from {requiredBaseType.Name}. Skipping.");
+                _logger.LogWarning("{TypeName} は {BaseTypeName} を継承していないためスキップしました。プラグイン: {PluginIdentifier}", type.Name, requiredBaseType.Name, plugin.PluginIdentifier);
                 return false;
             }
 
             if (type.IsAbstract || !type.IsClass)
             {
-                Debug.WriteLine($"Plugin {plugin.PluginIdentifier}: Type {type.Name} is not a concrete class. Skipping.");
+                _logger.LogWarning("{TypeName} は具象クラスではないためスキップしました。プラグイン: {PluginIdentifier}", type.Name, plugin.PluginIdentifier);
                 return false;
             }
 
             if (type.GetConstructor(Type.EmptyTypes) is null)
             {
-                Debug.WriteLine($"Plugin {plugin.PluginIdentifier}: Type {type.Name} does not have a public parameterless constructor. Skipping.");
+                _logger.LogWarning("{TypeName} に公開された引数なしのコンストラクターがないためスキップしました。プラグイン: {PluginIdentifier}", type.Name, plugin.PluginIdentifier);
                 return false;
             }
 
             var existingType = _typeRegistry.GetTypeByTypeName(type.Name);
             if (existingType is not null && existingType != type)
             {
-                Debug.WriteLine($"Plugin {plugin.PluginIdentifier}: Type name {type.Name} conflicts with {existingType.FullName}. Skipping.");
+                _logger.LogWarning("{TypeName} が {ExistingTypeName} と名前で衝突するためスキップしました。プラグイン: {PluginIdentifier}", type.Name, existingType.FullName, plugin.PluginIdentifier);
                 return false;
             }
 
             var attr = type.GetCustomAttribute(requiredAttributeType);
             if (attr is null)
             {
-                Debug.WriteLine($"Plugin {plugin.PluginIdentifier}: Type {type.Name} is missing {requiredAttributeType.Name}. Skipping.");
+                _logger.LogWarning("{TypeName} に {AttributeName} がないためスキップしました。プラグイン: {PluginIdentifier}", type.Name, requiredAttributeType.Name, plugin.PluginIdentifier);
                 return false;
             }
 
@@ -265,7 +340,14 @@ namespace Metasia.Editor.Services.PluginService
         {
             foreach (var plugin in MediaInputPlugins)
             {
-                _mediaAccessorRouter.RegisterAccessor(plugin.PluginIdentifier, plugin.PluginName, plugin);
+                try
+                {
+                    _mediaAccessorRouter.RegisterAccessor(plugin.PluginIdentifier, plugin.PluginName, plugin);
+                }
+                catch (Exception ex)
+                {
+                    RecordPluginError(plugin, "メディア入力プラグインの登録に失敗しました。", ex);
+                }
             }
         }
 
@@ -314,7 +396,7 @@ namespace Metasia.Editor.Services.PluginService
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"Failed to get left pane panels from {plugin.PluginIdentifier}: {ex}");
+                    _logger.LogError(ex, "左ペインのパネルを取得できませんでした。プラグイン: {PluginIdentifier}", plugin.PluginIdentifier);
                 }
 
                 foreach (var panel in safePanels)
@@ -324,7 +406,7 @@ namespace Metasia.Editor.Services.PluginService
             }
         }
 
-        private static Func<Control> WrapCreateView(IEditorPlugin plugin, LeftPanePanelDefinition panel)
+        private Func<Control> WrapCreateView(IEditorPlugin plugin, LeftPanePanelDefinition panel)
         {
             return () =>
             {
@@ -334,7 +416,7 @@ namespace Metasia.Editor.Services.PluginService
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"Failed to create left pane view {panel.Id} from {plugin.PluginIdentifier}: {ex}");
+                    _logger.LogError(ex, "左ペインのビューを作成できませんでした。パネル: {PanelId}, プラグイン: {PluginIdentifier}", panel.Id, plugin.PluginIdentifier);
                     throw;
                 }
             };

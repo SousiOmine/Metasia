@@ -1,4 +1,5 @@
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Metasia.Core.Logging;
 using Jint;
 using Metasia.Core.Coordinate;
 using Metasia.Core.Objects;
@@ -214,7 +215,7 @@ public class MetaNumberParam<T> where T : struct, INumber<T>
             }
             catch (Exception e)
             {
-                Debug.WriteLine(e.Message);
+                CoreLog.For<MetaNumberParam<T>>().LogDebug(e, "補間値の計算に失敗しました。");
                 return T.CreateChecked(start.Value);
             }
         }

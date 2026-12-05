@@ -1,4 +1,5 @@
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Metasia.Core.Logging;
 using Metasia.Core.Attributes;
 using Metasia.Core.Coordinate;
 using Metasia.Core.Media;
@@ -147,7 +148,7 @@ public class AudioObject : ClipObject, IAudible
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Failed to load audio: {AudioPath}. {ex.Message}");
+            CoreLog.For<AudioObject>().LogDebug(ex, "音声を読み込めませんでした。 Path={Path}", AudioPath);
             return ApplyEffects(result, context);
         }
 

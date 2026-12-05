@@ -1,4 +1,5 @@
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Metasia.Core.Logging;
 using Metasia.Core.Attributes;
 using Metasia.Core.Coordinate;
 using Metasia.Core.Media;
@@ -72,12 +73,12 @@ public class ImageObject : ClipObject, IRenderable
                 }
                 else
                 {
-                    Debug.WriteLine($"Failed to load image: {ImagePath}");
+                    CoreLog.For<ImageObject>().LogDebug("画像を読み込めませんでした。 Path={Path}", ImagePath);
                 }
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Failed to load image: {ImagePath}. {ex.Message}");
+                CoreLog.For<ImageObject>().LogDebug(ex, "画像を読み込めませんでした。 Path={Path}", ImagePath);
             }
         }
 

@@ -99,6 +99,7 @@ namespace Metasia.Editor.Tests.Models.Media
 
             Assert.That(result.IsSuccessful, Is.False);
             Assert.That(result.Chunk, Is.Null);
+            Assert.That(result.ErrorMessage, Does.Contain("Test Plugin"));
             Assert.That(accessor.AudioCallCount, Is.EqualTo(1));
         }
 

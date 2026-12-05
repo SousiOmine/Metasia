@@ -2,7 +2,8 @@ using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Metasia.Editor.Services.Logging;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
@@ -30,7 +31,7 @@ public partial class AudioEffectsView : UserControl
                 {
                     if (TopLevel.GetTopLevel(this) is not Window ownerWindow)
                     {
-                        Debug.WriteLine("AudioEffectsView: Owning window was not found when opening NewObjectSelectWindow.");
+                        AppLogging.For<AudioEffectsView>().LogWarning("NewObjectSelectWindowを開くためのウィンドウが見つかりませんでした。");
                         interaction.SetOutput(null);
                         return;
                     }

@@ -7,6 +7,8 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Metasia.Core.Encode;
 using Metasia.Core.Media;
 using Metasia.Core.Render;
@@ -75,6 +77,7 @@ public class OutputViewModel : ViewModelBase
     private readonly IPluginService _pluginService;
     private readonly IEncodeService _encodeService;
     private readonly IRenderSurfaceFactory _renderSurfaceFactory;
+    private readonly ILogger<OutputViewModel> _logger;
     private readonly INotificationService _notificationService;
     private IMediaOutputSession? _selectedOutputSession;
 
@@ -95,7 +98,8 @@ public class OutputViewModel : ViewModelBase
         IPluginService pluginService,
         IEncodeService encodeService,
         INotificationService notificationService,
-        IRenderSurfaceFactory renderSurfaceFactory
+        IRenderSurfaceFactory renderSurfaceFactory,
+        ILogger<OutputViewModel>? logger = null
     )
     {
         _projectState = projectState;
@@ -105,6 +109,7 @@ public class OutputViewModel : ViewModelBase
         _encodeService = encodeService;
         _notificationService = notificationService;
         _renderSurfaceFactory = renderSurfaceFactory;
+        _logger = logger ?? NullLogger<OutputViewModel>.Instance;
 
         CancelCommand = ReactiveCommand.Create(Cancel);
         SelectOutputPathCommand = ReactiveCommand.CreateFromTask(SelectOutputPathExecuteAsync);
@@ -214,21 +219,21 @@ public class OutputViewModel : ViewModelBase
     {
         if (_encoders is null || _encoders.Count == 0)
         {
-            Console.Error.WriteLine("Error: No encoders available");
+            _logger.LogWarning("利用可能なエンコーダーがありません。");
             _notificationService.ShowError("出力失敗", "利用可能なエンコーダーがありません。");
             return;
         }
 
         if (SelectedEncoderIndex < 0 || SelectedEncoderIndex >= _encoders.Count)
         {
-            Console.Error.WriteLine($"Error: SelectedEncoderIndex {SelectedEncoderIndex} is out of bounds (0-{_encoders.Count - 1})");
+            _logger.LogWarning("出力方式の選択が範囲外です。 SelectedIndex={SelectedIndex}, EncoderCount={EncoderCount}", SelectedEncoderIndex, _encoders.Count);
             _notificationService.ShowError("出力失敗", "出力方式の選択が不正です。");
             return;
         }
 
         if (_projectState.CurrentProject is null)
         {
-            Console.Error.WriteLine("Error: No current project loaded");
+            _logger.LogWarning("出力するプロジェクトが開かれていません。");
             _notificationService.ShowError("出力失敗", "出力するプロジェクトが開かれていません。");
             return;
         }
@@ -238,21 +243,21 @@ public class OutputViewModel : ViewModelBase
 
         if (project.Timelines is null || project.Timelines.Count == 0)
         {
-            Console.Error.WriteLine("Error: Project has no timelines");
+            _logger.LogWarning("プロジェクトにタイムラインがありません。");
             _notificationService.ShowError("出力失敗", "出力可能なタイムラインがありません。");
             return;
         }
 
         if (SelectedTimelineIndex < 0 || SelectedTimelineIndex >= project.Timelines.Count)
         {
-            Console.Error.WriteLine($"Error: SelectedTimelineIndex {SelectedTimelineIndex} is out of bounds (0-{project.Timelines.Count - 1})");
+            _logger.LogWarning("タイムラインの選択が範囲外です。 SelectedIndex={SelectedIndex}, TimelineCount={TimelineCount}", SelectedTimelineIndex, project.Timelines.Count);
             _notificationService.ShowError("出力失敗", "タイムラインの選択が不正です。");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(OutputPath))
         {
-            Console.Error.WriteLine("Error: OutputPath is empty");
+            _logger.LogWarning("出力先が指定されていません。");
             _notificationService.ShowError("出力失敗", "出力先を指定してください。");
             return;
         }
@@ -270,7 +275,7 @@ public class OutputViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error: Failed to queue encode. {ex}");
+            _logger.LogError(ex, "エンコードを開始できませんでした。");
             _notificationService.ShowError("出力失敗", $"出力処理を開始できませんでした。\n{ex.Message}");
         }
     }
@@ -362,13 +367,15 @@ internal sealed class OutputEncoderEntry
     }
 }
 
-internal sealed class SessionPluginEncoder : IEditorEncoder, IDisposable
+internal sealed class SessionPluginEncoder : IEditorEncoder, IEncoderFailureInfo, IDisposable
 {
     public string Name { get; private set; }
     public string[] SupportedExtensions { get; private set; }
     public double ProgressRate { get; private set; }
     public IEncoder.EncoderState Status { get; private set; }
     public string OutputPath { get; private set; } = string.Empty;
+
+    public Exception? LastError => _encoder.LastError;
 
     public IRenderSurfaceFactory? SurfaceFactory
     {

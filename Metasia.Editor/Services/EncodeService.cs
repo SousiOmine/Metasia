@@ -8,6 +8,8 @@ using System.Linq;
 using Metasia.Core.Encode;
 using Metasia.Editor.Models.Media;
 using Metasia.Editor.Abstractions.Notification;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Metasia.Editor.Services;
 
@@ -26,11 +28,13 @@ public class EncodeService : IEncodeService
     public int ConcurrentEncodeCount { get; private set; } = 1;
 
     private readonly INotificationService _notificationService;
+    private readonly ILogger<EncodeService> _logger;
     private List<IEditorEncoder> _encoders = new();
 
-    public EncodeService(INotificationService notificationService)
+    public EncodeService(INotificationService notificationService, ILogger<EncodeService>? logger = null)
     {
         _notificationService = notificationService;
+        _logger = logger ?? NullLogger<EncodeService>.Instance;
     }
 
     public void QueueEncode(IEditorEncoder encoder)
@@ -115,6 +119,7 @@ public class EncodeService : IEncodeService
         {
             var outputFilename = Path.GetFileName(encoder.OutputPath);
             var outputPath = encoder.OutputPath;
+            _logger.LogInformation("エンコードが完了しました: {OutputPath}", outputPath);
             _notificationService.ShowSuccess(
                 "エンコード完了",
                 $"{outputFilename} のエンコードが完了しました",
@@ -128,9 +133,16 @@ public class EncodeService : IEncodeService
         if (sender is IEditorEncoder encoder)
         {
             var outputFilename = Path.GetFileName(encoder.OutputPath);
+            var error = (encoder as IEncoderFailureInfo)?.LastError;
+            _logger.LogError(error, "エンコードに失敗しました: {OutputPath}", encoder.OutputPath);
+
+            var detail = string.IsNullOrWhiteSpace(error?.Message)
+                ? "詳細はログを確認してください。"
+                : error!.Message;
+
             _notificationService.ShowError(
                 "エンコード失敗",
-                $"{outputFilename} のエンコードに失敗しました"
+                $"{outputFilename} のエンコードに失敗しました。\n{detail}"
             );
         }
     }

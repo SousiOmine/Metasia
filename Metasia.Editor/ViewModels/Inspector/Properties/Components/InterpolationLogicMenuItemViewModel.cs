@@ -64,8 +64,6 @@ public class InterpolationLogicMenuItemViewModel : ViewModelBase
 
     private void OnSelected()
     {
-        Console.WriteLine($"Selected: {_interpolationLogicType.Name}");
-
         var command = new InterpolationLogicChangeCommand(
             (InterpolationLogicBase)Activator.CreateInstance(_interpolationLogicType)!,
             _targetCoordPoint

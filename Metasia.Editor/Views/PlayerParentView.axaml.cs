@@ -13,10 +13,5 @@ public partial class PlayerParentView : UserControl
     public PlayerParentView()
     {
         InitializeComponent();
-
-        this.DataContextChanged += (s, e) =>
-        {
-            if (DataContext is not null) Console.WriteLine("PlayerParentView DataContextChanged");
-        };
     }
 }

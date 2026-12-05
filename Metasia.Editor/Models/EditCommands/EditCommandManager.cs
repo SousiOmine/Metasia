@@ -45,7 +45,6 @@ namespace Metasia.Editor.Models.EditCommands
             _projectState.IsDirty = true;
             CommandExecuted?.Invoke(this, command);
 
-            Console.WriteLine("Execute: " + command.Description);
         }
 
         public void PreviewExecute(IEditCommand command)
@@ -55,7 +54,6 @@ namespace Metasia.Editor.Models.EditCommands
             lastPreviewCommand = command;
             CommandPreviewExecuted?.Invoke(this, command);
 
-            Console.WriteLine("PreviewExecute: " + command.Description);
         }
 
         public void Undo()
@@ -70,7 +68,6 @@ namespace Metasia.Editor.Models.EditCommands
                 _projectState.IsDirty = true;
                 CommandUndone?.Invoke(this, command);
             }
-            Console.WriteLine("Undo");
         }
 
         public void Redo()
@@ -85,7 +82,6 @@ namespace Metasia.Editor.Models.EditCommands
                 _projectState.IsDirty = true;
                 CommandRedone?.Invoke(this, command);
             }
-            Console.WriteLine("Redo");
         }
 
         public void Clear()

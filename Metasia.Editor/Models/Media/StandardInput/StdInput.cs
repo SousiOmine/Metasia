@@ -19,7 +19,7 @@ public class StdInput : IImageFileAccessor
         ArgumentNullException.ThrowIfNull(path);
         if (!File.Exists(path))
         {
-            return new ImageFileAccessorResult { IsSuccessful = false, Image = null };
+            return new ImageFileAccessorResult { IsSuccessful = false, Image = null, ErrorMessage = "ファイルが存在しません。" };
         }
 
         if (_imageCache.TryGetValue(path, out var cachedImage))
@@ -35,6 +35,6 @@ public class StdInput : IImageFileAccessor
             return new ImageFileAccessorResult { IsSuccessful = true, Image = image };
         }
 
-        return new ImageFileAccessorResult { IsSuccessful = false, Image = null };
+        return new ImageFileAccessorResult { IsSuccessful = false, Image = null, ErrorMessage = "画像をデコードできませんでした。" };
     }
 }

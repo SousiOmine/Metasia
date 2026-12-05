@@ -2,7 +2,8 @@ using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using System.IO;
 using System.Linq;
 using Avalonia.Threading;
@@ -18,15 +19,21 @@ namespace Metasia.Editor.Services
         private readonly ISettingsService _settingsService;
         private readonly IProjectState _projectState;
         private readonly INotificationService _notificationService;
+        private readonly ILogger<AutoSaveService> _logger;
         private DispatcherTimer? _autoSaveTimer;
         private DispatcherTimer? _backupTimer;
         private bool _disposed;
 
-        public AutoSaveService(ISettingsService settingsService, IProjectState projectState, INotificationService notificationService)
+        public AutoSaveService(
+            ISettingsService settingsService,
+            IProjectState projectState,
+            INotificationService notificationService,
+            ILogger<AutoSaveService>? logger = null)
         {
             _settingsService = settingsService;
             _projectState = projectState;
             _notificationService = notificationService;
+            _logger = logger ?? NullLogger<AutoSaveService>.Instance;
 
             _settingsService.SettingsChanged += OnSettingsChanged;
         }
@@ -148,7 +155,7 @@ namespace Metasia.Editor.Services
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[AutoSaveService] Auto save failed for project: {projectFilePath}\n{ex}");
+                _logger.LogError(ex, "プロジェクトの自動保存に失敗しました: {ProjectPath}", projectFilePath);
                 _notificationService.ShowError(
                     "自動保存失敗",
                     $"プロジェクトの自動保存に失敗しました。\n{ex.Message}"
@@ -181,7 +188,7 @@ namespace Metasia.Editor.Services
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[AutoSaveService] Auto backup failed for project: {projectFilePath}\n{ex}");
+                _logger.LogError(ex, "プロジェクトの自動バックアップに失敗しました: {ProjectPath}", projectFilePath);
                 _notificationService.ShowError(
                     "自動バックアップ失敗",
                     $"プロジェクトの自動バックアップに失敗しました。\n{ex.Message}"

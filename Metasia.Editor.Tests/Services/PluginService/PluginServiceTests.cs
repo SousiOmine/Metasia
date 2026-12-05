@@ -141,10 +141,30 @@ public class PluginServiceTests
         Assert.That(plugin.HostContext.TimelineViewStateStore, Is.Not.Null);
         Assert.That(plugin.HostContext.PlaybackState, Is.Not.Null);
         Assert.That(plugin.HostContext.NotificationService, Is.Not.Null);
+        Assert.That(plugin.HostContext.Logger, Is.Not.Null);
 
         var command = new TestEditCommand();
         plugin.HostContext.EditCommandManager.Execute(command);
         Assert.That(command.ExecuteCallCount, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task LoadPluginsAsync_ContinuesWhenPluginInitializeThrows()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var badPlugin = new ThrowingInitializePlugin("plugin.bad", "Bad Plugin");
+        var goodPlugin = new CapturingEditorPlugin("plugin.good", "Good Plugin");
+        var service = CreateService(
+            router,
+            new TypeRegistry(),
+            () => Task.FromResult<IEnumerable<IEditorPlugin>>([badPlugin, goodPlugin]));
+
+        await service.LoadPluginsAsync();
+
+        Assert.That(goodPlugin.HostContext, Is.Not.Null);
+        Assert.That(service.PluginLoadErrors, Has.Count.EqualTo(1));
+        Assert.That(service.PluginLoadErrors[0].Source, Is.EqualTo("plugin.bad"));
     }
 
     private static EditorPluginService CreateService(
@@ -230,6 +250,19 @@ public class PluginServiceTests
 
         public virtual void Initialize(IEditorHostContext hostContext)
         {
+        }
+    }
+
+    private sealed class ThrowingInitializePlugin : FakeEditorPlugin
+    {
+        public ThrowingInitializePlugin(string id, string name)
+            : base(id, name)
+        {
+        }
+
+        public override void Initialize(IEditorHostContext hostContext)
+        {
+            throw new InvalidOperationException("plugin initialization failed");
         }
     }
 

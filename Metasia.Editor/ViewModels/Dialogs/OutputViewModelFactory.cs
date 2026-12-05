@@ -7,6 +7,8 @@ using Metasia.Editor.Services;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Services.PluginService;
 using Metasia.Core.Render;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Metasia.Editor.ViewModels.Dialogs;
 
@@ -19,6 +21,7 @@ public class OutputViewModelFactory : IOutputViewModelFactory
     private readonly INotificationService _notificationService;
     private readonly MediaAccessorRouter _mediaAccessorRouter;
     private readonly IRenderSurfaceFactory _renderSurfaceFactory;
+    private readonly ILogger<OutputViewModel> _logger;
 
     public OutputViewModelFactory(
         IProjectState projectState,
@@ -27,7 +30,8 @@ public class OutputViewModelFactory : IOutputViewModelFactory
         IPluginService pluginService,
         IEncodeService encodeService,
         INotificationService notificationService,
-        IRenderSurfaceFactory renderSurfaceFactory)
+        IRenderSurfaceFactory renderSurfaceFactory,
+        ILogger<OutputViewModel>? logger = null)
     {
         _projectState = projectState;
         _mediaAccessorRouter = mediaAccessorRouter;
@@ -36,9 +40,10 @@ public class OutputViewModelFactory : IOutputViewModelFactory
         _encodeService = encodeService;
         _notificationService = notificationService;
         _renderSurfaceFactory = renderSurfaceFactory;
+        _logger = logger ?? NullLogger<OutputViewModel>.Instance;
     }
     public OutputViewModel Create()
     {
-        return new OutputViewModel(_projectState, _mediaAccessorRouter, _fileDialogService, _pluginService, _encodeService, _notificationService, _renderSurfaceFactory);
+        return new OutputViewModel(_projectState, _mediaAccessorRouter, _fileDialogService, _pluginService, _encodeService, _notificationService, _renderSurfaceFactory, _logger);
     }
 }

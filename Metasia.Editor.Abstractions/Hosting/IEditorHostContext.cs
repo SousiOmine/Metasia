@@ -1,4 +1,5 @@
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Logging;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Abstractions.States;
 
@@ -15,4 +16,6 @@ public interface IEditorHostContext
     IPlaybackState PlaybackState { get; }
 
     INotificationService NotificationService { get; }
+
+    IPluginLogger Logger { get; }
 }

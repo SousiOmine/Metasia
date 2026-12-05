@@ -6,6 +6,8 @@ using System.Reactive;
 using System.Reactive.Disposables;
 using Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Metasia.Editor.Services.Logging;
 using Metasia.Editor.Services;
 using Metasia.Editor.ViewModels;
 using Metasia.Editor.ViewModels.Dialogs;
@@ -84,7 +86,7 @@ namespace Metasia.Editor.Views
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"Error in NewProjectInteraction handler: {ex.Message}");
+                    AppLogging.For<MenuView>().LogError(ex, "新しいプロジェクトの処理に失敗しました。");
                     NotifyError("新規プロジェクトダイアログ失敗", $"新規プロジェクトダイアログの表示に失敗しました。\n{ex.Message}");
                     interaction.SetOutput((false, null, null));
                 }
@@ -122,7 +124,7 @@ namespace Metasia.Editor.Views
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"Error in OutputInteraction handler: {ex.Message}");
+                    AppLogging.For<MenuView>().LogError(ex, "出力の処理に失敗しました。");
                     NotifyError("出力ウィンドウ失敗", $"出力ウィンドウの表示に失敗しました。\n{ex.Message}");
                     interaction.SetOutput(null);
                 }
@@ -148,7 +150,7 @@ namespace Metasia.Editor.Views
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"Error in ProjectSettingsInteraction handler: {ex.Message}");
+                    AppLogging.For<MenuView>().LogError(ex, "プロジェクト設定の処理に失敗しました。");
                     NotifyError("プロジェクト設定ダイアログ失敗", $"プロジェクト設定ダイアログの表示に失敗しました。\n{ex.Message}");
                     interaction.SetOutput(false);
                 }
@@ -173,7 +175,7 @@ namespace Metasia.Editor.Views
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"Error in OpenSettingsInteraction handler: {ex.Message}");
+                    AppLogging.For<MenuView>().LogError(ex, "設定を開く処理に失敗しました。");
                     NotifyError("設定ウィンドウ失敗", $"設定ウィンドウの表示に失敗しました。\n{ex.Message}");
                     interaction.SetOutput(Unit.Default);
                 }
@@ -195,7 +197,7 @@ namespace Metasia.Editor.Views
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"Error in PluginListInteraction handler: {ex.Message}");
+                    AppLogging.For<MenuView>().LogError(ex, "プラグイン一覧の処理に失敗しました。");
                     NotifyError("プラグイン一覧失敗", $"プラグイン一覧の表示に失敗しました。\n{ex.Message}");
                     interaction.SetOutput(Unit.Default);
                 }
@@ -214,7 +216,7 @@ namespace Metasia.Editor.Views
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"Error in OpenPluginSettingsInteraction handler: {ex.Message}");
+                    AppLogging.For<MenuView>().LogError(ex, "プラグイン設定の処理に失敗しました。");
                     NotifyError("プラグイン設定失敗", $"プラグイン設定画面の表示に失敗しました。\n{ex.Message}");
                     interaction.SetOutput(Unit.Default);
                 }
@@ -236,7 +238,7 @@ namespace Metasia.Editor.Views
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"Error in AboutInteraction handler: {ex.Message}");
+                    AppLogging.For<MenuView>().LogError(ex, "バージョン情報の処理に失敗しました。");
                     NotifyError("バージョン情報失敗", $"バージョン情報の表示に失敗しました。\n{ex.Message}");
                     interaction.SetOutput(Unit.Default);
                 }
@@ -273,7 +275,7 @@ namespace Metasia.Editor.Views
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"Error in OpenNotificationsInteraction handler: {ex.Message}");
+                    AppLogging.For<MenuView>().LogError(ex, "通知履歴の処理に失敗しました。");
                     NotifyError("通知履歴ウィンドウ失敗", $"通知履歴ウィンドウの表示に失敗しました。\n{ex.Message}");
                     interaction.SetOutput(Unit.Default);
                 }

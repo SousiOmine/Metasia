@@ -14,7 +14,7 @@ namespace Metasia.Core.Encode;
 /// <summary>
 /// 動画エンコーダーの基底クラス 実装でタイムラインや選択範囲を気にしなくて済むようにする
 /// </summary>
-public abstract class EncoderBase : IEncoder, IDisposable
+public abstract class EncoderBase : IEncoder, IEncoderFailureInfo, IDisposable
 {
     public abstract double ProgressRate { get; protected set; }
 
@@ -24,6 +24,11 @@ public abstract class EncoderBase : IEncoder, IDisposable
     public virtual event EventHandler<EventArgs> EncodeStarted = delegate { };
     public virtual event EventHandler<EventArgs> EncodeCompleted = delegate { };
     public virtual event EventHandler<EventArgs> EncodeFailed = delegate { };
+
+    /// <summary>
+    /// 最後にエンコードが失敗したときの例外。成功または未実行のときはnull。
+    /// </summary>
+    public Exception? LastError { get; private set; }
 
     protected int FrameCount => _endFrame - _startFrame + 1;
 
@@ -50,6 +55,8 @@ public abstract class EncoderBase : IEncoder, IDisposable
         string projectPath,
         string outputPath)
     {
+        LastError = null;
+
         _project = project;
         _targetTimeline = targetTimeline;
         _imageFileAccessor = imageFileAccessor;
@@ -71,6 +78,14 @@ public abstract class EncoderBase : IEncoder, IDisposable
     public abstract void CancelRequest();
 
     public abstract void Start();
+
+    /// <summary>
+    /// エンコードの失敗理由を記録する。派生クラスのcatchから呼び出す。
+    /// </summary>
+    protected void ReportFailure(Exception exception)
+    {
+        LastError = exception ?? throw new ArgumentNullException(nameof(exception));
+    }
 
     protected async IAsyncEnumerable<SKImage> GetFramesAsync(int firstFrameIndex, int lastFrameIndex, [EnumeratorCancellation] CancellationToken ct)
     {

@@ -2,7 +2,8 @@ using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,11 +26,13 @@ namespace Metasia.Editor.Services.Audio
         public long CurrentSample { get; private set; }
 
         private readonly IAudioService audioService;
+        private readonly ILogger<AudioPlaybackService> _logger;
         private CancellationTokenSource? cancellationTokenSource;
 
-        public AudioPlaybackService(IAudioService audioService)
+        public AudioPlaybackService(IAudioService audioService, ILogger<AudioPlaybackService>? logger = null)
         {
             this.audioService = audioService;
+            _logger = logger ?? NullLogger<AudioPlaybackService>.Instance;
         }
 
         public void Play(TimelineObject timeline, ProjectInfo projectInfo, long startSample, double speed, int samplingRate, int audioChannels, IAudioFileAccessor audioFileAccessor, string projectPath, IReadOnlyDictionary<string, TimelineObject> availableTimelines)
@@ -126,7 +129,7 @@ namespace Metasia.Editor.Services.Audio
             catch (Exception ex)
             {
                 // 予期しない例外
-                Debug.WriteLine($"予期しない例外: {ex.Message}");
+                _logger.LogError(ex, "音声生成ループで予期しない例外が発生しました。");
             }
             finally
             {
