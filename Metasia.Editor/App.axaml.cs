@@ -172,6 +172,7 @@ namespace Metasia.Editor
             services.AddTransient<IBoolPropertyViewModelFactory, BoolPropertyViewModelFactory>();
             services.AddTransient<IIntParamPropertyViewModelFactory, IntParamPropertyViewModelFactory>();
             services.AddTransient<INewProjectViewModelFactory, NewProjectViewModelFactory>();
+            services.AddTransient<IProjectSettingsViewModelFactory, ProjectSettingsViewModelFactory>();
             services.AddTransient<IOutputViewModelFactory, OutputViewModelFactory>();
             services.AddTransient<INewObjectSelectViewModelFactory, NewObjectSelectViewModelFactory>();
 

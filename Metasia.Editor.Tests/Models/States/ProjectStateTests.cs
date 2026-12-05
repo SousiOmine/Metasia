@@ -1,4 +1,5 @@
 using Metasia.Core.Objects;
+using Metasia.Core.Sounds;
 using Metasia.Editor.Models.FileSystem;
 using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Models.States;
@@ -66,6 +67,95 @@ public class ProjectStateTests
         {
             Directory.Delete(tempDirectory, true);
         }
+    }
+
+    [Test]
+    public void ApplyProjectSettings_UpdatesCurrentProjectInfoAndProjectFile()
+    {
+        var tempDirectory = CreateTempDirectory();
+        try
+        {
+            var state = new ProjectState();
+            var project = new MetasiaEditorProject(
+                new DirectoryEntity(tempDirectory),
+                new MetasiaProjectFile
+                {
+                    Framerate = 30,
+                    AudioSamplingRate = 44100,
+                    AudioChannels = 2,
+                    AudioChannelLayout = "Stereo"
+                });
+            project.Timelines.Add(new TimelineObject("RootTimeline"));
+
+            state.LoadProjectAsync(project).GetAwaiter().GetResult();
+            var settingsChangedCount = 0;
+            state.ProjectSettingsChanged += () => settingsChangedCount++;
+
+            state.ApplyProjectSettings(new ProjectSettings(
+                1280,
+                720,
+                24,
+                48000,
+                AudioChannelLayout.Surround5_1));
+
+            Assert.That(state.CurrentProjectInfo, Is.Not.Null);
+            Assert.That(state.CurrentProjectInfo!.Framerate, Is.EqualTo(24));
+            Assert.That(state.CurrentProjectInfo.Size.Width, Is.EqualTo(1280));
+            Assert.That(state.CurrentProjectInfo.Size.Height, Is.EqualTo(720));
+            Assert.That(state.CurrentProjectInfo.AudioSamplingRate, Is.EqualTo(48000));
+            Assert.That(state.CurrentProjectInfo.AudioChannels, Is.EqualTo(6));
+            Assert.That(project.ProjectFile.Framerate, Is.EqualTo(24));
+            Assert.That(project.ProjectFile.Resolution.Width, Is.EqualTo(1280));
+            Assert.That(project.ProjectFile.Resolution.Height, Is.EqualTo(720));
+            Assert.That(project.ProjectFile.AudioSamplingRate, Is.EqualTo(48000));
+            Assert.That(project.ProjectFile.AudioChannels, Is.EqualTo(6));
+            Assert.That(project.ProjectFile.AudioChannelLayout, Is.EqualTo("Surround5_1"));
+            Assert.That(state.IsDirty, Is.True);
+            Assert.That(settingsChangedCount, Is.EqualTo(1));
+        }
+        finally
+        {
+            Directory.Delete(tempDirectory, true);
+        }
+    }
+
+    [Test]
+    public void ApplyProjectSettings_WithInvalidSettings_Throws()
+    {
+        var tempDirectory = CreateTempDirectory();
+        try
+        {
+            var state = new ProjectState();
+            var project = new MetasiaEditorProject(
+                new DirectoryEntity(tempDirectory),
+                new MetasiaProjectFile());
+            project.Timelines.Add(new TimelineObject("RootTimeline"));
+            state.LoadProjectAsync(project).GetAwaiter().GetResult();
+
+            Assert.Throws<ArgumentException>(() => state.ApplyProjectSettings(new ProjectSettings(
+                0,
+                720,
+                24,
+                48000,
+                AudioChannelLayout.Stereo)));
+        }
+        finally
+        {
+            Directory.Delete(tempDirectory, true);
+        }
+    }
+
+    [Test]
+    public void ApplyProjectSettings_WhenProjectIsNotLoaded_Throws()
+    {
+        var state = new ProjectState();
+
+        Assert.Throws<InvalidOperationException>(() => state.ApplyProjectSettings(new ProjectSettings(
+            1280,
+            720,
+            24,
+            48000,
+            AudioChannelLayout.Stereo)));
     }
 
     private static string CreateTempDirectory()

@@ -1,0 +1,105 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Metasia.Editor.ViewModels.Dialogs"
+        xmlns:models="using:Metasia.Editor.Models"
+        mc:Ignorable="d" d:DesignWidth="480" d:DesignHeight="690"
+        x:Class="Metasia.Editor.Views.Dialogs.ProjectSettingsDialog"
+        Icon="/Assets/metasia-icon.ico"
+        Title="プロジェクト設定"
+        Width="480" Height="690"
+        WindowStartupLocation="CenterOwner"
+        x:DataType="vm:ProjectSettingsViewModel">
+    <Grid Margin="20" RowDefinitions="*,Auto">
+        <ScrollViewer Grid.Row="0">
+            <StackPanel Spacing="10">
+                <TextBlock Text="映像" FontWeight="Bold" FontSize="15"/>
+
+                <TextBlock Text="プリセット:"/>
+                <ComboBox ItemsSource="{Binding Presets}"
+                          SelectedItem="{Binding SelectedPreset}"
+                          HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:VideoPreset">
+                            <TextBlock Text="{Binding Name}"/>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="10">
+                    <TextBlock Text="幅:" VerticalAlignment="Center" Grid.Row="0" Grid.Column="0"/>
+                    <NumericUpDown Value="{Binding Width}"
+                                   Minimum="1" Maximum="16384" Increment="1" FormatString="0"
+                                   Grid.Row="0" Grid.Column="1"/>
+                    <TextBlock Text="高さ:" VerticalAlignment="Center" Grid.Row="0" Grid.Column="2" Margin="10,0,0,0"/>
+                    <NumericUpDown Value="{Binding Height}"
+                                   Minimum="1" Maximum="16384" Increment="1" FormatString="0"
+                                   Grid.Row="0" Grid.Column="3"/>
+
+                    <TextBlock Text="フレームレート:" VerticalAlignment="Center" Grid.Row="1" Grid.Column="0"/>
+                    <StackPanel Orientation="Horizontal" Spacing="4" Grid.Row="1" Grid.Column="1">
+                        <NumericUpDown Value="{Binding FrameRate}"
+                                       Minimum="1" Maximum="1000" Increment="1" FormatString="0"
+                                       Width="120"/>
+                        <TextBlock Text="fps" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock Text="{Binding FrameRateWarning}"
+                           IsVisible="{Binding HasFrameRateChange}"
+                           Foreground="#B45309"
+                           TextWrapping="Wrap"/>
+
+                <Separator Margin="0,8"/>
+
+                <TextBlock Text="音声" FontWeight="Bold" FontSize="15"/>
+
+                <TextBlock Text="サンプリングレート:"/>
+                <ComboBox ItemsSource="{Binding AudioSamplingRateOptions}"
+                          SelectedItem="{Binding SelectedAudioSamplingRate}"
+                          HorizontalAlignment="Left"
+                          Width="220">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AudioSamplingRateOption">
+                            <TextBlock Text="{Binding Name}"/>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <TextBlock Text="チャンネル数:"/>
+                <ComboBox ItemsSource="{Binding AudioChannelOptions}"
+                          SelectedItem="{Binding SelectedAudioChannelOption}"
+                          HorizontalAlignment="Left"
+                          Width="220">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AudioChannelOption">
+                            <TextBlock Text="{Binding Name}"/>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <Separator Margin="0,8"/>
+
+                <TextBlock Text="変更内容:" FontWeight="Bold"/>
+                <TextBlock Text="{Binding Summary}" TextWrapping="Wrap"/>
+                <TextBlock Text="既存クリップの内容とフレーム位置は変わりません。"
+                           Foreground="#6B7280"
+                           TextWrapping="Wrap"/>
+                <TextBlock Text="変更はプロジェクトファイルに保存されます。"
+                           Foreground="#6B7280"
+                           TextWrapping="Wrap"/>
+
+                <TextBlock Text="{Binding ValidationError}"
+                           IsVisible="{Binding HasValidationError}"
+                           Foreground="#B91C1C"
+                           TextWrapping="Wrap"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,16,0,0">
+            <Button Content="適用" Width="90" Command="{Binding OkCommand}" IsDefault="True"/>
+            <Button Content="キャンセル" Width="90" Command="{Binding CancelCommand}" IsCancel="True"/>
+        </StackPanel>
+    </Grid>
+</Window>

@@ -91,6 +91,7 @@ public class MenuViewModelTests
             editCommandManager,
             new FakeNewProjectViewModelFactory(),
             new DummyOutputViewModelFactory(),
+            new DummyProjectSettingsViewModelFactory(),
             new FakePluginService(),
             notificationService,
             notificationCenterViewModel);
@@ -160,6 +161,14 @@ public class MenuViewModelTests
     private sealed class DummyOutputViewModelFactory : IOutputViewModelFactory
     {
         public OutputViewModel Create()
+        {
+            throw new NotSupportedException();
+        }
+    }
+
+    private sealed class DummyProjectSettingsViewModelFactory : IProjectSettingsViewModelFactory
+    {
+        public ProjectSettingsViewModel Create()
         {
             throw new NotSupportedException();
         }

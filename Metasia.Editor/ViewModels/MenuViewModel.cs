@@ -34,6 +34,7 @@ namespace Metasia.Editor.ViewModels
         public ICommand LoadEditingProject { get; }
         public ICommand CreateNewProject { get; }
         public ICommand SaveEditingProject { get; }
+        public ICommand OpenProjectSettings { get; }
         public ICommand OpenSettings { get; }
 
         public ICommand Undo { get; }
@@ -57,6 +58,7 @@ namespace Metasia.Editor.ViewModels
 
         public Interaction<NewProjectViewModel, (bool Result, Metasia.Core.Project.ProjectInfo ProjectInfo, Metasia.Core.Project.MetasiaProject? SelectedTemplate)> NewProjectInteraction { get; } = new();
         public Interaction<OutputViewModel, object> OutputInteraction { get; } = new();
+        public Interaction<ProjectSettingsViewModel, bool> ProjectSettingsInteraction { get; } = new();
         public Interaction<Unit, Unit> OpenSettingsInteraction { get; } = new();
         public Interaction<PluginListViewModel, Unit> PluginListInteraction { get; } = new();
         public Interaction<IPluginSettingsProvider, Unit> OpenPluginSettingsInteraction { get; } = new();
@@ -70,6 +72,7 @@ namespace Metasia.Editor.ViewModels
         private readonly INewProjectViewModelFactory _newProjectViewModelFactory;
         private readonly IEditCommandManager _editCommandManager;
         private readonly IOutputViewModelFactory _outputViewModelFactory;
+        private readonly IProjectSettingsViewModelFactory _projectSettingsViewModelFactory;
         private readonly PlayerParentViewModel _playerParentViewModel;
         private readonly TimelineParentViewModel _timelineParentViewModel;
         private readonly IPluginService _pluginService;
@@ -86,6 +89,7 @@ namespace Metasia.Editor.ViewModels
             IEditCommandManager editCommandManager,
             INewProjectViewModelFactory newProjectViewModelFactory,
             IOutputViewModelFactory outputViewModelFactory,
+            IProjectSettingsViewModelFactory projectSettingsViewModelFactory,
             IPluginService pluginService,
             INotificationService notificationService,
             NotificationCenterViewModel notificationCenterViewModel)
@@ -97,6 +101,7 @@ namespace Metasia.Editor.ViewModels
             _playbackState = playbackState;
             _newProjectViewModelFactory = newProjectViewModelFactory;
             _outputViewModelFactory = outputViewModelFactory;
+            _projectSettingsViewModelFactory = projectSettingsViewModelFactory;
             _editCommandManager = editCommandManager;
             _pluginService = pluginService;
             _notificationService = notificationService;
@@ -105,6 +110,7 @@ namespace Metasia.Editor.ViewModels
             LoadEditingProject = ReactiveCommand.CreateFromTask(LoadEditingProjectExecuteAsync);
             CreateNewProject = ReactiveCommand.CreateFromTask(CreateNewProjectExecuteAsync);
             SaveEditingProject = ReactiveCommand.CreateFromTask(SaveEditingProjectExecuteAsync);
+            OpenProjectSettings = ReactiveCommand.CreateFromTask(OpenProjectSettingsExecuteAsync);
             OpenSettings = ReactiveCommand.CreateFromTask(OpenSettingsExecuteAsync);
             SetTimelineSelectionStart = ReactiveCommand.Create(SetTimelineSelectionStartMethod);
             SetTimelineSelectionEnd = ReactiveCommand.Create(SetTimelineSelectionEndMethod);
@@ -197,6 +203,28 @@ namespace Metasia.Editor.ViewModels
                 _notificationService.ShowError(
                     "新規プロジェクト作成失敗",
                     $"新しいプロジェクトを作成できませんでした。\n{ex.Message}");
+            }
+        }
+
+        private async Task OpenProjectSettingsExecuteAsync()
+        {
+            try
+            {
+                if (_projectState.CurrentProject is null || _projectState.CurrentProjectInfo is null)
+                {
+                    _notificationService.ShowWarning("プロジェクト設定", "プロジェクトが開かれていません。");
+                    return;
+                }
+
+                var viewModel = _projectSettingsViewModelFactory.Create();
+                await ProjectSettingsInteraction.Handle(viewModel);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"プロジェクト設定ウィンドウオープンエラー: {ex.Message}");
+                _notificationService.ShowError(
+                    "プロジェクト設定表示失敗",
+                    $"プロジェクト設定ウィンドウを開けませんでした。\n{ex.Message}");
             }
         }
 
