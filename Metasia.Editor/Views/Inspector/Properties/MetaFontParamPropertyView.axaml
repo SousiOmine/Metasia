@@ -16,6 +16,7 @@
         <ComboBox x:Name="FontComboBox"
                   ItemsSource="{Binding AvailableFonts}"
                   SelectedItem="{Binding SelectedFontItem, Mode=TwoWay}"
+                  HorizontalContentAlignment="Stretch"
                   ToolTip.Tip="フォントを選択"
                   Width="220"
                   MinWidth="180"
@@ -38,7 +39,12 @@
                         <TextBlock Text="最近使ったフォント"
                                    Foreground="#6B7280"
                                    FontSize="11"
-                                   IsVisible="{Binding IsSeparator}"/>
+                                   IsVisible="{Binding IsHeader}"/>
+                        <Border Height="1"
+                                Background="#C8C8C8"
+                                Margin="0,4"
+                                HorizontalAlignment="Stretch"
+                                IsVisible="{Binding IsSeparator}"/>
                     </Grid>
                 </DataTemplate>
             </ComboBox.ItemTemplate>

@@ -46,7 +46,7 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
                 return;
             }
 
-            if (value is null || value.IsSeparator)
+            if (value is null || value.IsSeparator || value.IsHeader)
             {
                 if (!_isRebuildingFontList)
                 {
@@ -279,6 +279,7 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
     {
         var desired = new List<FontListItem>();
         var recentNames = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
+        var recentItems = new List<FontListItem>();
 
         foreach (var font in _recentFonts)
         {
@@ -287,12 +288,18 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
                 continue;
             }
 
-            desired.Add(GetRecentFontItem(font));
+            recentItems.Add(GetRecentFontItem(font));
         }
 
-        if (desired.Count > 0 && _allFonts.Count > 0)
+        if (recentItems.Count > 0)
         {
-            desired.Add(FontListItem.Separator);
+            desired.Add(FontListItem.Header);
+            desired.AddRange(recentItems);
+
+            if (_allFonts.Count > 0)
+            {
+                desired.Add(FontListItem.Separator);
+            }
         }
 
         foreach (var font in _allFonts)
@@ -334,6 +341,7 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
     {
         if (_selectedFontItem is null
             || _selectedFontItem.IsSeparator
+            || _selectedFontItem.IsHeader
             || !string.Equals(_selectedFontItem.Name, _selectedFont, StringComparison.CurrentCultureIgnoreCase)
             || !AvailableFonts.Contains(_selectedFontItem))
         {
