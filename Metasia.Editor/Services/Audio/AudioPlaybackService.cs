@@ -3,6 +3,7 @@ using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
 using System.Diagnostics;
+using Metasia.Editor.Services.Logging;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -126,7 +127,7 @@ namespace Metasia.Editor.Services.Audio
             catch (Exception ex)
             {
                 // 予期しない例外
-                Debug.WriteLine($"予期しない例外: {ex.Message}");
+                AppLog.Error("Audio", "音声生成ループで予期しない例外が発生しました。", ex);
             }
             finally
             {

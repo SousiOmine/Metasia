@@ -2,6 +2,7 @@ using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
@@ -18,6 +19,7 @@ using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.ViewModels.Dialogs;
 using Metasia.Editor.Services;
+using Metasia.Editor.Services.Logging;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Services.PluginService;
@@ -199,7 +201,7 @@ namespace Metasia.Editor.ViewModels
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"新規プロジェクト作成エラー: {ex.Message}");
+                AppLog.Error("Project", "新しいプロジェクトを作成できませんでした。", ex);
                 _notificationService.ShowError(
                     "新規プロジェクト作成失敗",
                     $"新しいプロジェクトを作成できませんでした。\n{ex.Message}");
@@ -221,7 +223,7 @@ namespace Metasia.Editor.ViewModels
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"プロジェクト設定ウィンドウオープンエラー: {ex.Message}");
+                AppLog.Error("UI", "プロジェクト設定ウィンドウを開けませんでした。", ex);
                 _notificationService.ShowError(
                     "プロジェクト設定表示失敗",
                     $"プロジェクト設定ウィンドウを開けませんでした。\n{ex.Message}");
@@ -267,7 +269,7 @@ namespace Metasia.Editor.ViewModels
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"プロジェクト上書き保存エラー: {ex.Message}");
+                AppLog.Error("Project", "プロジェクトを保存できませんでした。", ex);
                 _notificationService.ShowError(
                     "プロジェクト保存失敗",
                     $"プロジェクトの保存に失敗しました。\n{ex.Message}");
@@ -282,13 +284,21 @@ namespace Metasia.Editor.ViewModels
                 if (file is null) return;
 
                 string filePath = file.Path.LocalPath;
-                MetasiaEditorProject editorProject = ProjectSaveLoadManager.Load(filePath);
+                var warnings = new List<string>();
+                MetasiaEditorProject editorProject = ProjectSaveLoadManager.Load(filePath, warnings);
                 editorProject.ProjectFilePath = filePath;
                 await _projectState.LoadProjectAsync(editorProject);
+
+                if (warnings.Count > 0)
+                {
+                    _notificationService.ShowWarning(
+                        "プロジェクト読込警告",
+                        string.Join("\n", warnings));
+                }
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"プロジェクト読込エラー: {ex.Message}");
+                AppLog.Error("Project", "プロジェクトを読み込めませんでした。", ex);
                 _notificationService.ShowError(
                     "プロジェクト読込失敗",
                     $"プロジェクトを開けませんでした。\n{ex.Message}");
@@ -347,7 +357,7 @@ namespace Metasia.Editor.ViewModels
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"出力ウィンドウオープンエラー: {ex.Message}");
+                AppLog.Error("UI", "出力ウィンドウを開けませんでした。", ex);
                 _notificationService.ShowError(
                     "出力ウィンドウ表示失敗",
                     $"出力ウィンドウを開けませんでした。\n{ex.Message}");
@@ -363,7 +373,7 @@ namespace Metasia.Editor.ViewModels
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"プラグイン一覧ウィンドウオープンエラー: {ex.Message}");
+                AppLog.Error("Plugin", "プラグイン一覧ウィンドウを開けませんでした。", ex);
                 _notificationService.ShowError(
                     "プラグイン一覧表示失敗",
                     $"プラグイン一覧を開けませんでした。\n{ex.Message}");
@@ -383,7 +393,7 @@ namespace Metasia.Editor.ViewModels
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"プラグインフォルダオープンエラー: {ex.Message}");
+                AppLog.Error("Plugin", "プラグインフォルダを開けませんでした。", ex);
                 _notificationService.ShowError(
                     "プラグインフォルダ表示失敗",
                     $"プラグインフォルダを開けませんでした。\n{ex.Message}");
@@ -398,7 +408,7 @@ namespace Metasia.Editor.ViewModels
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"通知履歴ウィンドウオープンエラー: {ex.Message}");
+                AppLog.Error("UI", "通知履歴ウィンドウを開けませんでした。", ex);
                 _notificationService.ShowError(
                     "通知履歴表示失敗",
                     $"通知履歴を開けませんでした。\n{ex.Message}");
@@ -413,7 +423,7 @@ namespace Metasia.Editor.ViewModels
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"バージョン情報ウィンドウオープンエラー: {ex.Message}");
+                AppLog.Error("UI", "バージョン情報ウィンドウを開けませんでした。", ex);
                 _notificationService.ShowError(
                     "バージョン情報表示失敗",
                     $"バージョン情報を開けませんでした。\n{ex.Message}");

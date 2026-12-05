@@ -8,6 +8,7 @@ using System.Linq;
 using Metasia.Core.Encode;
 using Metasia.Editor.Models.Media;
 using Metasia.Editor.Abstractions.Notification;
+using Metasia.Editor.Services.Logging;
 
 namespace Metasia.Editor.Services;
 
@@ -115,6 +116,7 @@ public class EncodeService : IEncodeService
         {
             var outputFilename = Path.GetFileName(encoder.OutputPath);
             var outputPath = encoder.OutputPath;
+            AppLog.Info("Encode", $"エンコードが完了しました: {outputPath}");
             _notificationService.ShowSuccess(
                 "エンコード完了",
                 $"{outputFilename} のエンコードが完了しました",
@@ -128,9 +130,16 @@ public class EncodeService : IEncodeService
         if (sender is IEditorEncoder encoder)
         {
             var outputFilename = Path.GetFileName(encoder.OutputPath);
+            var error = (encoder as IEncoderFailureInfo)?.LastError;
+            AppLog.Error("Encode", $"エンコードに失敗しました: {encoder.OutputPath}", error);
+
+            var detail = string.IsNullOrWhiteSpace(error?.Message)
+                ? "詳細はログを確認してください。"
+                : error!.Message;
+
             _notificationService.ShowError(
                 "エンコード失敗",
-                $"{outputFilename} のエンコードに失敗しました"
+                $"{outputFilename} のエンコードに失敗しました。\n{detail}"
             );
         }
     }

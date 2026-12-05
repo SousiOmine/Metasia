@@ -8,6 +8,8 @@ using Metasia.Core.Encode;
 using Metasia.Core.Media;
 using Metasia.Core.Objects;
 using Metasia.Core.Project;
+using Metasia.Editor.Services.Logging;
+
 namespace Metasia.Editor.Models.Media.Output;
 
 public class SequentialImagesEncoder : EncoderBase, IEditorEncoder
@@ -70,7 +72,7 @@ public class SequentialImagesEncoder : EncoderBase, IEditorEncoder
         {
             if (t.Exception is not null)
             {
-                System.Diagnostics.Debug.WriteLine($"Encoding failed: {t.Exception}");
+                AppLog.Error("Encode", $"連番画像の書き出しタスクが失敗しました: {OutputPath}", t.Exception);
             }
         }, TaskContinuationOptions.OnlyOnFaulted);
     }
@@ -113,6 +115,8 @@ public class SequentialImagesEncoder : EncoderBase, IEditorEncoder
         }
         catch (Exception ex)
         {
+            ReportFailure(ex);
+            AppLog.Error("Encode", $"連番画像の書き出しに失敗しました: {OutputPath}", ex);
             Status = IEncoder.EncoderState.Failed;
             StatusChanged?.Invoke(this, EventArgs.Empty);
             EncodeFailed?.Invoke(this, EventArgs.Empty);

@@ -4,6 +4,7 @@ using Metasia.Editor.Models.EditCommands;
 using Metasia.Editor.Abstractions.States;
 using System;
 using System.Diagnostics;
+using Metasia.Editor.Services.Logging;
 using System.IO;
 using System.Collections.Generic;
 using Avalonia.Threading;
@@ -107,7 +108,7 @@ public class PlaybackState : IPlaybackState
     {
         if (_projectState.CurrentProjectInfo is null || _projectState.CurrentTimeline is null)
         {
-            Debug.WriteLine("PlaybackState.Play skipped: project or timeline is not ready.");
+            AppLog.Warn("Playback", "プロジェクトまたはタイムラインが未準備のため再生を開始できません。");
             return;
         }
 
@@ -138,7 +139,7 @@ public class PlaybackState : IPlaybackState
             StopPlaybackTimer();
             IsPlaying = false;
             _playbackStopwatch.Reset();
-            Debug.WriteLine($"PlaybackState.Play failed: {ex.Message}");
+            AppLog.Error("Playback", "再生を開始できませんでした。", ex);
             throw;
         }
     }

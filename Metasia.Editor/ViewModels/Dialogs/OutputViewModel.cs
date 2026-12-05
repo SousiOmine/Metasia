@@ -362,13 +362,15 @@ internal sealed class OutputEncoderEntry
     }
 }
 
-internal sealed class SessionPluginEncoder : IEditorEncoder, IDisposable
+internal sealed class SessionPluginEncoder : IEditorEncoder, IEncoderFailureInfo, IDisposable
 {
     public string Name { get; private set; }
     public string[] SupportedExtensions { get; private set; }
     public double ProgressRate { get; private set; }
     public IEncoder.EncoderState Status { get; private set; }
     public string OutputPath { get; private set; } = string.Empty;
+
+    public Exception? LastError => _encoder.LastError;
 
     public IRenderSurfaceFactory? SurfaceFactory
     {

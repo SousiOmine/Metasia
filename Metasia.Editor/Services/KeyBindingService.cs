@@ -14,6 +14,7 @@ using Metasia.Editor.Services.KeyBinding;
 using System.IO;
 using System.Text.Json;
 using System.Diagnostics;
+using Metasia.Editor.Services.Logging;
 using System;
 using System.Reflection;
 using System.Linq;
@@ -140,7 +141,7 @@ namespace Metasia.Editor.Services
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"キーバインディング設定の読み込みエラー: {ex.Message}");
+                AppLog.Warn("Settings", "キーバインディング設定を読み込めませんでした。", ex);
             }
         }
 
@@ -300,7 +301,7 @@ namespace Metasia.Editor.Services
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"キーバインディング設定の保存エラー: {ex.Message}");
+                AppLog.Error("Settings", "キーバインディング設定を保存できませんでした。", ex);
             }
         }
 

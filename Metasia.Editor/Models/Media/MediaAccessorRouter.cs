@@ -2,6 +2,7 @@ using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -9,6 +10,7 @@ using System.Threading.Tasks;
 using Metasia.Core.Media;
 using Metasia.Editor.Models.Media.StandardInput;
 using Metasia.Editor.Services;
+using Metasia.Editor.Services.Logging;
 using SkiaSharp;
 
 namespace Metasia.Editor.Models.Media;
@@ -21,7 +23,10 @@ public class MediaAccessorRouter : IImageFileAccessor, IVideoFileAccessor, IAudi
     private readonly List<RegisteredAccessor> _registeredAccessors = [];
     private readonly List<RegisteredAccessor> _orderedAccessors = [];
     private readonly List<string> _lastPriorityOrder = [];
+    private static readonly TimeSpan FailureLogInterval = TimeSpan.FromSeconds(30);
+
     private readonly ISettingsService _settingsService;
+    private readonly ConcurrentDictionary<string, DateTimeOffset> _lastFailureLogTimes = new(StringComparer.Ordinal);
     private bool _disposed;
 
     public IReadOnlyList<IMediaAccessor> Accessors => _orderedAccessors.Select(x => x.Accessor).ToList();
@@ -56,101 +61,236 @@ public class MediaAccessorRouter : IImageFileAccessor, IVideoFileAccessor, IAudi
 
     public async Task<ImageFileAccessorResult> GetImageAsync(string path)
     {
+        var errors = new List<string>();
+
         foreach (var entry in _orderedAccessors)
         {
-            if (entry.Accessor is IImageFileAccessor imageAccessor)
+            if (entry.Accessor is not IImageFileAccessor imageAccessor)
+            {
+                continue;
+            }
+
+            try
             {
                 var result = await imageAccessor.GetImageAsync(path);
                 if (result.IsSuccessful)
                 {
+                    ClearFailureLog("画像", path);
                     return result;
                 }
+
+                errors.Add(DescribeFailure(entry.DisplayName, result.ErrorMessage));
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"{entry.DisplayName}: {ex}");
             }
         }
-        return new ImageFileAccessorResult { IsSuccessful = false, Image = null };
+
+        LogFailure("画像", path, errors);
+        return new ImageFileAccessorResult { IsSuccessful = false, Image = null, ErrorMessage = BuildErrorMessage(errors) };
     }
 
     public async Task<VideoFileAccessorResult> GetImageAsync(string path, TimeSpan time)
     {
+        var errors = new List<string>();
+
         foreach (var entry in _orderedAccessors)
         {
-            if (entry.Accessor is IVideoFileAccessor videoAccessor)
+            if (entry.Accessor is not IVideoFileAccessor videoAccessor)
+            {
+                continue;
+            }
+
+            try
             {
                 var result = await videoAccessor.GetImageAsync(path, time);
                 if (result.IsSuccessful)
                 {
+                    ClearFailureLog("動画", path);
                     return result;
                 }
+
+                errors.Add(DescribeFailure(entry.DisplayName, result.ErrorMessage));
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"{entry.DisplayName}: {ex}");
             }
         }
-        return new VideoFileAccessorResult { IsSuccessful = false, Image = null };
+
+        LogFailure("動画", path, errors);
+        return new VideoFileAccessorResult { IsSuccessful = false, Image = null, ErrorMessage = BuildErrorMessage(errors) };
     }
 
     public async Task<VideoFileAccessorResult> GetImageAsync(string path, int frame)
     {
+        var errors = new List<string>();
+
         foreach (var entry in _orderedAccessors)
         {
-            if (entry.Accessor is IVideoFileAccessor videoAccessor)
+            if (entry.Accessor is not IVideoFileAccessor videoAccessor)
+            {
+                continue;
+            }
+
+            try
             {
                 var result = await videoAccessor.GetImageAsync(path, frame);
                 if (result.IsSuccessful)
                 {
+                    ClearFailureLog("動画", path);
                     return result;
                 }
+
+                errors.Add(DescribeFailure(entry.DisplayName, result.ErrorMessage));
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"{entry.DisplayName}: {ex}");
             }
         }
-        return new VideoFileAccessorResult { IsSuccessful = false, Image = null };
+
+        LogFailure("動画", path, errors);
+        return new VideoFileAccessorResult { IsSuccessful = false, Image = null, ErrorMessage = BuildErrorMessage(errors) };
     }
 
     public async Task<AudioFileAccessorResult> GetAudioAsync(string path, TimeSpan? startTime = null, TimeSpan? duration = null)
     {
+        var errors = new List<string>();
+
         foreach (var entry in _orderedAccessors)
         {
-            if (entry.Accessor is IAudioFileAccessor audioAccessor)
+            if (entry.Accessor is not IAudioFileAccessor audioAccessor)
+            {
+                continue;
+            }
+
+            try
             {
                 var result = await audioAccessor.GetAudioAsync(path, startTime, duration);
                 if (result.IsSuccessful)
                 {
+                    ClearFailureLog("音声", path);
                     return result;
                 }
+
+                errors.Add(DescribeFailure(entry.DisplayName, result.ErrorMessage));
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"{entry.DisplayName}: {ex}");
             }
         }
-        return new AudioFileAccessorResult { IsSuccessful = false, Chunk = null };
+
+        LogFailure("音声", path, errors);
+        return new AudioFileAccessorResult { IsSuccessful = false, Chunk = null, ErrorMessage = BuildErrorMessage(errors) };
     }
 
     public async Task<AudioSampleResult> GetAudioBySampleAsync(string path, long startSample, long sampleCount, int sampleRate)
     {
+        var errors = new List<string>();
+
         foreach (var entry in _orderedAccessors)
         {
-            if (entry.Accessor is IAudioFileAccessor audioAccessor)
+            if (entry.Accessor is not IAudioFileAccessor audioAccessor)
+            {
+                continue;
+            }
+
+            try
             {
                 var result = await audioAccessor.GetAudioBySampleAsync(path, startSample, sampleCount, sampleRate);
                 if (result.IsSuccessful)
                 {
+                    ClearFailureLog("音声", path);
                     return result;
                 }
+
+                errors.Add(DescribeFailure(entry.DisplayName, result.ErrorMessage));
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"{entry.DisplayName}: {ex}");
             }
         }
-        return new AudioSampleResult { IsSuccessful = false, Chunk = null };
+
+        LogFailure("音声", path, errors);
+        return new AudioSampleResult { IsSuccessful = false, Chunk = null, ErrorMessage = BuildErrorMessage(errors) };
     }
 
     public async Task<MediaInfoResult?> GetMediaInfoAsync(string path)
     {
+        var errors = new List<string>();
+
         foreach (var entry in _orderedAccessors)
         {
-            if (entry.Accessor is IVideoFileAccessor videoAccessor)
+            try
             {
-                var result = await videoAccessor.GetVideoMediaInfoAsync(path);
-                if (result?.IsSuccessful == true) return result;
-            }
+                if (entry.Accessor is IVideoFileAccessor videoAccessor)
+                {
+                    var result = await videoAccessor.GetVideoMediaInfoAsync(path);
+                    if (result?.IsSuccessful == true)
+                    {
+                        ClearFailureLog("メディア情報", path);
+                        return result;
+                    }
+                }
 
-            if (entry.Accessor is IAudioFileAccessor audioAccessor)
+                if (entry.Accessor is IAudioFileAccessor audioAccessor)
+                {
+                    var result = await audioAccessor.GetAudioMediaInfoAsync(path);
+                    if (result?.IsSuccessful == true)
+                    {
+                        ClearFailureLog("メディア情報", path);
+                        return result;
+                    }
+                }
+            }
+            catch (Exception ex)
             {
-                var result = await audioAccessor.GetAudioMediaInfoAsync(path);
-                if (result?.IsSuccessful == true) return result;
+                errors.Add($"{entry.DisplayName}: {ex}");
             }
         }
+
+        LogFailure("メディア情報", path, errors);
         return null;
+    }
+
+    private void LogFailure(string kind, string path, IReadOnlyList<string> errors)
+    {
+        var key = $"{kind}|{path}";
+        var now = DateTimeOffset.UtcNow;
+
+        if (_lastFailureLogTimes.TryGetValue(key, out var last) && now - last < FailureLogInterval)
+        {
+            return;
+        }
+
+        _lastFailureLogTimes[key] = now;
+
+        var detail = errors.Count == 0
+            ? "利用可能なアクセサーがありません。"
+            : string.Join(" / ", errors);
+
+        AppLog.Warn("Media", $"{kind}の読み込みに失敗しました。パス: {path} 詳細: {detail}");
+    }
+
+    private void ClearFailureLog(string kind, string path)
+    {
+        _lastFailureLogTimes.TryRemove($"{kind}|{path}", out _);
+    }
+
+    private static string DescribeFailure(string displayName, string? errorMessage)
+    {
+        return string.IsNullOrWhiteSpace(errorMessage)
+            ? displayName
+            : $"{displayName}: {errorMessage}";
+    }
+
+    private static string? BuildErrorMessage(IReadOnlyList<string> errors)
+    {
+        return errors.Count == 0 ? null : string.Join(" / ", errors);
     }
 
     Task<VideoMediaInfoResult?> IVideoFileAccessor.GetVideoMediaInfoAsync(string path) => Task.FromResult<VideoMediaInfoResult?>(null);

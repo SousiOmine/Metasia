@@ -1,9 +1,9 @@
+using Metasia.Editor.Services.Logging;
 using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
 using System.Buffers;
-using System.Diagnostics;
 using System.Threading;
 using Metasia.Core.Sounds;
 using Miniaudio.Net;
@@ -66,7 +66,7 @@ public sealed class MiniaudioService : IAudioService
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"MiniaudioService の出力フォーマット切り替えに失敗: {ex.Message}");
+                AppLog.Warn("Audio", $"出力フォーマットを切り替えられませんでした。サンプルレート: {sampleRate}, チャンネル数: {channelCount}", ex);
             }
 
             if (channelCount == 2)
@@ -81,7 +81,7 @@ public sealed class MiniaudioService : IAudioService
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"MiniaudioService のステレオへの復帰に失敗: {ex.Message}");
+                AppLog.Error("Audio", "ステレオ出力への復帰に失敗しました。", ex);
             }
 
             return false;

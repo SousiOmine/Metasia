@@ -3,6 +3,7 @@ using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
 using System.Diagnostics;
+using Metasia.Editor.Services.Logging;
 using System.IO;
 using System.Linq;
 using Avalonia.Threading;
@@ -148,7 +149,7 @@ namespace Metasia.Editor.Services
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[AutoSaveService] Auto save failed for project: {projectFilePath}\n{ex}");
+                AppLog.Error("AutoSave", $"プロジェクトの自動保存に失敗しました: {projectFilePath}", ex);
                 _notificationService.ShowError(
                     "自動保存失敗",
                     $"プロジェクトの自動保存に失敗しました。\n{ex.Message}"
@@ -181,7 +182,7 @@ namespace Metasia.Editor.Services
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[AutoSaveService] Auto backup failed for project: {projectFilePath}\n{ex}");
+                AppLog.Error("AutoSave", $"プロジェクトの自動バックアップに失敗しました: {projectFilePath}", ex);
                 _notificationService.ShowError(
                     "自動バックアップ失敗",
                     $"プロジェクトの自動バックアップに失敗しました。\n{ex.Message}"

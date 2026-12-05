@@ -6,6 +6,7 @@ using NUnit.Framework;
 using Metasia.Editor.Models.FileSystem;
 using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Models;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
@@ -299,6 +300,45 @@ namespace Metasia.Editor.Tests.Models.Projects
 
             Assert.That(projectInfo.AudioChannels, Is.EqualTo(2));
             Assert.That(projectInfo.AudioChannelLayout, Is.EqualTo(AudioChannelLayout.Stereo));
+        }
+
+        [Test]
+        public void Load_CollectsWarningWhenTimelineXmlIsBroken()
+        {
+            var projectFileJson = """
+                {
+                  "Framerate": 30,
+                  "Resolution": {
+                    "Width": 640,
+                    "Height": 360
+                  },
+                  "AudioSamplingRate": 44100,
+                  "AudioChannels": 2,
+                  "RootTimelineId": "RootTimeline"
+                }
+                """;
+
+            using (var archive = ZipFile.Open(_projectFilePath, ZipArchiveMode.Create))
+            {
+                var projectEntry = archive.CreateEntry("project.json");
+                using (var writer = new StreamWriter(projectEntry.Open(), Encoding.UTF8))
+                {
+                    writer.Write(projectFileJson);
+                }
+
+                var timelineEntry = archive.CreateEntry("timelines/RootTimeline.xml");
+                using (var writer = new StreamWriter(timelineEntry.Open(), Encoding.UTF8))
+                {
+                    writer.Write("<not-a-timeline>");
+                }
+            }
+
+            var warnings = new List<string>();
+            var loadedProject = ProjectSaveLoadManager.Load(_projectFilePath, warnings);
+
+            Assert.That(warnings, Has.Count.EqualTo(1));
+            Assert.That(warnings[0], Does.Contain("timelines/RootTimeline.xml"));
+            Assert.That(loadedProject.Timelines, Is.Empty);
         }
     }
 }

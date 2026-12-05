@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Metasia.Editor.Models;
 using Metasia.Editor.Models.Settings;
+using Metasia.Editor.Services.Logging;
 
 namespace Metasia.Editor.Services
 {
@@ -47,7 +48,7 @@ namespace Metasia.Editor.Services
                         }
                         catch (Exception ex)
                         {
-                            Console.WriteLine($"設定ファイルの読み込みエラー: {ex.Message}");
+                            AppLog.Warn("Settings", "設定ファイルを読み込めませんでした。", ex);
                         }
                     }
                 }
@@ -73,7 +74,7 @@ namespace Metasia.Editor.Services
                     }
                     catch (Exception ex)
                     {
-                        Console.WriteLine($"設定ファイルの保存エラー: {ex.Message}");
+                        AppLog.Error("Settings", "設定ファイルを保存できませんでした。", ex);
                     }
                 }
             });
@@ -102,7 +103,7 @@ namespace Metasia.Editor.Services
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"設定ファイルの保存エラー: {ex.Message}");
+                    AppLog.Error("Settings", "設定ファイルを保存できませんでした。", ex);
                     return;
                 }
             }
@@ -133,7 +134,7 @@ namespace Metasia.Editor.Services
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"設定ファイルの保存エラー: {ex.Message}");
+                    AppLog.Error("Settings", "設定ファイルを保存できませんでした。", ex);
                     return;
                 }
             }

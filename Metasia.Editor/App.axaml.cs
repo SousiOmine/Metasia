@@ -4,7 +4,7 @@ using Metasia.Editor.Models.EditCommands;
 
 
 using System;
-using System.Diagnostics;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
@@ -26,6 +26,7 @@ using Metasia.Editor.Services;
 using Metasia.Editor.Services.Audio;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Services.PluginService;
+using Metasia.Editor.Services.Logging;
 using Metasia.Editor.Services.Rendering;
 using Metasia.Editor.ViewModels;
 using Metasia.Core.Render;
@@ -70,6 +71,9 @@ namespace Metasia.Editor
 
                 // アプリケーション終了時の処理を登録
                 desktop.ShutdownRequested += OnShutdownRequested;
+
+                // UIスレッドの未処理例外を記録する
+                Dispatcher.UIThread.UnhandledException += OnUiThreadUnhandledException;
 
                 // コマンドライン引数から .mtpj ファイルパスを取得
                 if (desktop.Args is { Length: > 0 })
@@ -119,7 +123,7 @@ namespace Metasia.Editor
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"MiniaudioService 初期化に失敗: {ex.Message}");
+                    AppLog.Error("Audio", "MiniaudioServiceの初期化に失敗したため、音声出力なしで起動します。", ex);
                     return new NullAudioService();
                 }
             });
@@ -198,7 +202,7 @@ namespace Metasia.Editor
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"設定の読み込みに失敗しました。デフォルト設定を使用します: {ex.Message}");
+                AppLog.Warn("Settings", "設定の読み込みに失敗したため、既定の設定を使用します。", ex);
             }
 
             try
@@ -207,7 +211,7 @@ namespace Metasia.Editor
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"自動保存の開始に失敗しました: {ex.Message}");
+                AppLog.Error("AutoSave", "自動保存を開始できませんでした。", ex);
             }
             // プラグインを読み込み（PluginService内でTypeRegistryにプラグイン型を登録）
             await Services.GetRequiredService<IPluginService>().LoadPluginsAsync();
@@ -235,13 +239,22 @@ namespace Metasia.Editor
             {
                 try
                 {
-                    var project = ProjectSaveLoadManager.Load(_startupFilePath);
+                    var warnings = new List<string>();
+                    var project = ProjectSaveLoadManager.Load(_startupFilePath, warnings);
                     project.ProjectFilePath = _startupFilePath;
                     Services.GetRequiredService<IProjectState>().LoadProjectAsync(project);
+                    AppLog.Info("Project", $"プロジェクトを読み込みました: {_startupFilePath}");
+
+                    if (warnings.Count > 0)
+                    {
+                        Services.GetRequiredService<INotificationService>().ShowWarning(
+                            "プロジェクト読込警告",
+                            string.Join("\n", warnings));
+                    }
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"ファイルからのプロジェクト読み込みに失敗: {ex.Message}");
+                    AppLog.Error("Project", $"プロジェクトを読み込めませんでした: {_startupFilePath}", ex);
                 }
             }
         }
@@ -250,6 +263,11 @@ namespace Metasia.Editor
         {
             if (_settingsService is null) return;
             ApplyTheme(_settingsService.CurrentSettings.General.Theme);
+        }
+
+        private void OnUiThreadUnhandledException(object? sender, DispatcherUnhandledExceptionEventArgs e)
+        {
+            AppLog.Error("UI", "UIスレッドで未処理の例外が発生しました。", e.Exception);
         }
 
         private void ApplyTheme(string theme)
@@ -264,6 +282,8 @@ namespace Metasia.Editor
 
         private void OnShutdownRequested(object? sender, ShutdownRequestedEventArgs e)
         {
+            AppLog.Info("Shutdown", "アプリケーションを終了します。");
+
             // ServiceProviderを破棄
             if (Services is IDisposable disposable)
             {
@@ -273,14 +293,15 @@ namespace Metasia.Editor
 
         private static IRenderSurfaceFactory CreateRenderSurfaceFactory()
         {
+            IRenderSurfaceFactory factory;
+
             if (OperatingSystem.IsLinux())
             {
-                return new FallbackRenderSurfaceFactory(
+                factory = new FallbackRenderSurfaceFactory(
                     new VulkanRenderSurfaceFactory(),
                     new NullRenderSurfaceFactory());
             }
-
-            if (OperatingSystem.IsWindows())
+            else if (OperatingSystem.IsWindows())
             {
                 // IRenderSurfaceFactory d3d12Factory = new D3D12RenderSurfaceFactory();
                 // if (d3d12Factory.IsGpuAvailable)
@@ -289,12 +310,17 @@ namespace Metasia.Editor
                 // }
 
                 // d3d12Factory.Dispose();
-                return new FallbackRenderSurfaceFactory(
+                factory = new FallbackRenderSurfaceFactory(
                     new VulkanRenderSurfaceFactory(),
                     new NullRenderSurfaceFactory());
             }
+            else
+            {
+                factory = new NullRenderSurfaceFactory();
+            }
 
-            return new NullRenderSurfaceFactory();
+            AppLog.Info("Render", $"レンダーバックエンド: {factory.GetType().Name}");
+            return factory;
         }
     }
 }

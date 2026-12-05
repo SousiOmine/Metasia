@@ -1,5 +1,6 @@
 using Metasia.Editor.Models;
 using Metasia.Editor.Models.States;
+using Metasia.Editor.Services.Logging;
 using System;
 using System.IO;
 using System.Security.Cryptography;
@@ -47,7 +48,7 @@ public sealed class ProjectTimelineViewStateRepository : IProjectTimelineViewSta
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"プロジェクト別タイムライン状態の読み込みエラー: {ex.Message}");
+            AppLog.Warn("Settings", "プロジェクト別タイムライン状態を読み込めませんでした。", ex);
             return null;
         }
     }
@@ -78,7 +79,7 @@ public sealed class ProjectTimelineViewStateRepository : IProjectTimelineViewSta
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"プロジェクト別タイムライン状態の保存エラー: {ex.Message}");
+            AppLog.Error("Settings", "プロジェクト別タイムライン状態を保存できませんでした。", ex);
         }
     }
 
