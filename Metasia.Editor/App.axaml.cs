@@ -120,7 +120,7 @@ namespace Metasia.Editor
                 catch (Exception ex)
                 {
                     Debug.WriteLine($"MiniaudioService 初期化に失敗: {ex.Message}");
-                    return new SoundIOService();
+                    return new NullAudioService();
                 }
             });
 
