@@ -46,15 +46,27 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
                 return;
             }
 
+            if (value is null || value.IsSeparator)
+            {
+                if (!_isRebuildingFontList)
+                {
+                    RestoreSelectedFontItem();
+                }
+                return;
+            }
+
             _selectedFontItem = value;
             this.RaisePropertyChanged(nameof(SelectedFontItem));
 
-            if (_isRebuildingFontList || value is null)
+            if (_isRebuildingFontList)
             {
                 return;
             }
 
-            SelectedFont = value.Name;
+            if (!string.Equals(_selectedFont, value.Name, StringComparison.CurrentCultureIgnoreCase))
+            {
+                SelectedFont = value.Name;
+            }
         }
     }
 
@@ -66,18 +78,17 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
             var sanitized = string.IsNullOrWhiteSpace(value) ? MetaFontParam.Default.FamilyName : value;
             if (_selectedFont == sanitized)
             {
+                NormalizeSelectedFontItem();
                 return;
             }
             EnsureFontExists(sanitized);
             this.RaiseAndSetIfChanged(ref _selectedFont, sanitized);
-            _selectedFontItem = GetFontItem(sanitized);
-            this.RaisePropertyChanged(nameof(SelectedFontItem));
+            NormalizeSelectedFontItem();
 
             if (!_suppressChangeEvents)
             {
                 _fontCatalogService.RegisterRecentFont(sanitized);
                 AddRecentFont(sanitized);
-                RebuildAvailableFonts();
             }
 
             ApplyFontChange();
@@ -125,6 +136,7 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
     private readonly List<string> _allFonts = new();
     private readonly List<string> _recentFonts = new();
     private readonly Dictionary<string, FontListItem> _fontItems = new(StringComparer.CurrentCultureIgnoreCase);
+    private readonly Dictionary<string, FontListItem> _recentFontItems = new(StringComparer.CurrentCultureIgnoreCase);
 
     private readonly ISelectionState _selectionState;
     private readonly IEditCommandManager _editCommandManager;
@@ -260,51 +272,44 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// 最近使ったフォントを先頭に、残りを名前順で並べ直す。
-    /// コレクションをClearするとComboBoxの選択が外れるため、Moveだけで並べ替える。
+    /// 最近使ったフォント、区切り、通常一覧の順に並べ直す。
+    /// 最近使ったフォントは通常一覧にも残すため、同じ名前の項目が2つ存在する。
     /// </summary>
     private void RebuildAvailableFonts()
     {
         var desired = new List<FontListItem>();
-        var added = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
+        var recentNames = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
 
         foreach (var font in _recentFonts)
         {
-            AddFontToDesiredList(font, desired, added);
+            if (string.IsNullOrWhiteSpace(font) || !recentNames.Add(font))
+            {
+                continue;
+            }
+
+            desired.Add(GetRecentFontItem(font));
+        }
+
+        if (desired.Count > 0 && _allFonts.Count > 0)
+        {
+            desired.Add(FontListItem.Separator);
         }
 
         foreach (var font in _allFonts)
         {
-            AddFontToDesiredList(font, desired, added);
+            desired.Add(GetFontItem(font));
         }
 
         _isRebuildingFontList = true;
         try
         {
-            if (AvailableFonts.Count == 0)
+            AvailableFonts.Clear();
+            foreach (var item in desired)
             {
-                foreach (var item in desired)
-                {
-                    AvailableFonts.Add(item);
-                }
-            }
-            else
-            {
-                for (int targetIndex = 0; targetIndex < desired.Count; targetIndex++)
-                {
-                    int currentIndex = AvailableFonts.IndexOf(desired[targetIndex]);
-                    if (currentIndex < 0)
-                    {
-                        AvailableFonts.Insert(targetIndex, desired[targetIndex]);
-                    }
-                    else if (currentIndex != targetIndex)
-                    {
-                        AvailableFonts.Move(currentIndex, targetIndex);
-                    }
-                }
+                AvailableFonts.Add(item);
             }
 
-            _selectedFontItem = GetFontItem(_selectedFont);
+            _selectedFontItem = SelectPreferredFontItem(_selectedFont);
             this.RaisePropertyChanged(nameof(SelectedFontItem));
         }
         finally
@@ -313,14 +318,44 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
         }
     }
 
-    private void AddFontToDesiredList(string font, List<FontListItem> desired, HashSet<string> added)
+    /// <summary>
+    /// フォント一覧を最新の最近使ったフォントで並べ直し、選択位置を返す
+    /// </summary>
+    public int RefreshFontList()
     {
-        if (string.IsNullOrWhiteSpace(font) || !added.Add(font))
+        RebuildAvailableFonts();
+        return _selectedFontItem is null ? -1 : AvailableFonts.IndexOf(_selectedFontItem);
+    }
+
+    /// <summary>
+    /// 現在のフォント名に対応する項目を選び直す。区切りや一覧から消えた項目は選ばない
+    /// </summary>
+    private void NormalizeSelectedFontItem()
+    {
+        if (_selectedFontItem is null
+            || _selectedFontItem.IsSeparator
+            || !string.Equals(_selectedFontItem.Name, _selectedFont, StringComparison.CurrentCultureIgnoreCase)
+            || !AvailableFonts.Contains(_selectedFontItem))
         {
-            return;
+            _selectedFontItem = SelectPreferredFontItem(_selectedFont);
         }
 
-        desired.Add(GetFontItem(font));
+        this.RaisePropertyChanged(nameof(SelectedFontItem));
+    }
+
+    private void RestoreSelectedFontItem()
+    {
+        NormalizeSelectedFontItem();
+    }
+
+    private FontListItem SelectPreferredFontItem(string font)
+    {
+        if (_recentFonts.Any(name => string.Equals(name, font, StringComparison.CurrentCultureIgnoreCase)))
+        {
+            return GetRecentFontItem(font);
+        }
+
+        return GetFontItem(font);
     }
 
     private FontListItem GetFontItem(string font)
@@ -329,6 +364,17 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
         {
             item = new FontListItem(font);
             _fontItems[font] = item;
+        }
+
+        return item;
+    }
+
+    private FontListItem GetRecentFontItem(string font)
+    {
+        if (!_recentFontItems.TryGetValue(font, out var item))
+        {
+            item = new FontListItem(font, isRecent: true);
+            _recentFontItems[font] = item;
         }
 
         return item;

@@ -16,6 +16,13 @@ public class FontCatalogService : IFontCatalogService
     private IReadOnlyList<string>? _cachedFonts;
     private readonly List<string> _recentFonts = new();
     private readonly object _lock = new();
+    private readonly ISettingsService? _settingsService;
+    private bool _recentFontsLoaded;
+
+    public FontCatalogService(ISettingsService? settingsService = null)
+    {
+        _settingsService = settingsService;
+    }
 
     public IReadOnlyList<string> GetInstalledFonts()
     {
@@ -54,6 +61,7 @@ public class FontCatalogService : IFontCatalogService
     {
         lock (_lock)
         {
+            EnsureRecentFontsLoaded();
             return _recentFonts.ToArray();
         }
     }
@@ -68,6 +76,7 @@ public class FontCatalogService : IFontCatalogService
         string trimmed = familyName.Trim();
         lock (_lock)
         {
+            EnsureRecentFontsLoaded();
             _recentFonts.RemoveAll(name => string.Equals(name, trimmed, StringComparison.CurrentCultureIgnoreCase));
             _recentFonts.Insert(0, trimmed);
 
@@ -75,6 +84,50 @@ public class FontCatalogService : IFontCatalogService
             {
                 _recentFonts.RemoveRange(MaxRecentFonts, _recentFonts.Count - MaxRecentFonts);
             }
+
+            PersistRecentFonts();
         }
+    }
+
+    private void EnsureRecentFontsLoaded()
+    {
+        if (_recentFontsLoaded)
+        {
+            return;
+        }
+
+        _recentFontsLoaded = true;
+
+        var storedFonts = _settingsService?.CurrentSettings?.Editor?.RecentFonts;
+        if (storedFonts is null)
+        {
+            return;
+        }
+
+        foreach (var font in storedFonts
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => name.Trim())
+            .Distinct(StringComparer.CurrentCultureIgnoreCase)
+            .Take(MaxRecentFonts))
+        {
+            _recentFonts.Add(font);
+        }
+    }
+
+    private void PersistRecentFonts()
+    {
+        if (_settingsService is null)
+        {
+            return;
+        }
+
+        var editorSettings = _settingsService.CurrentSettings?.Editor;
+        if (editorSettings is null)
+        {
+            return;
+        }
+
+        editorSettings.RecentFonts = _recentFonts.ToList();
+        _settingsService.UpdateSettingsSilent(_settingsService.CurrentSettings);
     }
 }

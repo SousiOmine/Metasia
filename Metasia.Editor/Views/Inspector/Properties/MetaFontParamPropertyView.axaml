@@ -13,7 +13,8 @@
                    HorizontalAlignment="Center"
                    Width="100"
                    Margin="1"/>
-        <ComboBox ItemsSource="{Binding AvailableFonts}"
+        <ComboBox x:Name="FontComboBox"
+                  ItemsSource="{Binding AvailableFonts}"
                   SelectedItem="{Binding SelectedFontItem, Mode=TwoWay}"
                   ToolTip.Tip="フォントを選択"
                   Width="220"
@@ -21,10 +22,24 @@
                   MaxDropDownHeight="420"
                   HorizontalAlignment="Center"
                   Margin="2,8,0,0">
+            <ComboBox.ItemContainerTheme>
+                <ControlTheme TargetType="ComboBoxItem"
+                              BasedOn="{StaticResource {x:Type ComboBoxItem}}"
+                              x:DataType="models:FontListItem">
+                    <Setter Property="IsEnabled" Value="{Binding IsSelectable}"/>
+                </ControlTheme>
+            </ComboBox.ItemContainerTheme>
             <ComboBox.ItemTemplate>
                 <DataTemplate x:DataType="models:FontListItem">
-                    <TextBlock Text="{Binding Name}"
-                               FontFamily="{Binding FontFamily}"/>
+                    <Grid>
+                        <TextBlock Text="{Binding Name}"
+                                   FontFamily="{Binding PreviewFontFamily}"
+                                   IsVisible="{Binding IsFont}"/>
+                        <TextBlock Text="最近使ったフォント"
+                                   Foreground="#6B7280"
+                                   FontSize="11"
+                                   IsVisible="{Binding IsSeparator}"/>
+                    </Grid>
                 </DataTemplate>
             </ComboBox.ItemTemplate>
         </ComboBox>

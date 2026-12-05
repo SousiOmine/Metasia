@@ -1,3 +1,6 @@
+using System;
+using System.Threading.Tasks;
+using Metasia.Editor.Models.Settings;
 using Metasia.Editor.Services;
 using NUnit.Framework;
 
@@ -48,5 +51,67 @@ public class FontCatalogServiceTests
         service.RegisterRecentFont(string.Empty);
 
         Assert.That(service.GetRecentFonts(), Is.Empty);
+    }
+
+    [Test]
+    public void RegisterRecentFont_PersistsToSettings()
+    {
+        var settings = new FakeSettingsService();
+        var service = new FontCatalogService(settings);
+
+        service.RegisterRecentFont("DejaVu Sans");
+        service.RegisterRecentFont("Noto Sans CJK JP");
+
+        Assert.That(settings.CurrentSettings.Editor.RecentFonts, Is.EqualTo(new[]
+        {
+            "Noto Sans CJK JP",
+            "DejaVu Sans"
+        }));
+    }
+
+    [Test]
+    public void GetRecentFonts_LoadsFromSettings()
+    {
+        var settings = new FakeSettingsService();
+        settings.CurrentSettings.Editor.RecentFonts = ["Font A", "Font B"];
+        var service = new FontCatalogService(settings);
+
+        Assert.That(service.GetRecentFonts(), Is.EqualTo(new[]
+        {
+            "Font A",
+            "Font B"
+        }));
+    }
+
+    private sealed class FakeSettingsService : ISettingsService
+    {
+        public EditorSettings CurrentSettings { get; private set; } = new();
+
+        public event Action? SettingsChanged;
+
+        public Task LoadAsync() => Task.CompletedTask;
+
+        public Task SaveAsync() => Task.CompletedTask;
+
+        public void UpdateSettings(EditorSettings settings)
+        {
+            CurrentSettings = settings;
+        }
+
+        public Task UpdateSettingsAsync(EditorSettings settings)
+        {
+            CurrentSettings = settings;
+            return Task.CompletedTask;
+        }
+
+        public void UpdateSettingsSilent(EditorSettings settings)
+        {
+            CurrentSettings = settings;
+        }
+
+        public void NotifySettingsChanged()
+        {
+            SettingsChanged?.Invoke();
+        }
     }
 }
