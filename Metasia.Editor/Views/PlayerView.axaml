@@ -3,6 +3,7 @@
 			xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 			xmlns:vm="using:Metasia.Editor.ViewModels"
 			xmlns:views="clr-namespace:Metasia.Editor.Views"
+			xmlns:ic="using:FluentIcons.Avalonia"
 			xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 			xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 			mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
@@ -31,42 +32,38 @@
 							<Setter Property="HorizontalContentAlignment" Value="Center"/>
 							<Setter Property="VerticalContentAlignment" Value="Center"/>
 						</Style>
-						<Style Selector="PathIcon">
-							<Setter Property="Width" Value="16"/>
-							<Setter Property="Height" Value="16"/>
-						</Style>
 					</StackPanel.Styles>
 					<Button IsVisible="{Binding !IsPlaying}"
 					        Command="{Binding Play}"
 					        ToolTip.Tip="再生"
 					        AutomationProperties.Name="再生">
-						<PathIcon Data="{StaticResource play_regular}" />
+						<ic:FluentIcon Icon="Play" IconSize="Size20" IconVariant="Regular" />
 					</Button>
 					<Button IsVisible="{Binding IsPlaying}"
 					        Command="{Binding Pause}"
 					        ToolTip.Tip="一時停止"
 					        AutomationProperties.Name="一時停止">
-						<PathIcon Data="{StaticResource pause_regular}" />
+						<ic:FluentIcon Icon="Pause" IconSize="Size20" IconVariant="Regular" />
 					</Button>
 					<Button Command="{Binding PreviousFrame}"
 					        ToolTip.Tip="1フレーム戻る"
 					        AutomationProperties.Name="1フレーム戻る">
-						<PathIcon Data="{StaticResource previous_frame_regular}" />
+						<ic:FluentIcon Icon="PreviousFrame" IconSize="Size20" IconVariant="Regular" />
 					</Button>
 					<Button Command="{Binding NextFrame}"
 					        ToolTip.Tip="1フレーム進む"
 					        AutomationProperties.Name="1フレーム進む">
-						<PathIcon Data="{StaticResource next_frame_regular}" />
+						<ic:FluentIcon Icon="NextFrame" IconSize="Size20" IconVariant="Regular" />
 					</Button>
 					<Button Command="{Binding SetSelectionStart}"
 					        ToolTip.Tip="選択範囲の開始を現在位置に設定"
 					        AutomationProperties.Name="選択範囲の開始を現在位置に設定">
-						<PathIcon Data="{StaticResource selection_start_regular}" />
+						<ic:FluentIcon Icon="Flag" IconSize="Size20" IconVariant="Regular" />
 					</Button>
 					<Button Command="{Binding SetSelectionEnd}"
 					        ToolTip.Tip="選択範囲の終了を現在位置に設定"
 					        AutomationProperties.Name="選択範囲の終了を現在位置に設定">
-						<PathIcon Data="{StaticResource selection_end_regular}" />
+						<ic:FluentIcon Icon="FlagCheckered" IconSize="Size20" IconVariant="Regular" />
 					</Button>
 				</StackPanel>
 				

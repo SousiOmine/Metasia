@@ -20,6 +20,7 @@
     <PackageReference Include="Avalonia.Controls.ColorPicker" Version="12.1.5" />
     <PackageReference Include="Avalonia.Labs.Controls" Version="12.1.0" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.5" />
+    <PackageReference Include="FluentIcons.Avalonia" Version="2.1.345" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.5" />
     <PackageReference Condition="'$(Configuration)' == 'Debug'" Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
     <PackageReference Include="ReactiveUI.Avalonia" Version="12.1.6" />
