@@ -13,8 +13,8 @@ using Metasia.Editor.Models.KeyBinding;
 using Metasia.Editor.Services.KeyBinding;
 using System.IO;
 using System.Text.Json;
-using System.Diagnostics;
-using Metasia.Editor.Services.Logging;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.Reflection;
 using System.Linq;
@@ -29,11 +29,13 @@ namespace Metasia.Editor.Services
         private Dictionary<string, ICommand> _commands { get; } = new Dictionary<string, ICommand>();
         private readonly IDefaultKeyBindingProvider _defaultProvider;
         private readonly List<WeakReference<Window>> _targetWindows = new List<WeakReference<Window>>();
+        private readonly ILogger<KeyBindingService> _logger;
 
         private const string SETTINGS_FILE_NAME = "keybindings.json";
 
-        public KeyBindingService()
+        public KeyBindingService(ILogger<KeyBindingService>? logger = null)
         {
+            _logger = logger ?? NullLogger<KeyBindingService>.Instance;
             _defaultProvider = DefaultKeyBindingProviderFactory.Create();
             LoadKeyBindings();
         }
@@ -141,7 +143,7 @@ namespace Metasia.Editor.Services
             }
             catch (Exception ex)
             {
-                AppLog.Warn("Settings", "キーバインディング設定を読み込めませんでした。", ex);
+                _logger.LogWarning(ex, "キーバインディング設定を読み込めませんでした。");
             }
         }
 
@@ -301,7 +303,7 @@ namespace Metasia.Editor.Services
             }
             catch (Exception ex)
             {
-                AppLog.Error("Settings", "キーバインディング設定を保存できませんでした。", ex);
+                _logger.LogError(ex, "キーバインディング設定を保存できませんでした。");
             }
         }
 

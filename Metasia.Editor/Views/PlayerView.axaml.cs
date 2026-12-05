@@ -2,7 +2,8 @@ using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Metasia.Editor.Services.Logging;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
@@ -62,7 +63,7 @@ public partial class PlayerView : UserControl, IDisposable
             }
             catch (InvalidOperationException ex)
             {
-                Debug.WriteLine($"Failed to resolve IPlaybackState: {ex.Message}");
+                AppLogging.For<PlayerView>().LogError(ex, "IPlaybackStateを取得できませんでした。");
             }
 
             RequestRender();
@@ -213,7 +214,7 @@ public partial class PlayerView : UserControl, IDisposable
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Error during rendering: {ex.Message}");
+            AppLogging.For<PlayerView>().LogError(ex, "描画中にエラーが発生しました。");
         }
         finally
         {

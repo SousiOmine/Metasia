@@ -1,6 +1,7 @@
 using Metasia.Editor.Models;
 using Metasia.Editor.Models.States;
-using Metasia.Editor.Services.Logging;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.IO;
 using System.Security.Cryptography;
@@ -21,16 +22,18 @@ public sealed class ProjectTimelineViewStateRepository : IProjectTimelineViewSta
     };
 
     private readonly string _projectViewStatesDirectory;
+    private readonly ILogger<ProjectTimelineViewStateRepository> _logger;
 
     public ProjectTimelineViewStateRepository()
-        : this(MetasiaPaths.AppDataDirectory)
+        : this(MetasiaPaths.AppDataDirectory, null)
     {
     }
 
-    public ProjectTimelineViewStateRepository(string baseDirectory)
+    public ProjectTimelineViewStateRepository(string baseDirectory, ILogger<ProjectTimelineViewStateRepository>? logger = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(baseDirectory);
         _projectViewStatesDirectory = Path.Combine(baseDirectory, ProjectViewStatesDirectoryName);
+        _logger = logger ?? NullLogger<ProjectTimelineViewStateRepository>.Instance;
     }
 
     public ProjectTimelineViewStateSnapshot? Load(string projectFilePath)
@@ -48,7 +51,7 @@ public sealed class ProjectTimelineViewStateRepository : IProjectTimelineViewSta
         }
         catch (Exception ex)
         {
-            AppLog.Warn("Settings", "プロジェクト別タイムライン状態を読み込めませんでした。", ex);
+            _logger.LogWarning(ex, "プロジェクト別タイムライン状態を読み込めませんでした。");
             return null;
         }
     }
@@ -79,7 +82,7 @@ public sealed class ProjectTimelineViewStateRepository : IProjectTimelineViewSta
         }
         catch (Exception ex)
         {
-            AppLog.Error("Settings", "プロジェクト別タイムライン状態を保存できませんでした。", ex);
+            _logger.LogError(ex, "プロジェクト別タイムライン状態を保存できませんでした。");
         }
     }
 

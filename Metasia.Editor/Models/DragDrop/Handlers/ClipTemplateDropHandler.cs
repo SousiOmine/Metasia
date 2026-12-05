@@ -1,7 +1,8 @@
 using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -18,6 +19,13 @@ namespace Metasia.Editor.Models.DragDrop.Handlers
 {
     public class ClipTemplateDropHandler : IDropHandler
     {
+        private readonly ILogger<ClipTemplateDropHandler> _logger;
+
+        public ClipTemplateDropHandler(ILogger<ClipTemplateDropHandler>? logger = null)
+        {
+            _logger = logger ?? NullLogger<ClipTemplateDropHandler>.Instance;
+        }
+
         public int Priority => 5;
 
         public bool CanHandle(IDataTransfer data, DropTargetContext context)
@@ -63,7 +71,7 @@ namespace Metasia.Editor.Models.DragDrop.Handlers
             }
             catch (System.Exception ex)
             {
-                Debug.WriteLine($"Failed to load clip template: {ex.Message}");
+                _logger.LogError(ex, "クリップテンプレートを読み込めませんでした: {FilePath}", filePath);
                 return Task.FromResult<IEditCommand?>(null);
             }
 

@@ -20,7 +20,8 @@ using System.Reflection;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -107,6 +108,7 @@ namespace Metasia.Editor.ViewModels.Timeline
         private readonly ISelectionState _selectionState;
         private readonly IProjectState _projectState;
         private readonly IFileDialogService _fileDialogService;
+        private readonly ILogger<ClipViewModel> _logger;
         public ICommand RemoveClipCommand { get; }
         public ICommand SplitClipCommand { get; }
         public ICommand ExportTemplateCommand { get; }
@@ -119,7 +121,16 @@ namespace Metasia.Editor.ViewModels.Timeline
 
         public string DisplayName => DisplayTextResolver.ResolveClipDisplayName(TargetObject.GetType());
 
-        public ClipViewModel(ClipObject targetObject, TimelineViewModel parentTimeline, IEditCommandManager editCommandManager, ITimelineViewState timelineViewState, IClipColorProvider clipColorProvider, ISelectionState selectionState, IProjectState projectState, IFileDialogService fileDialogService)
+        public ClipViewModel(
+            ClipObject targetObject,
+            TimelineViewModel parentTimeline,
+            IEditCommandManager editCommandManager,
+            ITimelineViewState timelineViewState,
+            IClipColorProvider clipColorProvider,
+            ISelectionState selectionState,
+            IProjectState projectState,
+            IFileDialogService fileDialogService,
+            ILogger<ClipViewModel>? logger = null)
         {
             TargetObject = targetObject;
             this.parentTimeline = parentTimeline;
@@ -130,6 +141,7 @@ namespace Metasia.Editor.ViewModels.Timeline
             this._selectionState = selectionState;
             this._projectState = projectState;
             this._fileDialogService = fileDialogService;
+            _logger = logger ?? NullLogger<ClipViewModel>.Instance;
             RemoveClipCommand = ReactiveCommand.Create(() => parentTimeline.ClipRemove(TargetObject));
 
             SplitClipCommand = ReactiveCommand.Create(() => parentTimeline.SplitSelectedClips());
@@ -216,7 +228,7 @@ namespace Metasia.Editor.ViewModels.Timeline
             string filePath = file.Path.LocalPath;
             if (string.IsNullOrWhiteSpace(filePath))
             {
-                Debug.WriteLine("Invalid file path: path is null or empty");
+                _logger.LogWarning("テンプレートの保存先が指定されていません。");
                 return;
             }
 
@@ -227,15 +239,15 @@ namespace Metasia.Editor.ViewModels.Timeline
             }
             catch (System.IO.IOException ex)
             {
-                Debug.WriteLine($"IO error saving template: {ex.Message}");
+                _logger.LogError(ex, "クリップテンプレートを保存できませんでした: {FilePath}", filePath);
             }
             catch (System.UnauthorizedAccessException ex)
             {
-                Debug.WriteLine($"Access denied saving template: {ex.Message}");
+                _logger.LogError(ex, "クリップテンプレートの保存が拒否されました: {FilePath}", filePath);
             }
             catch (System.Exception ex)
             {
-                Debug.WriteLine($"Failed to save template: {ex.Message}");
+                _logger.LogError(ex, "クリップテンプレートを保存できませんでした: {FilePath}", filePath);
             }
         }
 

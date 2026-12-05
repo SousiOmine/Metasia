@@ -141,6 +141,7 @@ public class PluginServiceTests
         Assert.That(plugin.HostContext.TimelineViewStateStore, Is.Not.Null);
         Assert.That(plugin.HostContext.PlaybackState, Is.Not.Null);
         Assert.That(plugin.HostContext.NotificationService, Is.Not.Null);
+        Assert.That(plugin.HostContext.Logger, Is.Not.Null);
 
         var command = new TestEditCommand();
         plugin.HostContext.EditCommandManager.Execute(command);

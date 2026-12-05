@@ -1,4 +1,5 @@
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Metasia.Core.Logging;
 using Metasia.Core.Media;
 using Metasia.Core.Objects;
 using Metasia.Core.Project;
@@ -96,7 +97,6 @@ namespace Metasia.Core.Render
                     break;
                 default:
                     // とりあえずNormalRenderNode以外は処理しない
-                    //Debug.WriteLine($"Unknown node type: {node.GetType().FullName}");
                     break;
             }
 
@@ -146,7 +146,7 @@ namespace Metasia.Core.Render
                     }
                     catch (Exception ex)
                     {
-                        Debug.WriteLine($"Failed to draw image: {ex.Message}");
+                        CoreLog.For<Compositor>().LogWarning(ex, "画像の描画に失敗しました。");
                     }
                 }
                 canvas.Restore();

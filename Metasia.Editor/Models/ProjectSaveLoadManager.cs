@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Metasia.Editor.Services.Logging;
 using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
@@ -167,7 +168,7 @@ public class ProjectSaveLoadManager
                 catch (Exception e)
                 {
                     var message = $"タイムライン '{timelineEntry.FullName}' の読み込みに失敗しました。";
-                    AppLog.Error("Project", message, e);
+                    AppLogging.For<ProjectSaveLoadManager>().LogError(e, "{Message}", message);
                     warnings?.Add($"{message} {e.Message}");
                 }
             }

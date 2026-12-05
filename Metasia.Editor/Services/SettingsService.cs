@@ -7,7 +7,8 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Metasia.Editor.Models;
 using Metasia.Editor.Models.Settings;
-using Metasia.Editor.Services.Logging;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Metasia.Editor.Services
 {
@@ -16,14 +17,16 @@ namespace Metasia.Editor.Services
         private readonly string _settingsFilePath;
         private readonly string _settingsDirectory;
         private readonly object _lock = new();
+        private readonly ILogger<SettingsService> _logger;
 
         public EditorSettings CurrentSettings { get; private set; } = new();
         public event Action? SettingsChanged;
 
         private const string SETTINGS_FILE_NAME = "settings.json";
 
-        public SettingsService()
+        public SettingsService(ILogger<SettingsService>? logger = null)
         {
+            _logger = logger ?? NullLogger<SettingsService>.Instance;
             _settingsDirectory = MetasiaPaths.AppDataDirectory;
             Directory.CreateDirectory(_settingsDirectory);
             _settingsFilePath = Path.Combine(_settingsDirectory, SETTINGS_FILE_NAME);
@@ -48,7 +51,7 @@ namespace Metasia.Editor.Services
                         }
                         catch (Exception ex)
                         {
-                            AppLog.Warn("Settings", "設定ファイルを読み込めませんでした。", ex);
+                            _logger.LogWarning(ex, "設定ファイルを読み込めませんでした。");
                         }
                     }
                 }
@@ -74,7 +77,7 @@ namespace Metasia.Editor.Services
                     }
                     catch (Exception ex)
                     {
-                        AppLog.Error("Settings", "設定ファイルを保存できませんでした。", ex);
+                        _logger.LogError(ex, "設定ファイルを保存できませんでした。");
                     }
                 }
             });
@@ -103,7 +106,7 @@ namespace Metasia.Editor.Services
                 }
                 catch (Exception ex)
                 {
-                    AppLog.Error("Settings", "設定ファイルを保存できませんでした。", ex);
+                    _logger.LogError(ex, "設定ファイルを保存できませんでした。");
                     return;
                 }
             }
@@ -134,7 +137,7 @@ namespace Metasia.Editor.Services
                 }
                 catch (Exception ex)
                 {
-                    AppLog.Error("Settings", "設定ファイルを保存できませんでした。", ex);
+                    _logger.LogError(ex, "設定ファイルを保存できませんでした。");
                     return;
                 }
             }

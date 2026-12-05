@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Metasia.Core.Logging;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -62,7 +63,7 @@ namespace Metasia.Core.Xml
                 var layer = FindLayerOfClip(clip, timeline);
                 if (layer == null)
                 {
-                    Debug.WriteLine($"Skipping clip {clip.Id} - layer not found in timeline {timeline.Id}");
+                    CoreLog.For(typeof(ClipTemplateSerializer)).LogWarning("レイヤーが見つからないためクリップをスキップしました。 ClipId={ClipId}, TimelineId={TimelineId}", clip.Id, timeline.Id);
                     continue;
                 }
 

@@ -6,7 +6,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
-using Metasia.Editor.Services.Logging;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Avalonia.Controls;
 using Metasia.Core.Attributes;
 using Metasia.Core.Objects;
@@ -47,6 +48,7 @@ namespace Metasia.Editor.Services.PluginService
         private readonly EditorHostContext _hostContext;
         private readonly INotificationService _notificationService;
         private readonly Func<Task<IEnumerable<IEditorPlugin>>> _pluginLoader;
+        private readonly ILogger<PluginService> _logger;
         private readonly List<PluginLoadError> _pluginLoadErrors = [];
 
         /// <summary>
@@ -62,18 +64,26 @@ namespace Metasia.Editor.Services.PluginService
             ITimelineViewStateStore timelineViewStateStore,
             IPlaybackState playbackState,
             INotificationService notificationService,
-            Func<Task<IEnumerable<IEditorPlugin>>>? pluginLoader = null)
+            Func<Task<IEnumerable<IEditorPlugin>>>? pluginLoader = null,
+            ILogger<PluginService>? logger = null)
         {
             _mediaAccessorRouter = mediaAccessorRouter;
             _typeRegistry = typeRegistry;
             _notificationService = notificationService;
-            _hostContext = new EditorHostContext(editCommandManager, selectionState, timelineViewStateStore, playbackState, notificationService);
+            _logger = logger ?? NullLogger<PluginService>.Instance;
+            _hostContext = new EditorHostContext(
+                editCommandManager,
+                selectionState,
+                timelineViewStateStore,
+                playbackState,
+                notificationService,
+                new PluginLoggerAdapter(_logger));
             _pluginLoader = pluginLoader ?? (() => PluginLoader.LoadEditorPluginsAsync(error => _pluginLoadErrors.Add(error)));
         }
 
         public async Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync()
         {
-            AppLog.Info("Plugin", "プラグインの読み込みを開始します。");
+            _logger.LogInformation("プラグインの読み込みを開始します。");
             _pluginLoadErrors.Clear();
 
             EditorPlugins.Clear();
@@ -90,7 +100,7 @@ namespace Metasia.Editor.Services.PluginService
             catch (Exception ex)
             {
                 _pluginLoadErrors.Add(new PluginLoadError("loader", "プラグイン一覧を取得できませんでした。", ex));
-                AppLog.Error("Plugin", "プラグイン一覧を取得できませんでした。", ex);
+                _logger.LogError(ex, "プラグイン一覧を取得できませんでした。");
             }
 
             foreach (var plugin in EditorPlugins)
@@ -108,7 +118,7 @@ namespace Metasia.Editor.Services.PluginService
                         MediaOutputPlugins.Add(mediaOutputPlugin);
                     }
 
-                    AppLog.Info("Plugin", $"プラグインを初期化しました: {plugin.PluginName} {plugin.PluginVersion} {plugin.PluginIdentifier}");
+                    _logger.LogInformation("プラグインを初期化しました: {PluginName} {PluginVersion} {PluginIdentifier}", plugin.PluginName, plugin.PluginVersion, plugin.PluginIdentifier);
                 }
                 catch (Exception ex)
                 {
@@ -125,10 +135,10 @@ namespace Metasia.Editor.Services.PluginService
             catch (Exception ex)
             {
                 _pluginLoadErrors.Add(new PluginLoadError("registration", "プラグインの登録処理に失敗しました。", ex));
-                AppLog.Error("Plugin", "プラグインの登録処理に失敗しました。", ex);
+                _logger.LogError(ex, "プラグインの登録処理に失敗しました。");
             }
 
-            AppLog.Info("Plugin", $"{EditorPlugins.Count} 個のプラグインを読み込み、{_pluginLoadErrors.Count} 件の問題を検出しました。");
+            _logger.LogInformation("{PluginCount} 個のプラグインを読み込み、{ErrorCount} 件の問題を検出しました。", EditorPlugins.Count, _pluginLoadErrors.Count);
 
             if (_pluginLoadErrors.Count > 0)
             {
@@ -142,7 +152,7 @@ namespace Metasia.Editor.Services.PluginService
 
         private void RecordPluginError(IEditorPlugin plugin, string message, Exception exception)
         {
-            AppLog.Error("Plugin", $"{message} プラグイン: {plugin.PluginName} {plugin.PluginIdentifier}", exception);
+            _logger.LogError(exception, "{Message} プラグイン: {PluginName} {PluginIdentifier}", message, plugin.PluginName, plugin.PluginIdentifier);
             _pluginLoadErrors.Add(new PluginLoadError(plugin.PluginIdentifier, message, exception));
         }
 
@@ -280,33 +290,33 @@ namespace Metasia.Editor.Services.PluginService
 
             if (!requiredBaseType.IsAssignableFrom(type))
             {
-                AppLog.Warn("Plugin", $"{type.Name} は {requiredBaseType.Name} を継承していないためスキップしました。プラグイン: {plugin.PluginIdentifier}");
+                _logger.LogWarning("{TypeName} は {BaseTypeName} を継承していないためスキップしました。プラグイン: {PluginIdentifier}", type.Name, requiredBaseType.Name, plugin.PluginIdentifier);
                 return false;
             }
 
             if (type.IsAbstract || !type.IsClass)
             {
-                AppLog.Warn("Plugin", $"{type.Name} は具象クラスではないためスキップしました。プラグイン: {plugin.PluginIdentifier}");
+                _logger.LogWarning("{TypeName} は具象クラスではないためスキップしました。プラグイン: {PluginIdentifier}", type.Name, plugin.PluginIdentifier);
                 return false;
             }
 
             if (type.GetConstructor(Type.EmptyTypes) is null)
             {
-                AppLog.Warn("Plugin", $"{type.Name} に公開された引数なしのコンストラクターがないためスキップしました。プラグイン: {plugin.PluginIdentifier}");
+                _logger.LogWarning("{TypeName} に公開された引数なしのコンストラクターがないためスキップしました。プラグイン: {PluginIdentifier}", type.Name, plugin.PluginIdentifier);
                 return false;
             }
 
             var existingType = _typeRegistry.GetTypeByTypeName(type.Name);
             if (existingType is not null && existingType != type)
             {
-                AppLog.Warn("Plugin", $"{type.Name} が {existingType.FullName} と名前で衝突するためスキップしました。プラグイン: {plugin.PluginIdentifier}");
+                _logger.LogWarning("{TypeName} が {ExistingTypeName} と名前で衝突するためスキップしました。プラグイン: {PluginIdentifier}", type.Name, existingType.FullName, plugin.PluginIdentifier);
                 return false;
             }
 
             var attr = type.GetCustomAttribute(requiredAttributeType);
             if (attr is null)
             {
-                AppLog.Warn("Plugin", $"{type.Name} に {requiredAttributeType.Name} がないためスキップしました。プラグイン: {plugin.PluginIdentifier}");
+                _logger.LogWarning("{TypeName} に {AttributeName} がないためスキップしました。プラグイン: {PluginIdentifier}", type.Name, requiredAttributeType.Name, plugin.PluginIdentifier);
                 return false;
             }
 
@@ -374,7 +384,7 @@ namespace Metasia.Editor.Services.PluginService
                 }
                 catch (Exception ex)
                 {
-                    AppLog.Error("Plugin", $"左ペインのパネルを取得できませんでした。プラグイン: {plugin.PluginIdentifier}", ex);
+                    _logger.LogError(ex, "左ペインのパネルを取得できませんでした。プラグイン: {PluginIdentifier}", plugin.PluginIdentifier);
                 }
 
                 foreach (var panel in safePanels)
@@ -384,7 +394,7 @@ namespace Metasia.Editor.Services.PluginService
             }
         }
 
-        private static Func<Control> WrapCreateView(IEditorPlugin plugin, LeftPanePanelDefinition panel)
+        private Func<Control> WrapCreateView(IEditorPlugin plugin, LeftPanePanelDefinition panel)
         {
             return () =>
             {
@@ -394,7 +404,7 @@ namespace Metasia.Editor.Services.PluginService
                 }
                 catch (Exception ex)
                 {
-                    AppLog.Error("Plugin", $"左ペインのビューを作成できませんでした。パネル: {panel.Id}, プラグイン: {plugin.PluginIdentifier}", ex);
+                    _logger.LogError(ex, "左ペインのビューを作成できませんでした。パネル: {PanelId}, プラグイン: {PluginIdentifier}", panel.Id, plugin.PluginIdentifier);
                     throw;
                 }
             };

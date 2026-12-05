@@ -1,5 +1,6 @@
 using System;
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Metasia.Core.Render;
 using SkiaSharp;
 using Vortice.Direct3D;
@@ -17,12 +18,14 @@ public sealed class D3D12RenderSurfaceFactory : IRenderSurfaceFactory
     private readonly ID3D12Device2? _device;
     private readonly ID3D12CommandQueue? _queue;
     private readonly GRContext? _grContext;
+    private readonly ILogger<D3D12RenderSurfaceFactory> _logger;
     private bool _disposed;
 
     public bool IsGpuAvailable => _grContext is not null;
 
-    public D3D12RenderSurfaceFactory()
+    public D3D12RenderSurfaceFactory(ILogger<D3D12RenderSurfaceFactory>? logger = null)
     {
+        _logger = logger ?? NullLogger<D3D12RenderSurfaceFactory>.Instance;
         try
         {
             if (!OperatingSystem.IsWindows() || !D3D12.IsSupported(FeatureLevel.Level_11_0))
@@ -53,7 +56,7 @@ public sealed class D3D12RenderSurfaceFactory : IRenderSurfaceFactory
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"D3D12RenderSurfaceFactory initialization failed: {ex.Message}");
+            _logger.LogError(ex, "D3D12の初期化に失敗しました。");
             Dispose();
         }
     }

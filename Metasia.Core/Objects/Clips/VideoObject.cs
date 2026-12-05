@@ -1,4 +1,5 @@
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Metasia.Core.Logging;
 using Metasia.Core.Attributes;
 using Metasia.Core.Coordinate;
 using Metasia.Core.Media;
@@ -154,11 +155,11 @@ public class VideoObject : ClipObject, IRenderable, IAudible
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Failed to load video: {VideoPath}. {ex.Message}");
+                CoreLog.For<VideoObject>().LogWarning(ex, "動画を読み込めませんでした。 Path={Path}", VideoPath);
                 return new NormalRenderNode();
             }
         }
-        Debug.WriteLine($"Failed to load video: {VideoPath}");
+        CoreLog.For<VideoObject>().LogWarning("動画を読み込めませんでした。 Path={Path}", VideoPath);
         return new NormalRenderNode();
     }
 
@@ -219,7 +220,7 @@ public class VideoObject : ClipObject, IRenderable, IAudible
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Failed to load video audio: {VideoPath}. {ex.Message}");
+            CoreLog.For<VideoObject>().LogWarning(ex, "動画の音声を読み込めませんでした。 Path={Path}", VideoPath);
             return ApplyEffects(result, context);
         }
 

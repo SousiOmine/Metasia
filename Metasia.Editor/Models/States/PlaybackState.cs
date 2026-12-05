@@ -4,7 +4,8 @@ using Metasia.Editor.Models.EditCommands;
 using Metasia.Editor.Abstractions.States;
 using System;
 using System.Diagnostics;
-using Metasia.Editor.Services.Logging;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using System.IO;
 using System.Collections.Generic;
 using Avalonia.Threading;
@@ -77,6 +78,7 @@ public class PlaybackState : IPlaybackState
     private readonly IProjectState _projectState;
     private readonly IAudioPlaybackService _audioPlaybackService;
     private readonly MediaAccessorRouter _mediaAccessorRouter;
+    private readonly ILogger<PlaybackState> _logger;
 
     private int _currentFrame;
 
@@ -84,13 +86,18 @@ public class PlaybackState : IPlaybackState
     private readonly Stopwatch _playbackStopwatch = new();
     private int _frameAtPlaybackStart;
 
-    public PlaybackState(IProjectState projectState, IAudioPlaybackService audioPlaybackService, MediaAccessorRouter mediaAccessorRouter)
+    public PlaybackState(
+        IProjectState projectState,
+        IAudioPlaybackService audioPlaybackService,
+        MediaAccessorRouter mediaAccessorRouter,
+        ILogger<PlaybackState>? logger = null)
     {
         CurrentFrame = 0;
         IsPlaying = false;
         _projectState = projectState ?? throw new ArgumentNullException(nameof(projectState));
         _audioPlaybackService = audioPlaybackService ?? throw new ArgumentNullException(nameof(audioPlaybackService));
         _mediaAccessorRouter = mediaAccessorRouter ?? throw new ArgumentNullException(nameof(mediaAccessorRouter));
+        _logger = logger ?? NullLogger<PlaybackState>.Instance;
 
         ImageCache = new LruImageCache(1000);
     }
@@ -108,7 +115,7 @@ public class PlaybackState : IPlaybackState
     {
         if (_projectState.CurrentProjectInfo is null || _projectState.CurrentTimeline is null)
         {
-            AppLog.Warn("Playback", "プロジェクトまたはタイムラインが未準備のため再生を開始できません。");
+            _logger.LogWarning("プロジェクトまたはタイムラインが未準備のため再生を開始できません。");
             return;
         }
 
@@ -139,7 +146,7 @@ public class PlaybackState : IPlaybackState
             StopPlaybackTimer();
             IsPlaying = false;
             _playbackStopwatch.Reset();
-            AppLog.Error("Playback", "再生を開始できませんでした。", ex);
+            _logger.LogError(ex, "再生を開始できませんでした。");
             throw;
         }
     }

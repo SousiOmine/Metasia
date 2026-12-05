@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using Metasia.Editor.Services.Logging;
 using Metasia.Editor.Plugin;
 
@@ -32,14 +33,14 @@ namespace Metasia.Editor.Models.Plugins
                 MetasiaPaths.UserPluginsDirectory
             };
 
-            AppLog.Info("Plugin", $"プラグインの検索対象: {string.Join(", ", pluginDirectories)}");
+            AppLogging.For(typeof(PluginLoader)).LogInformation("プラグインの検索対象: {PluginDirectories}", string.Join(", ", pluginDirectories));
 
             foreach (var pluginDirectory in pluginDirectories)
             {
                 await LoadPluginsFromDirectoryAsync(pluginDirectory, onError);
             }
 
-            AppLog.Info("Plugin", $"{editorPlugins.Count} 個のプラグインを検出しました。");
+            AppLogging.For(typeof(PluginLoader)).LogInformation("{PluginCount} 個のプラグインを検出しました。", editorPlugins.Count);
             return editorPlugins;
         }
 
@@ -63,12 +64,12 @@ namespace Metasia.Editor.Models.Plugins
                     }
                     else
                     {
-                        AppLog.Debug("Plugin", $"読み込み済みのプラグインをスキップしました: {fileName}");
+                        AppLogging.For(typeof(PluginLoader)).LogDebug("読み込み済みのプラグインをスキップしました: {FileName}", fileName);
                     }
                 }
                 catch (Exception e)
                 {
-                    AppLog.Error("Plugin", $"プラグインを読み込めませんでした: {pluginFile}", e);
+                    AppLogging.For(typeof(PluginLoader)).LogError(e, "プラグインを読み込めませんでした: {PluginPath}", pluginFile);
                     onError?.Invoke(new PluginLoadError(pluginFile, "プラグインを読み込めませんでした。", e));
                 }
             }
@@ -92,7 +93,7 @@ namespace Metasia.Editor.Models.Plugins
             {
                 foreach (var loaderException in ex.LoaderExceptions.Where(x => x is not null))
                 {
-                    AppLog.Error("Plugin", $"プラグインの型を読み込めませんでした: {pluginFile}", loaderException);
+                    AppLogging.For(typeof(PluginLoader)).LogError(loaderException, "プラグインの型を読み込めませんでした: {PluginPath}", pluginFile);
                 }
 
                 onError?.Invoke(new PluginLoadError(pluginFile, "一部の型を読み込めませんでした。", ex));
@@ -108,13 +109,13 @@ namespace Metasia.Editor.Models.Plugins
                         if (Activator.CreateInstance(type) is IEditorPlugin pluginInstance)
                         {
                             editorPlugins.Add(pluginInstance);
-                            AppLog.Info("Plugin", $"プラグインを検出しました: {pluginInstance.PluginName} {pluginInstance.PluginVersion} {pluginInstance.PluginIdentifier}");
+                            AppLogging.For(typeof(PluginLoader)).LogInformation("プラグインを検出しました: {PluginName} {PluginVersion} {PluginIdentifier}", pluginInstance.PluginName, pluginInstance.PluginVersion, pluginInstance.PluginIdentifier);
                         }
                     }
                 }
                 catch (Exception ex)
                 {
-                    AppLog.Error("Plugin", $"プラグインの型をインスタンス化できませんでした: {type.FullName}", ex);
+                    AppLogging.For(typeof(PluginLoader)).LogError(ex, "プラグインの型をインスタンス化できませんでした: {TypeName}", type.FullName);
                     onError?.Invoke(new PluginLoadError(pluginFile, $"型 {type.FullName} をインスタンス化できませんでした。", ex));
                 }
             }

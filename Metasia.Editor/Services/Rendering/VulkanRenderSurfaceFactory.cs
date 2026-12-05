@@ -1,6 +1,7 @@
 using System;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Metasia.Core.Render;
 using SharpVk;
 using SkiaSharp;
@@ -18,23 +19,25 @@ public sealed class VulkanRenderSurfaceFactory : IRenderSurfaceFactory
     private readonly CommandCache? _commandCache;
     private readonly GRSharpVkBackendContext? _backendContext;
     private readonly GRContext? _grContext;
+    private readonly ILogger<VulkanRenderSurfaceFactory> _logger;
     private bool _disposed;
 
     public bool IsGpuAvailable => _grContext is not null;
 
-    public VulkanRenderSurfaceFactory()
+    public VulkanRenderSurfaceFactory(ILogger<VulkanRenderSurfaceFactory>? logger = null)
     {
+        _logger = logger ?? NullLogger<VulkanRenderSurfaceFactory>.Instance;
         try
         {
             if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
             {
-                Debug.WriteLine("VulkanRenderSurfaceFactory: unsupported OS.");
+                _logger.LogWarning("Vulkanは未対応のOSです。");
                 return;
             }
 
             if (!TryLoadVulkanLoader())
             {
-                Debug.WriteLine("VulkanRenderSurfaceFactory: Vulkan loader was not found.");
+                _logger.LogWarning("Vulkanローダーが見つかりませんでした。");
                 return;
             }
 
@@ -45,7 +48,7 @@ public sealed class VulkanRenderSurfaceFactory : IRenderSurfaceFactory
             (PhysicalDevice? physicalDevice, uint graphicsQueueFamilyIndex) = SelectPhysicalDevice(_instance);
             if (physicalDevice is null)
             {
-                Debug.WriteLine("VulkanRenderSurfaceFactory: no graphics-capable Vulkan physical device was found.");
+                _logger.LogWarning("描画に使用できるVulkan物理デバイスが見つかりませんでした。");
                 return;
             }
 
@@ -70,17 +73,17 @@ public sealed class VulkanRenderSurfaceFactory : IRenderSurfaceFactory
             _grContext = GRContext.CreateVulkan(_backendContext);
             if (_grContext is null)
             {
-                Debug.WriteLine("VulkanRenderSurfaceFactory: GRContext.CreateVulkan returned null.");
+                _logger.LogWarning("GRContext.CreateVulkanがnullを返しました。");
                 Dispose();
             }
             else
             {
-                Debug.WriteLine($"VulkanRenderSurfaceFactory: initialized Vulkan on '{deviceProperties.DeviceName}' (API {deviceProperties.ApiVersion}).");
+                _logger.LogInformation("Vulkanを初期化しました。 Device={DeviceName}, ApiVersion={ApiVersion}", deviceProperties.DeviceName, deviceProperties.ApiVersion);
             }
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"VulkanRenderSurfaceFactory initialization failed: {ex.Message}");
+            _logger.LogError(ex, "Vulkanの初期化に失敗しました。");
             Dispose();
         }
     }
@@ -143,7 +146,7 @@ public sealed class VulkanRenderSurfaceFactory : IRenderSurfaceFactory
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"VulkanRenderSurfaceFactory.Snapshot: ToRasterImage failed ({ex.Message}), returning texture-backed image.");
+            _logger.LogWarning(ex, "スナップショットのラスタライズに失敗したため、テクスチャから画像を返します。");
         }
 
         return image;

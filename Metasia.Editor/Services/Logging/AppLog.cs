@@ -38,6 +38,20 @@ public static class AppLog
         }
     }
 
+    /// <summary>
+    /// 起動時から使っているファイル出力。ILoggerの出力先と共有する。
+    /// </summary>
+    public static FileLogWriter? Writer
+    {
+        get
+        {
+            lock (Sync)
+            {
+                return _writer;
+            }
+        }
+    }
+
     public static void Initialize(string? directoryPath = null)
     {
         lock (Sync)
@@ -122,7 +136,7 @@ public static class AppLog
         writer?.Dispose();
     }
 
-    private static void Write(string level, string category, string message, Exception? exception)
+    public static void Write(string level, string category, string message, Exception? exception = null)
     {
         FileLogWriter? writer;
         lock (Sync)

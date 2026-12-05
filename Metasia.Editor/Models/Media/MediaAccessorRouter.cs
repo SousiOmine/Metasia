@@ -10,7 +10,8 @@ using System.Threading.Tasks;
 using Metasia.Core.Media;
 using Metasia.Editor.Models.Media.StandardInput;
 using Metasia.Editor.Services;
-using Metasia.Editor.Services.Logging;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using SkiaSharp;
 
 namespace Metasia.Editor.Models.Media;
@@ -26,16 +27,18 @@ public class MediaAccessorRouter : IImageFileAccessor, IVideoFileAccessor, IAudi
     private static readonly TimeSpan FailureLogInterval = TimeSpan.FromSeconds(30);
 
     private readonly ISettingsService _settingsService;
+    private readonly ILogger<MediaAccessorRouter> _logger;
     private readonly ConcurrentDictionary<string, DateTimeOffset> _lastFailureLogTimes = new(StringComparer.Ordinal);
     private bool _disposed;
 
     public IReadOnlyList<IMediaAccessor> Accessors => _orderedAccessors.Select(x => x.Accessor).ToList();
 
-    public MediaAccessorRouter(ISettingsService settingsService)
+    public MediaAccessorRouter(ISettingsService settingsService, ILogger<MediaAccessorRouter>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(settingsService);
 
         _settingsService = settingsService;
+        _logger = logger ?? NullLogger<MediaAccessorRouter>.Instance;
 
         RegisterAccessor(StdInputAccessorId, StdInputAccessorDisplayName, new StdInput());
         ApplyPriorityOrder(settingsService.CurrentSettings.Editor.MediaAccessorPriorityOrder);
@@ -273,7 +276,7 @@ public class MediaAccessorRouter : IImageFileAccessor, IVideoFileAccessor, IAudi
             ? "利用可能なアクセサーがありません。"
             : string.Join(" / ", errors);
 
-        AppLog.Warn("Media", $"{kind}の読み込みに失敗しました。パス: {path} 詳細: {detail}");
+        _logger.LogWarning("{Kind}の読み込みに失敗しました。パス: {Path} 詳細: {Detail}", kind, path, detail);
     }
 
     private void ClearFailureLog(string kind, string path)
