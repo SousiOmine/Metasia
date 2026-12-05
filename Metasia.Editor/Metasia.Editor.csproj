@@ -6,7 +6,6 @@
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
@@ -44,10 +43,4 @@
     <AvaloniaResource Include="Assets\**" />
   </ItemGroup>
 
-
-  <ItemGroup>
-    <Reference Include="libsoundio-sharp">
-      <HintPath>lib\libsoundio-sharp.dll</HintPath>
-    </Reference>
-  </ItemGroup>
 </Project>
