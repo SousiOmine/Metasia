@@ -449,9 +449,15 @@ namespace Metasia.Core.Objects.Clips
                     SKFontStyleWidth.Normal,
                     Font.IsItalic ? SKFontStyleSlant.Italic : SKFontStyleSlant.Upright);
 
+                // SKTypeface.Defaultはプロセス全体で共有されるため、返したり破棄したりしない。
+                // 破棄すると他のテキストやUIの描画に影響する可能性がある。
+                string fallbackFamily = !string.IsNullOrWhiteSpace(SKTypeface.Default?.FamilyName)
+                    ? SKTypeface.Default!.FamilyName
+                    : MetaFontParam.Default.FamilyName;
+
                 try
                 {
-                    var fallback = SKTypeface.FromFamilyName(MetaFontParam.Default.FamilyName, fallbackStyle);
+                    var fallback = SKTypeface.FromFamilyName(fallbackFamily, fallbackStyle);
                     if (fallback is not null)
                     {
                         return fallback;
@@ -459,13 +465,27 @@ namespace Metasia.Core.Objects.Clips
                 }
                 catch
                 {
-                    // フォールバックフォントの取得に失敗した場合はデフォルトフォントを使用
+                    // フォールバックフォントの取得に失敗した場合は次の候補へ
                 }
 
-                return SKTypeface.Default ?? SKTypeface.FromFamilyName("Arial") ?? throw new InvalidOperationException("No fallback typeface available.");
+                try
+                {
+                    var fallback = SKTypeface.FromFamilyName("Arial", fallbackStyle);
+                    if (fallback is not null)
+                    {
+                        return fallback;
+                    }
+                }
+                catch
+                {
+                    // 取得できなければ例外へ
+                }
+
+                throw new InvalidOperationException("No fallback typeface available.");
             }
 
-            _typeface?.Dispose();
+            // 直前のTypefaceを即座に破棄すると、レンダリング中の別スレッドが使用している場合に
+            // 不正なフォントで描画されることがある。SKFontが参照を保持するため、破棄はGCに任せる。
             _typeface = Font.ResolveTypeface(CreateFallback);
             return !usedFallback;
         }
