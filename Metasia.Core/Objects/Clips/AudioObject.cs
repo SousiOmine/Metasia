@@ -148,7 +148,7 @@ public class AudioObject : ClipObject, IAudible
         }
         catch (Exception ex)
         {
-            CoreLog.For<AudioObject>().LogWarning(ex, "音声を読み込めませんでした。 Path={Path}", AudioPath);
+            CoreLog.For<AudioObject>().LogDebug(ex, "音声を読み込めませんでした。 Path={Path}", AudioPath);
             return ApplyEffects(result, context);
         }
 

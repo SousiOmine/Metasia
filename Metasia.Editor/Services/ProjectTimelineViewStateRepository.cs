@@ -24,8 +24,8 @@ public sealed class ProjectTimelineViewStateRepository : IProjectTimelineViewSta
     private readonly string _projectViewStatesDirectory;
     private readonly ILogger<ProjectTimelineViewStateRepository> _logger;
 
-    public ProjectTimelineViewStateRepository()
-        : this(MetasiaPaths.AppDataDirectory, null)
+    public ProjectTimelineViewStateRepository(ILogger<ProjectTimelineViewStateRepository>? logger = null)
+        : this(MetasiaPaths.AppDataDirectory, logger)
     {
     }
 

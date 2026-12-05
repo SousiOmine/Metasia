@@ -177,7 +177,7 @@ public class TimelineReferenceObject : ClipObject, IRenderable, IAudible
         }
         catch (Exception ex)
         {
-            CoreLog.For<TimelineReferenceObject>().LogWarning(ex, "参照タイムラインを描画できませんでした。 TimelineId={TimelineId}", TargetTimelineId);
+            CoreLog.For<TimelineReferenceObject>().LogDebug(ex, "参照タイムラインを描画できませんでした。 TimelineId={TimelineId}", TargetTimelineId);
             return new NormalRenderNode();
         }
     }
@@ -230,7 +230,7 @@ public class TimelineReferenceObject : ClipObject, IRenderable, IAudible
         }
         catch (Exception ex)
         {
-            CoreLog.For<TimelineReferenceObject>().LogWarning(ex, "参照タイムラインの音声を生成できませんでした。 TimelineId={TimelineId}", TargetTimelineId);
+            CoreLog.For<TimelineReferenceObject>().LogDebug(ex, "参照タイムラインの音声を生成できませんでした。 TimelineId={TimelineId}", TargetTimelineId);
             return ApplyAudioEffects(result, context);
         }
 

@@ -146,7 +146,7 @@ namespace Metasia.Core.Render
                     }
                     catch (Exception ex)
                     {
-                        CoreLog.For<Compositor>().LogWarning(ex, "画像の描画に失敗しました。");
+                        CoreLog.For<Compositor>().LogDebug(ex, "画像の描画に失敗しました。");
                     }
                 }
                 canvas.Restore();

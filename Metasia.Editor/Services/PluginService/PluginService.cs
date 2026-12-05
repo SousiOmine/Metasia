@@ -45,10 +45,14 @@ namespace Metasia.Editor.Services.PluginService
 
         private readonly MediaAccessorRouter _mediaAccessorRouter;
         private readonly TypeRegistry _typeRegistry;
-        private readonly EditorHostContext _hostContext;
         private readonly INotificationService _notificationService;
         private readonly Func<Task<IEnumerable<IEditorPlugin>>> _pluginLoader;
         private readonly ILogger<PluginService> _logger;
+        private readonly ILoggerFactory _loggerFactory;
+        private readonly IEditCommandManager _editCommandManager;
+        private readonly ISelectionState _selectionState;
+        private readonly ITimelineViewStateStore _timelineViewStateStore;
+        private readonly IPlaybackState _playbackState;
         private readonly List<PluginLoadError> _pluginLoadErrors = [];
 
         /// <summary>
@@ -65,19 +69,18 @@ namespace Metasia.Editor.Services.PluginService
             IPlaybackState playbackState,
             INotificationService notificationService,
             Func<Task<IEnumerable<IEditorPlugin>>>? pluginLoader = null,
-            ILogger<PluginService>? logger = null)
+            ILogger<PluginService>? logger = null,
+            ILoggerFactory? loggerFactory = null)
         {
             _mediaAccessorRouter = mediaAccessorRouter;
             _typeRegistry = typeRegistry;
             _notificationService = notificationService;
             _logger = logger ?? NullLogger<PluginService>.Instance;
-            _hostContext = new EditorHostContext(
-                editCommandManager,
-                selectionState,
-                timelineViewStateStore,
-                playbackState,
-                notificationService,
-                new PluginLoggerAdapter(_logger));
+            _loggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
+            _editCommandManager = editCommandManager;
+            _selectionState = selectionState;
+            _timelineViewStateStore = timelineViewStateStore;
+            _playbackState = playbackState;
             _pluginLoader = pluginLoader ?? (() => PluginLoader.LoadEditorPluginsAsync(error => _pluginLoadErrors.Add(error)));
         }
 
@@ -107,7 +110,16 @@ namespace Metasia.Editor.Services.PluginService
             {
                 try
                 {
-                    plugin.Initialize(_hostContext);
+                    var pluginLogger = _loggerFactory.CreateLogger($"Metasia.Plugin.{plugin.PluginIdentifier}");
+                    var hostContext = new EditorHostContext(
+                        _editCommandManager,
+                        _selectionState,
+                        _timelineViewStateStore,
+                        _playbackState,
+                        _notificationService,
+                        new PluginLoggerAdapter(pluginLogger));
+
+                    plugin.Initialize(hostContext);
 
                     if (plugin is IMediaInputPlugin mediaInputPlugin)
                     {

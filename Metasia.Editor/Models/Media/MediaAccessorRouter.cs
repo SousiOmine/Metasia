@@ -25,6 +25,7 @@ public class MediaAccessorRouter : IImageFileAccessor, IVideoFileAccessor, IAudi
     private readonly List<RegisteredAccessor> _orderedAccessors = [];
     private readonly List<string> _lastPriorityOrder = [];
     private static readonly TimeSpan FailureLogInterval = TimeSpan.FromSeconds(30);
+    private const int MaxFailureLogEntries = 1024;
 
     private readonly ISettingsService _settingsService;
     private readonly ILogger<MediaAccessorRouter> _logger;
@@ -228,9 +229,9 @@ public class MediaAccessorRouter : IImageFileAccessor, IVideoFileAccessor, IAudi
 
         foreach (var entry in _orderedAccessors)
         {
-            try
+            if (entry.Accessor is IVideoFileAccessor videoAccessor)
             {
-                if (entry.Accessor is IVideoFileAccessor videoAccessor)
+                try
                 {
                     var result = await videoAccessor.GetVideoMediaInfoAsync(path);
                     if (result?.IsSuccessful == true)
@@ -239,8 +240,15 @@ public class MediaAccessorRouter : IImageFileAccessor, IVideoFileAccessor, IAudi
                         return result;
                     }
                 }
+                catch (Exception ex)
+                {
+                    errors.Add($"{entry.DisplayName}: {ex}");
+                }
+            }
 
-                if (entry.Accessor is IAudioFileAccessor audioAccessor)
+            if (entry.Accessor is IAudioFileAccessor audioAccessor)
+            {
+                try
                 {
                     var result = await audioAccessor.GetAudioMediaInfoAsync(path);
                     if (result?.IsSuccessful == true)
@@ -249,10 +257,10 @@ public class MediaAccessorRouter : IImageFileAccessor, IVideoFileAccessor, IAudi
                         return result;
                     }
                 }
-            }
-            catch (Exception ex)
-            {
-                errors.Add($"{entry.DisplayName}: {ex}");
+                catch (Exception ex)
+                {
+                    errors.Add($"{entry.DisplayName}: {ex}");
+                }
             }
         }
 
@@ -268,6 +276,11 @@ public class MediaAccessorRouter : IImageFileAccessor, IVideoFileAccessor, IAudi
         if (_lastFailureLogTimes.TryGetValue(key, out var last) && now - last < FailureLogInterval)
         {
             return;
+        }
+
+        if (_lastFailureLogTimes.Count >= MaxFailureLogEntries)
+        {
+            _lastFailureLogTimes.Clear();
         }
 
         _lastFailureLogTimes[key] = now;

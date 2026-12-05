@@ -73,12 +73,12 @@ public class ImageObject : ClipObject, IRenderable
                 }
                 else
                 {
-                    CoreLog.For<ImageObject>().LogWarning("画像を読み込めませんでした。 Path={Path}", ImagePath);
+                    CoreLog.For<ImageObject>().LogDebug("画像を読み込めませんでした。 Path={Path}", ImagePath);
                 }
             }
             catch (Exception ex)
             {
-                CoreLog.For<ImageObject>().LogWarning(ex, "画像を読み込めませんでした。 Path={Path}", ImagePath);
+                CoreLog.For<ImageObject>().LogDebug(ex, "画像を読み込めませんでした。 Path={Path}", ImagePath);
             }
         }
 

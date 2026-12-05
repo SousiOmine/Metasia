@@ -155,11 +155,11 @@ public class VideoObject : ClipObject, IRenderable, IAudible
             }
             catch (Exception ex)
             {
-                CoreLog.For<VideoObject>().LogWarning(ex, "動画を読み込めませんでした。 Path={Path}", VideoPath);
+                CoreLog.For<VideoObject>().LogDebug(ex, "動画を読み込めませんでした。 Path={Path}", VideoPath);
                 return new NormalRenderNode();
             }
         }
-        CoreLog.For<VideoObject>().LogWarning("動画を読み込めませんでした。 Path={Path}", VideoPath);
+        CoreLog.For<VideoObject>().LogDebug("動画を読み込めませんでした。 Path={Path}", VideoPath);
         return new NormalRenderNode();
     }
 
@@ -220,7 +220,7 @@ public class VideoObject : ClipObject, IRenderable, IAudible
         }
         catch (Exception ex)
         {
-            CoreLog.For<VideoObject>().LogWarning(ex, "動画の音声を読み込めませんでした。 Path={Path}", VideoPath);
+            CoreLog.For<VideoObject>().LogDebug(ex, "動画の音声を読み込めませんでした。 Path={Path}", VideoPath);
             return ApplyEffects(result, context);
         }
 

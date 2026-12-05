@@ -52,6 +52,18 @@ public static class AppLog
         }
     }
 
+    /// <summary>
+    /// 既に開いているFileLogWriterをこのロガーへ紐付ける。
+    /// 初期化に失敗した後、ILogger側で開けたwriterを共有するために使う。
+    /// </summary>
+    internal static void AttachWriter(FileLogWriter writer)
+    {
+        lock (Sync)
+        {
+            _writer = writer;
+        }
+    }
+
     public static void Initialize(string? directoryPath = null)
     {
         lock (Sync)

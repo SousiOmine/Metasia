@@ -111,13 +111,12 @@ namespace Metasia.Editor
                 builder.SetMinimumLevel(LogLevel.Information);
 
                 var providerWriter = logWriter;
-                var ownsWriter = false;
                 if (providerWriter is null)
                 {
                     try
                     {
                         providerWriter = new FileLogWriter(MetasiaPaths.LogsDirectory);
-                        ownsWriter = true;
+                        AppLog.AttachWriter(providerWriter);
                     }
                     catch (Exception ex)
                     {
@@ -127,7 +126,7 @@ namespace Metasia.Editor
 
                 if (providerWriter is not null)
                 {
-                    builder.AddProvider(new FileLoggerProvider(providerWriter, ownsWriter));
+                    builder.AddProvider(new FileLoggerProvider(providerWriter));
                 }
             });
 

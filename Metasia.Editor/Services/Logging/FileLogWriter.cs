@@ -124,45 +124,66 @@ public sealed class FileLogWriter : IDisposable
 
         CloseWriter();
         _currentDate = date;
-        _currentFilePath = FindWritableFilePath(date);
 
-        var stream = new FileStream(_currentFilePath, FileMode.Append, FileAccess.Write, FileShare.Read);
-        _writer = new StreamWriter(stream, Utf8NoBom);
+        if (!TryOpenWritableFile(date, out var path, out var stream))
+        {
+            _currentFilePath = null;
+            return;
+        }
+
+        _currentFilePath = path;
+        _writer = new StreamWriter(stream!, Utf8NoBom);
         DeleteOldFiles();
     }
 
-    private string FindWritableFilePath(DateOnly date)
+    private bool TryOpenWritableFile(DateOnly date, out string? path, out FileStream? stream)
     {
+        path = null;
+        stream = null;
+
         for (var index = 0; index < 1000; index++)
         {
             var fileName = index == 0
                 ? $"metasia-{date:yyyyMMdd}.log"
                 : $"metasia-{date:yyyyMMdd}-{index}.log";
-            var path = Path.Combine(_directoryPath, fileName);
+            var candidate = Path.Combine(_directoryPath, fileName);
 
-            if (!File.Exists(path))
+            if (File.Exists(candidate))
             {
-                return path;
+                try
+                {
+                    if (new FileInfo(candidate).Length >= _maxFileSizeBytes)
+                    {
+                        continue;
+                    }
+                }
+                catch (IOException)
+                {
+                    continue;
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    continue;
+                }
             }
 
             try
             {
-                if (new FileInfo(path).Length < _maxFileSizeBytes)
-                {
-                    return path;
-                }
+                stream = new FileStream(candidate, FileMode.Append, FileAccess.Write, FileShare.Read);
+                path = candidate;
+                return true;
             }
             catch (IOException)
             {
-                // サイズを取得できない場合は次の連番へ進む
+                // 開けないファイルは次の連番へ進む
             }
             catch (UnauthorizedAccessException)
             {
-                // サイズを取得できない場合は次の連番へ進む
+                // 開けないファイルは次の連番へ進む
             }
         }
 
-        return Path.Combine(_directoryPath, $"metasia-{date:yyyyMMdd}-{Guid.NewGuid():N}.log");
+        return false;
     }
 
     private void DeleteOldFiles()
@@ -221,6 +242,7 @@ public sealed class FileLogWriter : IDisposable
 
         _writer.Dispose();
         _writer = null;
+        _currentFilePath = null;
     }
 
     public void Dispose()
