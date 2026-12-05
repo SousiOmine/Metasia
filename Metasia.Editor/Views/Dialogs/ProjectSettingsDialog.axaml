@@ -4,11 +4,11 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:Metasia.Editor.ViewModels.Dialogs"
         xmlns:models="using:Metasia.Editor.Models"
-        mc:Ignorable="d" d:DesignWidth="480" d:DesignHeight="690"
+        mc:Ignorable="d" d:DesignWidth="480" d:DesignHeight="540"
         x:Class="Metasia.Editor.Views.Dialogs.ProjectSettingsDialog"
         Icon="/Assets/metasia-icon.ico"
         Title="プロジェクト設定"
-        Width="480" Height="690"
+        Width="480" Height="540"
         WindowStartupLocation="CenterOwner"
         x:DataType="vm:ProjectSettingsViewModel">
     <Grid Margin="20" RowDefinitions="*,Auto">
@@ -78,17 +78,6 @@
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-
-                <Separator Margin="0,8"/>
-
-                <TextBlock Text="変更内容:" FontWeight="Bold"/>
-                <TextBlock Text="{Binding Summary}" TextWrapping="Wrap"/>
-                <TextBlock Text="既存クリップの内容とフレーム位置は変わりません。"
-                           Foreground="#6B7280"
-                           TextWrapping="Wrap"/>
-                <TextBlock Text="変更はプロジェクトファイルに保存されます。"
-                           Foreground="#6B7280"
-                           TextWrapping="Wrap"/>
 
                 <TextBlock Text="{Binding ValidationError}"
                            IsVisible="{Binding HasValidationError}"

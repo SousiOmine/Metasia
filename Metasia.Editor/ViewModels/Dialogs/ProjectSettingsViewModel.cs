@@ -173,9 +173,6 @@ public class ProjectSettingsViewModel : ViewModelBase
     public string FrameRateWarning =>
         "フレームレートを変更すると、クリップのフレーム位置は保持されますが、動画の長さと音声の再生位置が変わります。";
 
-    public string Summary =>
-        $"{Width} × {Height}, {FrameRate} fps, {SelectedAudioSamplingRate?.Name ?? "-"}, {SelectedAudioChannelOption?.Name ?? "-"}";
-
     public string? ValidationError
     {
         get
@@ -303,7 +300,6 @@ public class ProjectSettingsViewModel : ViewModelBase
     private void NotifyDerivedChanged()
     {
         this.RaisePropertyChanged(nameof(HasFrameRateChange));
-        this.RaisePropertyChanged(nameof(Summary));
         this.RaisePropertyChanged(nameof(ValidationError));
         this.RaisePropertyChanged(nameof(HasValidationError));
         this.RaisePropertyChanged(nameof(HasChanges));
