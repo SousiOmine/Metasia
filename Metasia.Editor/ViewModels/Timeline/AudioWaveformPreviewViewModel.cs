@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Metasia.Core.Media;
+using Metasia.Core.Objects.AudioEffects;
 using Metasia.Core.Objects.Clips;
 using Metasia.Core.Sounds;
 using Metasia.Editor.Models.States;
@@ -29,6 +30,9 @@ public sealed class AudioWaveformPreviewViewModel : ViewModelBase, IClipPreviewV
     private string? _errorMessage;
     private double _startSeconds;
     private double _durationSeconds;
+    private double _clipDurationSeconds;
+    private int _gainVersion;
+    private int _gainSignature;
 
     public AudioWaveformPreviewViewModel(
         AudioObject clip,
@@ -80,6 +84,50 @@ public sealed class AudioWaveformPreviewViewModel : ViewModelBase, IClipPreviewV
         private set => this.RaiseAndSetIfChanged(ref _durationSeconds, value);
     }
 
+    /// <summary>
+    /// 音量やフェードが変わったときに波形を再描画するためのバージョン。
+    /// </summary>
+    public int GainVersion
+    {
+        get => _gainVersion;
+        private set => this.RaiseAndSetIfChanged(ref _gainVersion, value);
+    }
+
+    /// <summary>
+    /// クリップ内の正規化位置に対する音量ゲインを返す。
+    /// クリップ音量とVolumeFadeEffectだけを反映する。
+    /// </summary>
+    public double GetGain(double normalizedPosition)
+    {
+        double position = Math.Clamp(normalizedPosition, 0.0, 1.0);
+        double time = position * _clipDurationSeconds;
+        double gain = Math.Max(0.0, _clip.Volume.Value / 100.0);
+
+        foreach (AudioEffectBase effect in _clip.AudioEffects)
+        {
+            if (!effect.IsActive || effect is not VolumeFadeEffect fade)
+            {
+                continue;
+            }
+
+            double fadeInSeconds = Math.Max(0.0, fade.In.Value);
+            double fadeOutSeconds = Math.Max(0.0, fade.Out.Value);
+
+            if (fadeInSeconds > 0 && time < fadeInSeconds)
+            {
+                gain *= time / fadeInSeconds;
+            }
+
+            if (fadeOutSeconds > 0 && time >= _clipDurationSeconds - fadeOutSeconds)
+            {
+                double remaining = Math.Max(0.0, _clipDurationSeconds - time);
+                gain *= Math.Clamp(remaining / fadeOutSeconds, 0.0, 1.0);
+            }
+        }
+
+        return Math.Clamp(gain, 0.0, 4.0);
+    }
+
     public void EnsureLoaded()
     {
         if (_loadStarted)
@@ -94,6 +142,7 @@ public sealed class AudioWaveformPreviewViewModel : ViewModelBase, IClipPreviewV
     public void OnClipChanged()
     {
         UpdateTimeRange();
+        UpdateGainSignature();
 
         var path = ResolvePath();
         if (_loadStarted && !string.Equals(path, _loadedPath, StringComparison.Ordinal))
@@ -104,6 +153,34 @@ public sealed class AudioWaveformPreviewViewModel : ViewModelBase, IClipPreviewV
         }
     }
 
+    private void UpdateGainSignature()
+    {
+        var hash = new HashCode();
+        hash.Add(_clip.Volume.Value);
+        hash.Add(_clipDurationSeconds);
+
+        foreach (AudioEffectBase effect in _clip.AudioEffects)
+        {
+            if (effect is not VolumeFadeEffect fade)
+            {
+                continue;
+            }
+
+            hash.Add(effect.IsActive);
+            hash.Add(fade.In.Value);
+            hash.Add(fade.Out.Value);
+        }
+
+        int signature = hash.ToHashCode();
+        if (signature == _gainSignature)
+        {
+            return;
+        }
+
+        _gainSignature = signature;
+        GainVersion++;
+    }
+
     private void UpdateTimeRange()
     {
         int frameRate = _projectState.CurrentProjectInfo?.Framerate ?? 60;
@@ -112,6 +189,9 @@ public sealed class AudioWaveformPreviewViewModel : ViewModelBase, IClipPreviewV
 
         StartSeconds = Math.Max(0, _clip.AudioStartSeconds.Get(0, 1));
         DurationSeconds = frameCount / (double)frameRate * speed;
+
+        // VolumeFadeEffectはクリップの開始から終了までの時間を基準にする。
+        _clipDurationSeconds = Math.Max(0.001, (_clip.EndFrame - _clip.StartFrame) / (double)frameRate);
     }
 
     private async Task LoadAsync()

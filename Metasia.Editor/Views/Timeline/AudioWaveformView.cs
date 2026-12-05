@@ -76,7 +76,8 @@ public sealed class AudioWaveformView : Control
     {
         if (e.PropertyName is nameof(AudioWaveformPreviewViewModel.Data)
             or nameof(AudioWaveformPreviewViewModel.StartSeconds)
-            or nameof(AudioWaveformPreviewViewModel.DurationSeconds))
+            or nameof(AudioWaveformPreviewViewModel.DurationSeconds)
+            or nameof(AudioWaveformPreviewViewModel.GainVersion))
         {
             InvalidateVisual();
         }
@@ -123,7 +124,8 @@ public sealed class AudioWaveformView : Control
                     continue;
                 }
 
-                double peak = Math.Sqrt(data.Peaks[index] / 255.0) * amplitude;
+                double gain = viewModel.GetGain(x / width);
+                double peak = Math.Min(amplitude, Math.Sqrt(data.Peaks[index] / 255.0) * amplitude * gain);
                 var point = new Point(x, center - peak);
 
                 if (!hasPoint)
@@ -151,7 +153,8 @@ public sealed class AudioWaveformView : Control
                     continue;
                 }
 
-                double peak = Math.Sqrt(data.Peaks[index] / 255.0) * amplitude;
+                double gain = viewModel.GetGain(x / width);
+                double peak = Math.Min(amplitude, Math.Sqrt(data.Peaks[index] / 255.0) * amplitude * gain);
                 geometryContext.LineTo(new Point(x, center + peak));
             }
 
