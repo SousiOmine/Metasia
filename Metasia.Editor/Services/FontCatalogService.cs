@@ -1,6 +1,3 @@
-using Metasia.Editor.Services.Notification;
-using Metasia.Editor.Models.States;
-using Metasia.Editor.Models.EditCommands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,7 +8,13 @@ namespace Metasia.Editor.Services;
 
 public class FontCatalogService : IFontCatalogService
 {
+    /// <summary>
+    /// 最近使ったフォントとして保持する件数
+    /// </summary>
+    public const int MaxRecentFonts = 5;
+
     private IReadOnlyList<string>? _cachedFonts;
+    private readonly List<string> _recentFonts = new();
     private readonly object _lock = new();
 
     public IReadOnlyList<string> GetInstalledFonts()
@@ -44,6 +47,34 @@ public class FontCatalogService : IFontCatalogService
 
             _cachedFonts = fonts;
             return _cachedFonts;
+        }
+    }
+
+    public IReadOnlyList<string> GetRecentFonts()
+    {
+        lock (_lock)
+        {
+            return _recentFonts.ToArray();
+        }
+    }
+
+    public void RegisterRecentFont(string familyName)
+    {
+        if (string.IsNullOrWhiteSpace(familyName))
+        {
+            return;
+        }
+
+        string trimmed = familyName.Trim();
+        lock (_lock)
+        {
+            _recentFonts.RemoveAll(name => string.Equals(name, trimmed, StringComparison.CurrentCultureIgnoreCase));
+            _recentFonts.Insert(0, trimmed);
+
+            if (_recentFonts.Count > MaxRecentFonts)
+            {
+                _recentFonts.RemoveRange(MaxRecentFonts, _recentFonts.Count - MaxRecentFonts);
+            }
         }
     }
 }

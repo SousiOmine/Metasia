@@ -3,13 +3,10 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:Metasia.Editor.ViewModels.Inspector.Properties"
-             xmlns:conv="using:Metasia.Editor.Views.BindingConverter"
+             xmlns:models="using:Metasia.Editor.Models"
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="50"
              x:Class="Metasia.Editor.Views.Inspector.Properties.MetaFontParamPropertyView"
              x:DataType="vm:MetaFontParamPropertyViewModel">
-    <UserControl.Resources>
-        <conv:FontFamilyNameConverter x:Key="FontFamilyNameConverter"/>
-    </UserControl.Resources>
     <StackPanel Orientation="Horizontal" Margin="1" Spacing="4">
         <TextBlock Text="{Binding PropertyDisplayName}"
                    VerticalAlignment="Center"
@@ -17,7 +14,7 @@
                    Width="100"
                    Margin="1"/>
         <ComboBox ItemsSource="{Binding AvailableFonts}"
-                  SelectedItem="{Binding SelectedFont, Mode=TwoWay}"
+                  SelectedItem="{Binding SelectedFontItem, Mode=TwoWay}"
                   ToolTip.Tip="フォントを選択"
                   Width="220"
                   MinWidth="180"
@@ -25,9 +22,9 @@
                   HorizontalAlignment="Center"
                   Margin="2,8,0,0">
             <ComboBox.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                    <TextBlock Text="{Binding}"
-                               FontFamily="{Binding Converter={StaticResource FontFamilyNameConverter}}"/>
+                <DataTemplate x:DataType="models:FontListItem">
+                    <TextBlock Text="{Binding Name}"
+                               FontFamily="{Binding FontFamily}"/>
                 </DataTemplate>
             </ComboBox.ItemTemplate>
         </ComboBox>

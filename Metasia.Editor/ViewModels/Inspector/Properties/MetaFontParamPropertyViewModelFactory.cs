@@ -46,6 +46,7 @@ public class MetaFontParamPropertyViewModelFactory : IMetaFontParamPropertyViewM
             propertyIdentifier,
             target,
             fonts,
+            _fontCatalogService,
             allowMultiClipApply,
             owner);
     }
