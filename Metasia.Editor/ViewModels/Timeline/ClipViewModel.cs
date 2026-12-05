@@ -11,6 +11,7 @@ using Metasia.Editor.Models;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Interactor;
+using Metasia.Editor.Models.Timeline.Preview;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Services;
 using Metasia.Editor.ViewModels.Dialogs;
@@ -109,6 +110,7 @@ namespace Metasia.Editor.ViewModels.Timeline
         private readonly IProjectState _projectState;
         private readonly IFileDialogService _fileDialogService;
         private readonly ILogger<ClipViewModel> _logger;
+        public IClipPreviewViewModel? Preview { get; }
         public ICommand RemoveClipCommand { get; }
         public ICommand SplitClipCommand { get; }
         public ICommand ExportTemplateCommand { get; }
@@ -130,7 +132,8 @@ namespace Metasia.Editor.ViewModels.Timeline
             ISelectionState selectionState,
             IProjectState projectState,
             IFileDialogService fileDialogService,
-            ILogger<ClipViewModel>? logger = null)
+            ILogger<ClipViewModel>? logger = null,
+            IClipPreviewViewModel? preview = null)
         {
             TargetObject = targetObject;
             this.parentTimeline = parentTimeline;
@@ -142,6 +145,7 @@ namespace Metasia.Editor.ViewModels.Timeline
             this._projectState = projectState;
             this._fileDialogService = fileDialogService;
             _logger = logger ?? NullLogger<ClipViewModel>.Instance;
+            Preview = preview;
             RemoveClipCommand = ReactiveCommand.Create(() => parentTimeline.ClipRemove(TargetObject));
 
             SplitClipCommand = ReactiveCommand.Create(() => parentTimeline.SplitSelectedClips());
@@ -258,6 +262,7 @@ namespace Metasia.Editor.ViewModels.Timeline
         {
             Width = (TargetObject.EndFrame - TargetObject.StartFrame + 1) * _timelineViewState.Frame_Per_DIP;
             StartFrame = TargetObject.StartFrame * _timelineViewState.Frame_Per_DIP;
+            Preview?.OnClipChanged();
             RefreshMidpointMarkers();
         }
 
@@ -280,6 +285,8 @@ namespace Metasia.Editor.ViewModels.Timeline
 
         public void RefreshMidpointMarkers()
         {
+            Preview?.OnClipChanged();
+
             var desiredMarkers = TimelineInteractor
                 .EnumerateEditableMetaNumberParams(TargetObject)
                 .SelectMany(info => info.PropertyValue.Params.Select(coordPoint => new

@@ -8,6 +8,9 @@ using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Services;
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using Metasia.Editor.Models.Timeline.Preview;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -22,6 +25,7 @@ public class ClipViewModelFactory : IClipViewModelFactory
     private readonly IProjectState projectState;
     private readonly IFileDialogService fileDialogService;
     private readonly ILogger<ClipViewModel> _logger;
+    private readonly IReadOnlyList<IClipPreviewProvider> _previewProviders;
 
     public ClipViewModelFactory(
         IEditCommandManager editCommandManager,
@@ -30,7 +34,8 @@ public class ClipViewModelFactory : IClipViewModelFactory
         ISelectionState selectionState,
         IProjectState projectState,
         IFileDialogService fileDialogService,
-        ILogger<ClipViewModel>? logger = null)
+        ILogger<ClipViewModel>? logger = null,
+        IEnumerable<IClipPreviewProvider>? previewProviders = null)
     {
         ArgumentNullException.ThrowIfNull(editCommandManager);
         ArgumentNullException.ThrowIfNull(timelineViewStateStore);
@@ -45,6 +50,7 @@ public class ClipViewModelFactory : IClipViewModelFactory
         this.projectState = projectState;
         this.fileDialogService = fileDialogService;
         _logger = logger ?? NullLogger<ClipViewModel>.Instance;
+        _previewProviders = previewProviders?.ToList() ?? [];
     }
 
     public ClipViewModel Create(ClipObject targetObject, TimelineViewModel parentTimeline)
@@ -52,6 +58,28 @@ public class ClipViewModelFactory : IClipViewModelFactory
         ArgumentNullException.ThrowIfNull(targetObject);
         ArgumentNullException.ThrowIfNull(parentTimeline);
         var viewState = timelineViewStateStore.GetViewState(parentTimeline.Timeline.Id);
-        return new ClipViewModel(targetObject, parentTimeline, editCommandManager, viewState, clipColorProvider, selectionState, projectState, fileDialogService, _logger);
+        IClipPreviewViewModel? preview = null;
+        var previewContext = new ClipPreviewContext(projectState);
+
+        foreach (var provider in _previewProviders)
+        {
+            if (provider.CanHandle(targetObject))
+            {
+                preview = provider.Create(targetObject, previewContext);
+                break;
+            }
+        }
+
+        return new ClipViewModel(
+            targetObject,
+            parentTimeline,
+            editCommandManager,
+            viewState,
+            clipColorProvider,
+            selectionState,
+            projectState,
+            fileDialogService,
+            _logger,
+            preview);
     }
 }

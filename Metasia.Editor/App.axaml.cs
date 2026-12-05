@@ -21,6 +21,7 @@ using Metasia.Editor.Models.DragDrop;
 using Metasia.Editor.Models.DragDrop.Handlers;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Models.Media;
+using Metasia.Editor.Models.Timeline.Preview;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Services;
 using Metasia.Editor.Services.Audio;
@@ -181,6 +182,9 @@ namespace Metasia.Editor
             services.AddSingleton<IDropHandler, ExternalFileDropHandler>();
             services.AddSingleton<IDropHandler, ProjectFileDropHandler>();
             services.AddSingleton<IDropHandler, ClipTemplateDropHandler>();
+
+            services.AddSingleton<IAudioWaveformService, AudioWaveformService>();
+            services.AddSingleton<IClipPreviewProvider, AudioClipPreviewProvider>();
 
             services.AddTransient<IPlayerViewModelFactory, PlayerViewModelFactory>();
             services.AddTransient<ITimelineViewModelFactory, TimelineViewModelFactory>();
