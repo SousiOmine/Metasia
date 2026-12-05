@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Metasia.Core.Sounds;
 using Metasia.Editor.ViewModels.Timeline;
@@ -18,10 +19,39 @@ public sealed class AudioWaveformView : Control
     private static readonly IPen CenterLinePen = new Pen(new SolidColorBrush(Color.FromArgb(90, 0, 0, 0)), 1);
 
     private AudioWaveformPreviewViewModel? _viewModel;
+    private Rect _lastViewport;
 
     public AudioWaveformView()
     {
         DataContextChanged += OnDataContextChanged;
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        EffectiveViewportChanged += OnEffectiveViewportChanged;
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        EffectiveViewportChanged -= OnEffectiveViewportChanged;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnEffectiveViewportChanged(object? sender, EffectiveViewportChangedEventArgs e)
+    {
+        _lastViewport = e.EffectiveViewport;
+        TryEnsureLoaded();
+    }
+
+    private void TryEnsureLoaded()
+    {
+        if (_lastViewport.Width <= 0 || _lastViewport.Height <= 0)
+        {
+            return;
+        }
+
+        _viewModel?.EnsureLoaded();
     }
 
     private void OnDataContextChanged(object? sender, EventArgs e)
@@ -36,7 +66,7 @@ public sealed class AudioWaveformView : Control
         if (_viewModel is not null)
         {
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
-            _viewModel.EnsureLoaded();
+            TryEnsureLoaded();
         }
 
         InvalidateVisual();
