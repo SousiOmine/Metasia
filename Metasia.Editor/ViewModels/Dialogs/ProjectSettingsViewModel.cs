@@ -171,7 +171,7 @@ public class ProjectSettingsViewModel : ViewModelBase
     public bool HasFrameRateChange => FrameRate != _originalSettings.Framerate;
 
     public string FrameRateWarning =>
-        "フレームレートを変更すると、クリップのフレーム位置は保持されますが、動画の長さと音声の再生位置が変わります。";
+        "フレームレートを変更すると、クリップのフレーム位置は保持されますが、動画の長さと音声の再生位置が変更されます。";
 
     public string? ValidationError
     {
