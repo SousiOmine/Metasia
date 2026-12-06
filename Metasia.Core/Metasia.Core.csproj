@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
 
     <IsPackable>true</IsPackable>
+    <Version>$(MetasiaCoreVersion)</Version>
     <PackageId>Metasia.Core</PackageId>
     <Author>SousiOmine</Author>
     <Description>動画編集ソフトMetasiaエディタの基幹ライブラリ</Description>

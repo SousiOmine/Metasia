@@ -1,0 +1,375 @@
+TYPE|Metasia.Core.Encode.EncoderBase|base=System.Object|interfaces=Metasia.Core.Encode.IEncoder,Metasia.Core.Encode.IEncoderFailureInfo,System.IDisposable
+CTOR|Metasia.Core.Encode.EncoderBase|protected()
+EVENT|Metasia.Core.Encode.EncoderBase|System.EventHandler`1<System.EventArgs>|EncodeCompleted
+EVENT|Metasia.Core.Encode.EncoderBase|System.EventHandler`1<System.EventArgs>|EncodeFailed
+EVENT|Metasia.Core.Encode.EncoderBase|System.EventHandler`1<System.EventArgs>|EncodeStarted
+EVENT|Metasia.Core.Encode.EncoderBase|System.EventHandler`1<System.EventArgs>|StatusChanged
+FIELD|Metasia.Core.Encode.EncoderBase|protected|System.String|_outputPath
+METHOD|Metasia.Core.Encode.EncoderBase|protected|System.Collections.Generic.IAsyncEnumerable`1<SkiaSharp.SKImage>|GetFramesAsync(System.Int32 firstFrameIndex,System.Int32 lastFrameIndex,System.Threading.CancellationToken ct)
+METHOD|Metasia.Core.Encode.EncoderBase|protected|System.Threading.Tasks.Task`1<Metasia.Core.Sounds.IAudioChunk>|GetAudioChunkAsync(System.Int64 startSample,System.Int64 sampleCount,System.Int32 sampleRate,System.Int32 channelCount,System.Threading.CancellationToken ct)
+METHOD|Metasia.Core.Encode.EncoderBase|protected|System.Void|Dispose(System.Boolean disposing)
+METHOD|Metasia.Core.Encode.EncoderBase|protected|System.Void|ReportFailure(System.Exception exception)
+METHOD|Metasia.Core.Encode.EncoderBase|public|System.Void|CancelRequest()
+METHOD|Metasia.Core.Encode.EncoderBase|public|System.Void|Dispose()
+METHOD|Metasia.Core.Encode.EncoderBase|public|System.Void|Initialize(Metasia.Core.Project.MetasiaProject project,Metasia.Core.Objects.TimelineObject targetTimeline,Metasia.Core.Media.IImageFileAccessor imageFileAccessor,Metasia.Core.Media.IVideoFileAccessor videoFileAccessor,Metasia.Core.Media.IAudioFileAccessor audioFileAccessor,System.String projectPath,System.String outputPath)
+METHOD|Metasia.Core.Encode.EncoderBase|public|System.Void|Start()
+PROPERTY|Metasia.Core.Encode.EncoderBase|Metasia.Core.Encode.IEncoder+EncoderState|Status|get|set
+PROPERTY|Metasia.Core.Encode.EncoderBase|Metasia.Core.Render.IRenderSurfaceFactory|SurfaceFactory|get|set
+PROPERTY|Metasia.Core.Encode.EncoderBase|Metasia.Core.Sounds.AudioChannelLayout|ProjectAudioChannelLayout|get|none
+PROPERTY|Metasia.Core.Encode.EncoderBase|System.Double|ProgressRate|get|set
+PROPERTY|Metasia.Core.Encode.EncoderBase|System.Exception|LastError|get|none
+PROPERTY|Metasia.Core.Encode.EncoderBase|System.Int32|FrameCount|get|none
+PROPERTY|Metasia.Core.Encode.EncoderBase|System.Int32|ProjectAudioChannels|get|none
+TYPE|Metasia.Core.Encode.IEncoder|base=none|interfaces=
+EVENT|Metasia.Core.Encode.IEncoder|System.EventHandler`1<System.EventArgs>|EncodeCompleted
+EVENT|Metasia.Core.Encode.IEncoder|System.EventHandler`1<System.EventArgs>|EncodeFailed
+EVENT|Metasia.Core.Encode.IEncoder|System.EventHandler`1<System.EventArgs>|EncodeStarted
+EVENT|Metasia.Core.Encode.IEncoder|System.EventHandler`1<System.EventArgs>|StatusChanged
+METHOD|Metasia.Core.Encode.IEncoder|public|System.Void|CancelRequest()
+METHOD|Metasia.Core.Encode.IEncoder|public|System.Void|Initialize(Metasia.Core.Project.MetasiaProject project,Metasia.Core.Objects.TimelineObject timeline,Metasia.Core.Media.IImageFileAccessor imageFileAccessor,Metasia.Core.Media.IVideoFileAccessor videoFileAccessor,Metasia.Core.Media.IAudioFileAccessor audioFileAccessor,System.String projectPath,System.String outputPath)
+METHOD|Metasia.Core.Encode.IEncoder|public|System.Void|Start()
+PROPERTY|Metasia.Core.Encode.IEncoder|Metasia.Core.Encode.IEncoder+EncoderState|Status|get|none
+PROPERTY|Metasia.Core.Encode.IEncoder|System.Double|ProgressRate|get|none
+TYPE|Metasia.Core.Encode.IEncoder+EncoderState|base=System.Enum|interfaces=System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable
+FIELD|Metasia.Core.Encode.IEncoder+EncoderState|public|Metasia.Core.Encode.IEncoder+EncoderState|Canceled
+FIELD|Metasia.Core.Encode.IEncoder+EncoderState|public|Metasia.Core.Encode.IEncoder+EncoderState|Completed
+FIELD|Metasia.Core.Encode.IEncoder+EncoderState|public|Metasia.Core.Encode.IEncoder+EncoderState|Encoding
+FIELD|Metasia.Core.Encode.IEncoder+EncoderState|public|Metasia.Core.Encode.IEncoder+EncoderState|Failed
+FIELD|Metasia.Core.Encode.IEncoder+EncoderState|public|Metasia.Core.Encode.IEncoder+EncoderState|Waiting
+FIELD|Metasia.Core.Encode.IEncoder+EncoderState|public|System.Int32|value__
+TYPE|Metasia.Core.Encode.IEncoderFailureInfo|base=none|interfaces=
+PROPERTY|Metasia.Core.Encode.IEncoderFailureInfo|System.Exception|LastError|get|none
+TYPE|Metasia.Core.Media.IAudioFileAccessor|base=none|interfaces=Metasia.Core.Media.IMediaAccessor
+METHOD|Metasia.Core.Media.IAudioFileAccessor|public|System.Threading.Tasks.Task`1<Metasia.Core.Media.AudioFileAccessorResult>|GetAudioAsync(System.String path,System.Nullable`1<System.TimeSpan> startTime,System.Nullable`1<System.TimeSpan> duration)
+METHOD|Metasia.Core.Media.IAudioFileAccessor|public|System.Threading.Tasks.Task`1<Metasia.Core.Media.AudioMediaInfoResult>|GetAudioMediaInfoAsync(System.String path)
+METHOD|Metasia.Core.Media.IAudioFileAccessor|public|System.Threading.Tasks.Task`1<Metasia.Core.Media.AudioSampleResult>|GetAudioBySampleAsync(System.String path,System.Int64 startSample,System.Int64 sampleCount,System.Int32 sampleRate)
+TYPE|Metasia.Core.Media.IImageFileAccessor|base=none|interfaces=Metasia.Core.Media.IMediaAccessor
+METHOD|Metasia.Core.Media.IImageFileAccessor|public|System.Threading.Tasks.Task`1<Metasia.Core.Media.ImageFileAccessorResult>|GetImageAsync(System.String path)
+TYPE|Metasia.Core.Media.IMediaAccessor|base=none|interfaces=
+TYPE|Metasia.Core.Media.IVideoFileAccessor|base=none|interfaces=Metasia.Core.Media.IMediaAccessor
+METHOD|Metasia.Core.Media.IVideoFileAccessor|public|System.Threading.Tasks.Task`1<Metasia.Core.Media.VideoFileAccessorResult>|GetImageAsync(System.String path,System.Int32 frame)
+METHOD|Metasia.Core.Media.IVideoFileAccessor|public|System.Threading.Tasks.Task`1<Metasia.Core.Media.VideoFileAccessorResult>|GetImageAsync(System.String path,System.TimeSpan time)
+METHOD|Metasia.Core.Media.IVideoFileAccessor|public|System.Threading.Tasks.Task`1<Metasia.Core.Media.VideoMediaInfoResult>|GetVideoMediaInfoAsync(System.String path)
+TYPE|Metasia.Core.Objects.AudioEffects.AudioEffectBase|base=System.Object|interfaces=Metasia.Core.Objects.IMetasiaObject,Metasia.Core.Sounds.IAudioEffect
+CTOR|Metasia.Core.Objects.AudioEffects.AudioEffectBase|protected()
+METHOD|Metasia.Core.Objects.AudioEffects.AudioEffectBase|public|Metasia.Core.Sounds.IAudioChunk|Apply(Metasia.Core.Sounds.IAudioChunk input,Metasia.Core.Sounds.AudioEffectContext context)
+PROPERTY|Metasia.Core.Objects.AudioEffects.AudioEffectBase|System.Boolean|IsActive|get|set
+PROPERTY|Metasia.Core.Objects.AudioEffects.AudioEffectBase|System.String|Id|get|set
+TYPE|Metasia.Core.Objects.Clips.ClipObject|base=System.Object|interfaces=Metasia.Core.Objects.IMetasiaObject
+CTOR|Metasia.Core.Objects.Clips.ClipObject|public()
+CTOR|Metasia.Core.Objects.Clips.ClipObject|public(System.String id)
+FIELD|Metasia.Core.Objects.Clips.ClipObject|public|System.Int32|EndFrame
+FIELD|Metasia.Core.Objects.Clips.ClipObject|public|System.Int32|StartFrame
+METHOD|Metasia.Core.Objects.Clips.ClipObject|protected|Metasia.Core.Objects.Clips.ClipObject|CreateCopy()
+METHOD|Metasia.Core.Objects.Clips.ClipObject|public|System.Boolean|IsExistFromFrame(System.Int32 frame)
+METHOD|Metasia.Core.Objects.Clips.ClipObject|public|System.ValueTuple`2<Metasia.Core.Objects.Clips.ClipObject,Metasia.Core.Objects.Clips.ClipObject>|SplitAtFrame(System.Int32 splitFrame,Metasia.Core.Objects.SplitContext context)
+PROPERTY|Metasia.Core.Objects.Clips.ClipObject|System.Boolean|IsActive|get|set
+PROPERTY|Metasia.Core.Objects.Clips.ClipObject|System.String|Id|get|set
+TYPE|Metasia.Core.Objects.IAudible|base=none|interfaces=
+METHOD|Metasia.Core.Objects.IAudible|public|System.Threading.Tasks.Task`1<Metasia.Core.Sounds.IAudioChunk>|GetAudioChunkAsync(Metasia.Core.Sounds.GetAudioContext context)
+PROPERTY|Metasia.Core.Objects.IAudible|Metasia.Core.Objects.Parameters.MetaDoubleParam|Volume|get|set
+PROPERTY|Metasia.Core.Objects.IAudible|System.Collections.Generic.List`1<Metasia.Core.Objects.AudioEffects.AudioEffectBase>|AudioEffects|get|none
+TYPE|Metasia.Core.Objects.IMetasiaObject|base=none|interfaces=
+PROPERTY|Metasia.Core.Objects.IMetasiaObject|System.Boolean|IsActive|get|set
+PROPERTY|Metasia.Core.Objects.IMetasiaObject|System.String|Id|get|set
+TYPE|Metasia.Core.Objects.IRenderable|base=none|interfaces=
+METHOD|Metasia.Core.Objects.IRenderable|public|System.Threading.Tasks.Task`1<Metasia.Core.Render.IRenderNode>|RenderAsync(Metasia.Core.Render.RenderContext context,System.Threading.CancellationToken cancellationToken)
+PROPERTY|Metasia.Core.Objects.IRenderable|System.Collections.Generic.List`1<Metasia.Core.Objects.VisualEffects.VisualEffectBase>|VisualEffects|get|none
+TYPE|Metasia.Core.Objects.LayerObject|base=System.Object|interfaces=Metasia.Core.Objects.IAudible,Metasia.Core.Objects.IMetasiaObject,Metasia.Core.Objects.IRenderable
+CTOR|Metasia.Core.Objects.LayerObject|public()
+CTOR|Metasia.Core.Objects.LayerObject|public(System.String id,System.String LayerName)
+METHOD|Metasia.Core.Objects.LayerObject|public|System.Boolean|CanPlaceObjectAt(Metasia.Core.Objects.Clips.ClipObject objectToCheck,System.Int32 newStartFrame,System.Int32 newEndFrame)
+METHOD|Metasia.Core.Objects.LayerObject|public|System.Threading.Tasks.Task`1<Metasia.Core.Render.IRenderNode>|RenderAsync(Metasia.Core.Render.RenderContext context,System.Threading.CancellationToken cancellationToken)
+METHOD|Metasia.Core.Objects.LayerObject|public|System.Threading.Tasks.Task`1<Metasia.Core.Sounds.IAudioChunk>|GetAudioChunkAsync(Metasia.Core.Sounds.GetAudioContext context)
+PROPERTY|Metasia.Core.Objects.LayerObject|Metasia.Core.Objects.Parameters.MetaDoubleParam|Volume|get|set
+PROPERTY|Metasia.Core.Objects.LayerObject|System.Boolean|IsActive|get|set
+PROPERTY|Metasia.Core.Objects.LayerObject|System.Collections.Generic.List`1<Metasia.Core.Objects.AudioEffects.AudioEffectBase>|AudioEffects|get|set
+PROPERTY|Metasia.Core.Objects.LayerObject|System.Collections.Generic.List`1<Metasia.Core.Objects.VisualEffects.VisualEffectBase>|VisualEffects|get|set
+PROPERTY|Metasia.Core.Objects.LayerObject|System.Collections.ObjectModel.ObservableCollection`1<Metasia.Core.Objects.Clips.ClipObject>|Objects|get|none
+PROPERTY|Metasia.Core.Objects.LayerObject|System.String|Id|get|set
+PROPERTY|Metasia.Core.Objects.LayerObject|System.String|Name|get|set
+TYPE|Metasia.Core.Objects.Parameters.MetaDoubleParam|base=System.Object|interfaces=
+CTOR|Metasia.Core.Objects.Parameters.MetaDoubleParam|public()
+CTOR|Metasia.Core.Objects.Parameters.MetaDoubleParam|public(System.Double value)
+METHOD|Metasia.Core.Objects.Parameters.MetaDoubleParam|public|System.Boolean|Equals(System.Object obj)
+METHOD|Metasia.Core.Objects.Parameters.MetaDoubleParam|public|System.Int32|GetHashCode()
+METHOD|Metasia.Core.Objects.Parameters.MetaDoubleParam|public|System.String|ToString()
+METHOD|Metasia.Core.Objects.Parameters.MetaDoubleParam|public|System.ValueTuple`2<Metasia.Core.Objects.Parameters.MetaDoubleParam,Metasia.Core.Objects.Parameters.MetaDoubleParam>|Split(System.Int32 splitFrame)
+PROPERTY|Metasia.Core.Objects.Parameters.MetaDoubleParam|System.Double|Value|get|set
+TYPE|Metasia.Core.Objects.SplitContext|base=System.Object|interfaces=
+CTOR|Metasia.Core.Objects.SplitContext|public()
+PROPERTY|Metasia.Core.Objects.SplitContext|System.Double|FrameRate|get|set
+TYPE|Metasia.Core.Objects.TimelineObject|base=System.Object|interfaces=Metasia.Core.Objects.IAudible,Metasia.Core.Objects.IMetasiaObject,Metasia.Core.Objects.IRenderable
+CTOR|Metasia.Core.Objects.TimelineObject|public()
+CTOR|Metasia.Core.Objects.TimelineObject|public(System.String id)
+FIELD|Metasia.Core.Objects.TimelineObject|public|System.Int32|MAX_LENGTH
+METHOD|Metasia.Core.Objects.TimelineObject|public|System.Int32|GetLastFrameOfClips()
+METHOD|Metasia.Core.Objects.TimelineObject|public|System.Threading.Tasks.Task`1<Metasia.Core.Render.IRenderNode>|RenderAsync(Metasia.Core.Render.RenderContext context,System.Threading.CancellationToken cancellationToken)
+METHOD|Metasia.Core.Objects.TimelineObject|public|System.Threading.Tasks.Task`1<Metasia.Core.Sounds.IAudioChunk>|GetAudioChunkAsync(Metasia.Core.Sounds.GetAudioContext context)
+PROPERTY|Metasia.Core.Objects.TimelineObject|Metasia.Core.Objects.Parameters.MetaDoubleParam|Volume|get|set
+PROPERTY|Metasia.Core.Objects.TimelineObject|System.Boolean|IsActive|get|set
+PROPERTY|Metasia.Core.Objects.TimelineObject|System.Collections.Generic.List`1<Metasia.Core.Objects.AudioEffects.AudioEffectBase>|AudioEffects|get|set
+PROPERTY|Metasia.Core.Objects.TimelineObject|System.Collections.Generic.List`1<Metasia.Core.Objects.LayerObject>|Layers|get|none
+PROPERTY|Metasia.Core.Objects.TimelineObject|System.Collections.Generic.List`1<Metasia.Core.Objects.VisualEffects.VisualEffectBase>|VisualEffects|get|set
+PROPERTY|Metasia.Core.Objects.TimelineObject|System.Int32|SelectionEnd|get|set
+PROPERTY|Metasia.Core.Objects.TimelineObject|System.Int32|SelectionStart|get|set
+PROPERTY|Metasia.Core.Objects.TimelineObject|System.String|Id|get|set
+TYPE|Metasia.Core.Objects.VisualEffects.VisualEffectBase|base=System.Object|interfaces=Metasia.Core.Objects.IMetasiaObject,Metasia.Core.Render.IVisualEffect
+CTOR|Metasia.Core.Objects.VisualEffects.VisualEffectBase|protected()
+METHOD|Metasia.Core.Objects.VisualEffects.VisualEffectBase|public|Metasia.Core.Render.VisualEffectResult|Apply(SkiaSharp.SKImage input,Metasia.Core.Render.VisualEffectContext context)
+PROPERTY|Metasia.Core.Objects.VisualEffects.VisualEffectBase|System.Boolean|IsActive|get|set
+PROPERTY|Metasia.Core.Objects.VisualEffects.VisualEffectBase|System.String|Id|get|set
+TYPE|Metasia.Core.Project.MetasiaProject|base=System.Object|interfaces=
+CTOR|Metasia.Core.Project.MetasiaProject|public()
+CTOR|Metasia.Core.Project.MetasiaProject|public(Metasia.Core.Project.ProjectInfo info)
+PROPERTY|Metasia.Core.Project.MetasiaProject|Metasia.Core.Project.ProjectInfo|Info|get|set
+PROPERTY|Metasia.Core.Project.MetasiaProject|System.Collections.Generic.List`1<Metasia.Core.Objects.TimelineObject>|Timelines|get|set
+PROPERTY|Metasia.Core.Project.MetasiaProject|System.Int32|LastFrame|get|set
+PROPERTY|Metasia.Core.Project.MetasiaProject|System.String|RootTimelineId|get|set
+TYPE|Metasia.Core.Project.ProjectInfo|base=System.Object|interfaces=
+CTOR|Metasia.Core.Project.ProjectInfo|public()
+CTOR|Metasia.Core.Project.ProjectInfo|public(System.Int32 framerate,SkiaSharp.SKSize size,System.Int32 audioSamplingRate,System.Int32 audioChannels)
+PROPERTY|Metasia.Core.Project.ProjectInfo|Metasia.Core.Sounds.AudioChannelLayout|AudioChannelLayout|get|set
+PROPERTY|Metasia.Core.Project.ProjectInfo|SkiaSharp.SKSize|Size|get|set
+PROPERTY|Metasia.Core.Project.ProjectInfo|System.Int32|AudioChannels|get|set
+PROPERTY|Metasia.Core.Project.ProjectInfo|System.Int32|AudioSamplingRate|get|set
+PROPERTY|Metasia.Core.Project.ProjectInfo|System.Int32|Framerate|get|set
+TYPE|Metasia.Core.Render.Cache.IRenderImageCache|base=none|interfaces=
+FIELD|Metasia.Core.Render.Cache.IRenderImageCache|public|System.Int64|NO_CACHE_KEY
+METHOD|Metasia.Core.Render.Cache.IRenderImageCache|public|SkiaSharp.SKImage|TryGet(System.Int64 key)
+METHOD|Metasia.Core.Render.Cache.IRenderImageCache|public|System.Void|Clear()
+METHOD|Metasia.Core.Render.Cache.IRenderImageCache|public|System.Void|Set(System.Int64 key,SkiaSharp.SKImage image)
+TYPE|Metasia.Core.Render.IRenderSurfaceFactory|base=none|interfaces=System.IDisposable
+METHOD|Metasia.Core.Render.IRenderSurfaceFactory|public|SkiaSharp.SKImage|GetDrawImage(SkiaSharp.SKImage input)
+METHOD|Metasia.Core.Render.IRenderSurfaceFactory|public|SkiaSharp.SKImage|Snapshot(SkiaSharp.SKSurface surface,System.Boolean preferRasterOutput)
+METHOD|Metasia.Core.Render.IRenderSurfaceFactory|public|SkiaSharp.SKSurface|CreateSurface(SkiaSharp.SKImageInfo info,System.Nullable`1<SkiaSharp.SKSizeI> viewportSize)
+PROPERTY|Metasia.Core.Render.IRenderSurfaceFactory|System.Boolean|IsGpuAvailable|get|none
+TYPE|Metasia.Core.Render.IVisualEffect|base=none|interfaces=Metasia.Core.Objects.IMetasiaObject
+METHOD|Metasia.Core.Render.IVisualEffect|public|Metasia.Core.Render.VisualEffectResult|Apply(SkiaSharp.SKImage input,Metasia.Core.Render.VisualEffectContext context)
+TYPE|Metasia.Core.Render.RenderContext|base=System.Object|interfaces=
+CTOR|Metasia.Core.Render.RenderContext|public(System.Int32 frame,SkiaSharp.SKSize projectResolution,SkiaSharp.SKSize renderResolution,Metasia.Core.Media.IImageFileAccessor imageFileAccessor,Metasia.Core.Media.IVideoFileAccessor videoFileAccessor,Metasia.Core.Project.ProjectInfo projectInfo,System.String projectPath,Metasia.Core.Render.Cache.IRenderImageCache imageCache,Metasia.Core.Render.IRenderSurfaceFactory surfaceFactory,System.Boolean preferRasterOutput,System.Collections.Generic.IReadOnlyDictionary`2<System.String,Metasia.Core.Objects.TimelineObject> availableTimelines,System.Collections.Generic.IReadOnlyList`1<System.String> timelineReferenceStack)
+METHOD|Metasia.Core.Render.RenderContext|public|Metasia.Core.Render.RenderContext|CreateReferencedTimelineContext(Metasia.Core.Objects.TimelineObject timeline,System.Int32 frame)
+METHOD|Metasia.Core.Render.RenderContext|public|System.Boolean|IsTimelineInReferenceStack(System.String timelineId)
+METHOD|Metasia.Core.Render.RenderContext|public|System.Boolean|TryResolveTimeline(System.String timelineId,out Metasia.Core.Objects.TimelineObject& timeline)
+PROPERTY|Metasia.Core.Render.RenderContext|Metasia.Core.Media.IImageFileAccessor|ImageFileAccessor|get|set
+PROPERTY|Metasia.Core.Render.RenderContext|Metasia.Core.Media.IVideoFileAccessor|VideoFileAccessor|get|set
+PROPERTY|Metasia.Core.Render.RenderContext|Metasia.Core.Project.ProjectInfo|ProjectInfo|get|set
+PROPERTY|Metasia.Core.Render.RenderContext|Metasia.Core.Render.Cache.IRenderImageCache|ImageCache|get|set
+PROPERTY|Metasia.Core.Render.RenderContext|Metasia.Core.Render.IRenderSurfaceFactory|SurfaceFactory|get|set
+PROPERTY|Metasia.Core.Render.RenderContext|SkiaSharp.SKSize|ProjectResolution|get|set
+PROPERTY|Metasia.Core.Render.RenderContext|SkiaSharp.SKSize|RenderResolution|get|set
+PROPERTY|Metasia.Core.Render.RenderContext|System.Boolean|PreferRasterOutput|get|set
+PROPERTY|Metasia.Core.Render.RenderContext|System.Collections.Generic.IReadOnlyDictionary`2<System.String,Metasia.Core.Objects.TimelineObject>|AvailableTimelines|get|set
+PROPERTY|Metasia.Core.Render.RenderContext|System.Collections.Generic.IReadOnlyList`1<System.String>|TimelineReferenceStack|get|set
+PROPERTY|Metasia.Core.Render.RenderContext|System.Int32|Frame|get|set
+PROPERTY|Metasia.Core.Render.RenderContext|System.String|ProjectPath|get|set
+TYPE|Metasia.Core.Render.Transform|base=System.Object|interfaces=
+CTOR|Metasia.Core.Render.Transform|public()
+METHOD|Metasia.Core.Render.Transform|public|Metasia.Core.Render.Transform|Add(Metasia.Core.Render.Transform transform)
+PROPERTY|Metasia.Core.Render.Transform|Metasia.Core.Render.Transform|Identity|get|none
+PROPERTY|Metasia.Core.Render.Transform|SkiaSharp.SKPoint|Position|get|set
+PROPERTY|Metasia.Core.Render.Transform|System.Single|Alpha|get|set
+PROPERTY|Metasia.Core.Render.Transform|System.Single|Rotation|get|set
+PROPERTY|Metasia.Core.Render.Transform|System.Single|Scale|get|set
+TYPE|Metasia.Core.Render.VisualEffectContext|base=System.Object|interfaces=
+CTOR|Metasia.Core.Render.VisualEffectContext|public(System.Int32 frame,System.Int32 relativeFrame,System.Int32 clipLength,SkiaSharp.SKSize projectResolution,SkiaSharp.SKSize renderResolution,SkiaSharp.SKSize logicalSize,Metasia.Core.Render.Cache.IRenderImageCache imageCache,Metasia.Core.Render.IRenderSurfaceFactory surfaceFactory,System.Boolean preferRasterOutput,System.Int64 targetImageCacheKey)
+METHOD|Metasia.Core.Render.VisualEffectContext|public|Metasia.Core.Render.VisualEffectContext|FromRenderContext(Metasia.Core.Render.RenderContext renderContext,System.Int32 startFrame,System.Int32 endFrame,SkiaSharp.SKSize logicalSize,Metasia.Core.Render.Cache.IRenderImageCache imageCache,System.Int64 targetImageCacheKey)
+PROPERTY|Metasia.Core.Render.VisualEffectContext|Metasia.Core.Render.Cache.IRenderImageCache|ImageCache|get|none
+PROPERTY|Metasia.Core.Render.VisualEffectContext|Metasia.Core.Render.IRenderSurfaceFactory|SurfaceFactory|get|none
+PROPERTY|Metasia.Core.Render.VisualEffectContext|SkiaSharp.SKSize|LogicalSize|get|none
+PROPERTY|Metasia.Core.Render.VisualEffectContext|SkiaSharp.SKSize|ProjectResolution|get|none
+PROPERTY|Metasia.Core.Render.VisualEffectContext|SkiaSharp.SKSize|RenderResolution|get|none
+PROPERTY|Metasia.Core.Render.VisualEffectContext|System.Boolean|PreferRasterOutput|get|none
+PROPERTY|Metasia.Core.Render.VisualEffectContext|System.Int32|ClipLength|get|none
+PROPERTY|Metasia.Core.Render.VisualEffectContext|System.Int32|Frame|get|none
+PROPERTY|Metasia.Core.Render.VisualEffectContext|System.Int32|RelativeFrame|get|none
+PROPERTY|Metasia.Core.Render.VisualEffectContext|System.Int64|TargetImageCacheKey|get|set
+TYPE|Metasia.Core.Render.VisualEffectResult|base=System.Object|interfaces=
+CTOR|Metasia.Core.Render.VisualEffectResult|public(SkiaSharp.SKImage image,System.Int64 imageCacheKey,System.Nullable`1<SkiaSharp.SKSize> logicalSize)
+PROPERTY|Metasia.Core.Render.VisualEffectResult|Metasia.Core.Render.Transform|TransformOffset|get|set
+PROPERTY|Metasia.Core.Render.VisualEffectResult|SkiaSharp.SKImage|Image|get|none
+PROPERTY|Metasia.Core.Render.VisualEffectResult|SkiaSharp.SKSize|LogicalSize|get|none
+PROPERTY|Metasia.Core.Render.VisualEffectResult|System.Int64|ImageCacheKey|get|set
+TYPE|Metasia.Core.Sounds.AudioChannelLayout|base=System.Enum|interfaces=System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable
+FIELD|Metasia.Core.Sounds.AudioChannelLayout|public|Metasia.Core.Sounds.AudioChannelLayout|Mono
+FIELD|Metasia.Core.Sounds.AudioChannelLayout|public|Metasia.Core.Sounds.AudioChannelLayout|Stereo
+FIELD|Metasia.Core.Sounds.AudioChannelLayout|public|Metasia.Core.Sounds.AudioChannelLayout|Surround5_1
+FIELD|Metasia.Core.Sounds.AudioChannelLayout|public|System.Int32|value__
+TYPE|Metasia.Core.Sounds.AudioEffectContext|base=System.Object|interfaces=
+CTOR|Metasia.Core.Sounds.AudioEffectContext|public(Metasia.Core.Objects.IAudible source,Metasia.Core.Sounds.GetAudioContext getAudioContext)
+METHOD|Metasia.Core.Sounds.AudioEffectContext|public|System.Threading.Tasks.Task`1<Metasia.Core.Sounds.IAudioChunk>|GetSourceAudioAsync(System.Int64 startPosition,System.Int64 endPosition)
+PROPERTY|Metasia.Core.Sounds.AudioEffectContext|Metasia.Core.Media.IAudioFileAccessor|AudioFileAccessor|get|none
+PROPERTY|Metasia.Core.Sounds.AudioEffectContext|Metasia.Core.Objects.IAudible|Source|get|none
+PROPERTY|Metasia.Core.Sounds.AudioEffectContext|Metasia.Core.Sounds.IAudioFormat|Format|get|none
+PROPERTY|Metasia.Core.Sounds.AudioEffectContext|System.Collections.Generic.IReadOnlyDictionary`2<System.String,Metasia.Core.Objects.TimelineObject>|AvailableTimelines|get|none
+PROPERTY|Metasia.Core.Sounds.AudioEffectContext|System.Collections.Generic.IReadOnlyList`1<System.String>|TimelineReferenceStack|get|none
+PROPERTY|Metasia.Core.Sounds.AudioEffectContext|System.Double|ObjectDurationInSeconds|get|none
+PROPERTY|Metasia.Core.Sounds.AudioEffectContext|System.Double|ProjectFrameRate|get|none
+PROPERTY|Metasia.Core.Sounds.AudioEffectContext|System.Int64|CurrentSamplePosition|get|none
+PROPERTY|Metasia.Core.Sounds.AudioEffectContext|System.String|ProjectPath|get|none
+TYPE|Metasia.Core.Sounds.GetAudioContext|base=System.Object|interfaces=
+CTOR|Metasia.Core.Sounds.GetAudioContext|public(Metasia.Core.Sounds.IAudioFormat format,System.Int64 startSamplePosition,System.Int64 requiredLength,System.Double projectFrameRate,System.Double objectDurationInSeconds,Metasia.Core.Media.IAudioFileAccessor audioFileAccessor,System.String projectPath,System.Collections.Generic.IReadOnlyDictionary`2<System.String,Metasia.Core.Objects.TimelineObject> availableTimelines,System.Collections.Generic.IReadOnlyList`1<System.String> timelineReferenceStack)
+METHOD|Metasia.Core.Sounds.GetAudioContext|public|Metasia.Core.Sounds.GetAudioContext|CreateChildContext(System.Int64 startSamplePosition,System.Int64 requiredLength,System.Double objectDurationInSeconds)
+METHOD|Metasia.Core.Sounds.GetAudioContext|public|Metasia.Core.Sounds.GetAudioContext|CreateReferencedTimelineContext(Metasia.Core.Objects.TimelineObject timeline,System.Int64 startSamplePosition,System.Int64 requiredLength,System.Double objectDurationInSeconds)
+METHOD|Metasia.Core.Sounds.GetAudioContext|public|System.Boolean|IsTimelineInReferenceStack(System.String timelineId)
+METHOD|Metasia.Core.Sounds.GetAudioContext|public|System.Boolean|TryResolveTimeline(System.String timelineId,out Metasia.Core.Objects.TimelineObject& timeline)
+PROPERTY|Metasia.Core.Sounds.GetAudioContext|Metasia.Core.Media.IAudioFileAccessor|AudioFileAccessor|get|none
+PROPERTY|Metasia.Core.Sounds.GetAudioContext|Metasia.Core.Sounds.IAudioFormat|Format|get|none
+PROPERTY|Metasia.Core.Sounds.GetAudioContext|System.Collections.Generic.IReadOnlyDictionary`2<System.String,Metasia.Core.Objects.TimelineObject>|AvailableTimelines|get|none
+PROPERTY|Metasia.Core.Sounds.GetAudioContext|System.Collections.Generic.IReadOnlyList`1<System.String>|TimelineReferenceStack|get|none
+PROPERTY|Metasia.Core.Sounds.GetAudioContext|System.Double|ObjectDurationInSeconds|get|none
+PROPERTY|Metasia.Core.Sounds.GetAudioContext|System.Double|ProjectFrameRate|get|none
+PROPERTY|Metasia.Core.Sounds.GetAudioContext|System.Int64|RequiredLength|get|none
+PROPERTY|Metasia.Core.Sounds.GetAudioContext|System.Int64|StartSamplePosition|get|none
+PROPERTY|Metasia.Core.Sounds.GetAudioContext|System.String|ProjectPath|get|none
+TYPE|Metasia.Core.Sounds.IAudioChunk|base=none|interfaces=
+PROPERTY|Metasia.Core.Sounds.IAudioChunk|Metasia.Core.Sounds.IAudioFormat|Format|get|none
+PROPERTY|Metasia.Core.Sounds.IAudioChunk|System.Double[]|Samples|get|none
+PROPERTY|Metasia.Core.Sounds.IAudioChunk|System.Int64|Length|get|none
+TYPE|Metasia.Core.Sounds.IAudioEffect|base=none|interfaces=Metasia.Core.Objects.IMetasiaObject
+METHOD|Metasia.Core.Sounds.IAudioEffect|public|Metasia.Core.Sounds.IAudioChunk|Apply(Metasia.Core.Sounds.IAudioChunk input,Metasia.Core.Sounds.AudioEffectContext context)
+TYPE|Metasia.Core.Sounds.IAudioFormat|base=none|interfaces=
+PROPERTY|Metasia.Core.Sounds.IAudioFormat|System.Int32|ChannelCount|get|none
+PROPERTY|Metasia.Core.Sounds.IAudioFormat|System.Int32|SampleRate|get|none
+TYPE|Metasia.Editor.Abstractions.EditCommands.IEditCommand|base=none|interfaces=
+METHOD|Metasia.Editor.Abstractions.EditCommands.IEditCommand|public|System.Void|Execute()
+METHOD|Metasia.Editor.Abstractions.EditCommands.IEditCommand|public|System.Void|Undo()
+PROPERTY|Metasia.Editor.Abstractions.EditCommands.IEditCommand|System.String|Description|get|none
+TYPE|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|base=none|interfaces=
+EVENT|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|System.EventHandler`1<Metasia.Editor.Abstractions.EditCommands.IEditCommand>|CommandExecuted
+EVENT|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|System.EventHandler`1<Metasia.Editor.Abstractions.EditCommands.IEditCommand>|CommandPreviewExecuted
+EVENT|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|System.EventHandler`1<Metasia.Editor.Abstractions.EditCommands.IEditCommand>|CommandRedone
+EVENT|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|System.EventHandler`1<Metasia.Editor.Abstractions.EditCommands.IEditCommand>|CommandUndone
+METHOD|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|public|System.Void|CancelPreview()
+METHOD|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|public|System.Void|Clear()
+METHOD|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|public|System.Void|Execute(Metasia.Editor.Abstractions.EditCommands.IEditCommand command)
+METHOD|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|public|System.Void|PreviewExecute(Metasia.Editor.Abstractions.EditCommands.IEditCommand command)
+METHOD|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|public|System.Void|Redo()
+METHOD|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|public|System.Void|Undo()
+PROPERTY|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|System.Boolean|CanRedo|get|none
+PROPERTY|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|System.Boolean|CanUndo|get|none
+TYPE|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|base=none|interfaces=
+PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|EditCommandManager|get|none
+PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Logging.IPluginLogger|Logger|get|none
+PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Notification.INotificationService|NotificationService|get|none
+PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.States.IPlaybackState|PlaybackState|get|none
+PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.States.ISelectionState|SelectionState|get|none
+PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|TimelineViewStateStore|get|none
+TYPE|Metasia.Editor.Abstractions.Logging.IPluginLogger|base=none|interfaces=
+METHOD|Metasia.Editor.Abstractions.Logging.IPluginLogger|public|System.Void|Debug(System.String message)
+METHOD|Metasia.Editor.Abstractions.Logging.IPluginLogger|public|System.Void|Error(System.String message,System.Exception exception)
+METHOD|Metasia.Editor.Abstractions.Logging.IPluginLogger|public|System.Void|Info(System.String message)
+METHOD|Metasia.Editor.Abstractions.Logging.IPluginLogger|public|System.Void|Warn(System.String message,System.Exception exception)
+TYPE|Metasia.Editor.Abstractions.Notification.INotificationService|base=none|interfaces=
+EVENT|Metasia.Editor.Abstractions.Notification.INotificationService|System.EventHandler`1<Metasia.Editor.Abstractions.Notification.NotificationItem>|NewNotification
+EVENT|Metasia.Editor.Abstractions.Notification.INotificationService|System.EventHandler`1<Metasia.Editor.Abstractions.Notification.NotificationItem>|NotificationRemoved
+METHOD|Metasia.Editor.Abstractions.Notification.INotificationService|public|System.Void|Clear()
+METHOD|Metasia.Editor.Abstractions.Notification.INotificationService|public|System.Void|Remove(Metasia.Editor.Abstractions.Notification.NotificationItem notification)
+METHOD|Metasia.Editor.Abstractions.Notification.INotificationService|public|System.Void|Show(System.String title,System.String message,Metasia.Editor.Abstractions.Notification.NotificationSeverity severity,System.Action onClick)
+METHOD|Metasia.Editor.Abstractions.Notification.INotificationService|public|System.Void|ShowError(System.String title,System.String message,System.Action onClick)
+METHOD|Metasia.Editor.Abstractions.Notification.INotificationService|public|System.Void|ShowInfo(System.String title,System.String message,System.Action onClick)
+METHOD|Metasia.Editor.Abstractions.Notification.INotificationService|public|System.Void|ShowSuccess(System.String title,System.String message,System.Action onClick)
+METHOD|Metasia.Editor.Abstractions.Notification.INotificationService|public|System.Void|ShowWarning(System.String title,System.String message,System.Action onClick)
+PROPERTY|Metasia.Editor.Abstractions.Notification.INotificationService|System.Collections.Generic.IReadOnlyList`1<Metasia.Editor.Abstractions.Notification.NotificationItem>|Notifications|get|none
+TYPE|Metasia.Editor.Abstractions.Notification.NotificationItem|base=System.Object|interfaces=
+CTOR|Metasia.Editor.Abstractions.Notification.NotificationItem|public(System.String title,System.String message,Metasia.Editor.Abstractions.Notification.NotificationSeverity severity,System.Action onClick)
+PROPERTY|Metasia.Editor.Abstractions.Notification.NotificationItem|Metasia.Editor.Abstractions.Notification.NotificationSeverity|Severity|get|none
+PROPERTY|Metasia.Editor.Abstractions.Notification.NotificationItem|System.Action|OnClick|get|none
+PROPERTY|Metasia.Editor.Abstractions.Notification.NotificationItem|System.DateTime|Timestamp|get|none
+PROPERTY|Metasia.Editor.Abstractions.Notification.NotificationItem|System.Guid|Id|get|none
+PROPERTY|Metasia.Editor.Abstractions.Notification.NotificationItem|System.String|Message|get|none
+PROPERTY|Metasia.Editor.Abstractions.Notification.NotificationItem|System.String|Title|get|none
+TYPE|Metasia.Editor.Abstractions.Notification.NotificationSeverity|base=System.Enum|interfaces=System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable
+FIELD|Metasia.Editor.Abstractions.Notification.NotificationSeverity|public|Metasia.Editor.Abstractions.Notification.NotificationSeverity|Error
+FIELD|Metasia.Editor.Abstractions.Notification.NotificationSeverity|public|Metasia.Editor.Abstractions.Notification.NotificationSeverity|Info
+FIELD|Metasia.Editor.Abstractions.Notification.NotificationSeverity|public|Metasia.Editor.Abstractions.Notification.NotificationSeverity|Success
+FIELD|Metasia.Editor.Abstractions.Notification.NotificationSeverity|public|Metasia.Editor.Abstractions.Notification.NotificationSeverity|Warning
+FIELD|Metasia.Editor.Abstractions.Notification.NotificationSeverity|public|System.Int32|value__
+TYPE|Metasia.Editor.Abstractions.States.IPlaybackState|base=none|interfaces=System.IDisposable
+EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.Action|PlaybackFrameChanged
+EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.Action|PlaybackPaused
+EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.Action|PlaybackSeeked
+EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.Action|PlaybackStarted
+EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.Action|ReRenderingRequested
+METHOD|Metasia.Editor.Abstractions.States.IPlaybackState|public|System.Void|Pause()
+METHOD|Metasia.Editor.Abstractions.States.IPlaybackState|public|System.Void|Play()
+METHOD|Metasia.Editor.Abstractions.States.IPlaybackState|public|System.Void|RequestReRendering()
+METHOD|Metasia.Editor.Abstractions.States.IPlaybackState|public|System.Void|Seek(System.Int32 frame)
+PROPERTY|Metasia.Editor.Abstractions.States.IPlaybackState|Metasia.Core.Render.Cache.IRenderImageCache|ImageCache|get|none
+PROPERTY|Metasia.Editor.Abstractions.States.IPlaybackState|System.Boolean|IsPlaying|get|none
+PROPERTY|Metasia.Editor.Abstractions.States.IPlaybackState|System.Int32|AudioChannels|get|none
+PROPERTY|Metasia.Editor.Abstractions.States.IPlaybackState|System.Int32|CurrentFrame|get|none
+PROPERTY|Metasia.Editor.Abstractions.States.IPlaybackState|System.Int32|SamplingRate|get|none
+TYPE|Metasia.Editor.Abstractions.States.ISelectionState|base=none|interfaces=
+EVENT|Metasia.Editor.Abstractions.States.ISelectionState|System.Action|LayerSelectionChanged
+EVENT|Metasia.Editor.Abstractions.States.ISelectionState|System.Action|SelectionChanged
+METHOD|Metasia.Editor.Abstractions.States.ISelectionState|public|System.Void|ClearSelectedClips()
+METHOD|Metasia.Editor.Abstractions.States.ISelectionState|public|System.Void|ClearSelectedLayer()
+METHOD|Metasia.Editor.Abstractions.States.ISelectionState|public|System.Void|SelectClip(Metasia.Core.Objects.Clips.ClipObject clip)
+METHOD|Metasia.Editor.Abstractions.States.ISelectionState|public|System.Void|SelectClips(System.Collections.Generic.List`1<Metasia.Core.Objects.Clips.ClipObject> clips)
+METHOD|Metasia.Editor.Abstractions.States.ISelectionState|public|System.Void|SelectLayer(Metasia.Core.Objects.LayerObject layer)
+METHOD|Metasia.Editor.Abstractions.States.ISelectionState|public|System.Void|UnselectClip(Metasia.Core.Objects.Clips.ClipObject clip)
+METHOD|Metasia.Editor.Abstractions.States.ISelectionState|public|System.Void|UnselectClips(System.Collections.Generic.IEnumerable`1<Metasia.Core.Objects.Clips.ClipObject> clips)
+PROPERTY|Metasia.Editor.Abstractions.States.ISelectionState|Metasia.Core.Objects.Clips.ClipObject|CurrentSelectedClip|get|none
+PROPERTY|Metasia.Editor.Abstractions.States.ISelectionState|Metasia.Core.Objects.LayerObject|SelectedLayer|get|none
+PROPERTY|Metasia.Editor.Abstractions.States.ISelectionState|System.Collections.Generic.IReadOnlyList`1<Metasia.Core.Objects.Clips.ClipObject>|SelectedClips|get|none
+TYPE|Metasia.Editor.Abstractions.States.ITimelineViewState|base=none|interfaces=System.IDisposable
+EVENT|Metasia.Editor.Abstractions.States.ITimelineViewState|System.Action|Frame_Per_DIP_Changed
+EVENT|Metasia.Editor.Abstractions.States.ITimelineViewState|System.Action|HorizontalScrollPosition_Changed
+EVENT|Metasia.Editor.Abstractions.States.ITimelineViewState|System.Action|LastPreviewFrame_Changed
+PROPERTY|Metasia.Editor.Abstractions.States.ITimelineViewState|System.Double|Frame_Per_DIP|get|set
+PROPERTY|Metasia.Editor.Abstractions.States.ITimelineViewState|System.Int32|HorizontalScrollPosition|get|set
+PROPERTY|Metasia.Editor.Abstractions.States.ITimelineViewState|System.Int32|LastPreviewFrame|get|set
+TYPE|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|base=none|interfaces=
+METHOD|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|public|Metasia.Editor.Abstractions.States.ITimelineViewState|GetViewState(System.String timelineId)
+METHOD|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|public|System.Boolean|Contains(System.String timelineId)
+METHOD|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|public|System.Void|Clear()
+METHOD|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|public|System.Void|Remove(System.String timelineId)
+TYPE|Metasia.Editor.Plugin.IAudioEffectTypeProvider|base=none|interfaces=Metasia.Editor.Plugin.IEditorPlugin
+METHOD|Metasia.Editor.Plugin.IAudioEffectTypeProvider|public|System.Collections.Generic.IEnumerable`1<System.Type>|GetAudioEffectTypes()
+TYPE|Metasia.Editor.Plugin.IClipTypeProvider|base=none|interfaces=Metasia.Editor.Plugin.IEditorPlugin
+METHOD|Metasia.Editor.Plugin.IClipTypeProvider|public|System.Collections.Generic.IEnumerable`1<System.Type>|GetClipTypes()
+TYPE|Metasia.Editor.Plugin.IEditorPlugin|base=none|interfaces=
+METHOD|Metasia.Editor.Plugin.IEditorPlugin|public|System.Void|Initialize(Metasia.Editor.Abstractions.Hosting.IEditorHostContext hostContext)
+PROPERTY|Metasia.Editor.Plugin.IEditorPlugin|System.Collections.Generic.IEnumerable`1<Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment>|SupportedEnvironments|get|none
+PROPERTY|Metasia.Editor.Plugin.IEditorPlugin|System.String|PluginIdentifier|get|none
+PROPERTY|Metasia.Editor.Plugin.IEditorPlugin|System.String|PluginName|get|none
+PROPERTY|Metasia.Editor.Plugin.IEditorPlugin|System.String|PluginVersion|get|none
+TYPE|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|base=System.Enum|interfaces=System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable
+FIELD|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|public|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|Linux_arm64
+FIELD|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|public|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|Linux_x64
+FIELD|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|public|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|MacOS_arm64
+FIELD|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|public|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|MacOS_x64
+FIELD|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|public|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|Windows_arm64
+FIELD|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|public|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|Windows_x64
+FIELD|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|public|System.Int32|value__
+TYPE|Metasia.Editor.Plugin.ILeftPanePanelProvider|base=none|interfaces=
+METHOD|Metasia.Editor.Plugin.ILeftPanePanelProvider|public|System.Collections.Generic.IEnumerable`1<Metasia.Editor.Plugin.LeftPanePanelDefinition>|GetLeftPanePanels()
+TYPE|Metasia.Editor.Plugin.IMediaInputPlugin|base=none|interfaces=Metasia.Core.Media.IAudioFileAccessor,Metasia.Core.Media.IImageFileAccessor,Metasia.Core.Media.IMediaAccessor,Metasia.Core.Media.IVideoFileAccessor,Metasia.Editor.Plugin.IEditorPlugin
+TYPE|Metasia.Editor.Plugin.IMediaOutputPlugin|base=none|interfaces=Metasia.Editor.Plugin.IEditorPlugin
+METHOD|Metasia.Editor.Plugin.IMediaOutputPlugin|public|Metasia.Editor.Plugin.IMediaOutputSession|CreateSession()
+PROPERTY|Metasia.Editor.Plugin.IMediaOutputPlugin|System.String[]|SupportedExtensions|get|none
+PROPERTY|Metasia.Editor.Plugin.IMediaOutputPlugin|System.String|Name|get|none
+TYPE|Metasia.Editor.Plugin.IMediaOutputSession|base=none|interfaces=System.IDisposable
+METHOD|Metasia.Editor.Plugin.IMediaOutputSession|public|Metasia.Core.Encode.EncoderBase|CreateEncoderInstance()
+PROPERTY|Metasia.Editor.Plugin.IMediaOutputSession|Avalonia.Controls.Control|SettingsView|get|none
+PROPERTY|Metasia.Editor.Plugin.IMediaOutputSession|System.String[]|SupportedExtensions|get|none
+PROPERTY|Metasia.Editor.Plugin.IMediaOutputSession|System.String|Name|get|none
+TYPE|Metasia.Editor.Plugin.IPluginSettingsProvider|base=none|interfaces=
+METHOD|Metasia.Editor.Plugin.IPluginSettingsProvider|public|Avalonia.Controls.Window|CreateSettingsWindow()
+PROPERTY|Metasia.Editor.Plugin.IPluginSettingsProvider|System.String|SettingsDisplayName|get|none
+TYPE|Metasia.Editor.Plugin.IVisualEffectTypeProvider|base=none|interfaces=Metasia.Editor.Plugin.IEditorPlugin
+METHOD|Metasia.Editor.Plugin.IVisualEffectTypeProvider|public|System.Collections.Generic.IEnumerable`1<System.Type>|GetVisualEffectTypes()
+TYPE|Metasia.Editor.Plugin.LeftPanePanelDefinition|base=System.Object|interfaces=
+CTOR|Metasia.Editor.Plugin.LeftPanePanelDefinition|public(System.String id,System.String title,System.Func`1<Avalonia.Controls.Control> createView,System.String tooltip,Avalonia.Media.Geometry icon)
+PROPERTY|Metasia.Editor.Plugin.LeftPanePanelDefinition|Avalonia.Media.Geometry|Icon|get|none
+PROPERTY|Metasia.Editor.Plugin.LeftPanePanelDefinition|System.Func`1<Avalonia.Controls.Control>|CreateView|get|none
+PROPERTY|Metasia.Editor.Plugin.LeftPanePanelDefinition|System.String|Id|get|none
+PROPERTY|Metasia.Editor.Plugin.LeftPanePanelDefinition|System.String|Title|get|none
+PROPERTY|Metasia.Editor.Plugin.LeftPanePanelDefinition|System.String|Tooltip|get|none
+TYPE|Metasia.Editor.Plugin.PluginApi|base=System.Object|interfaces=
+METHOD|Metasia.Editor.Plugin.PluginApi|public|System.Boolean|IsCompatible(System.Version hostApiVersion,System.Version pluginApiVersion)
+METHOD|Metasia.Editor.Plugin.PluginApi|public|System.Boolean|IsCompatible(System.Version pluginApiVersion)
+PROPERTY|Metasia.Editor.Plugin.PluginApi|System.Int32|Major|get|none
+PROPERTY|Metasia.Editor.Plugin.PluginApi|System.Int32|Minor|get|none
+PROPERTY|Metasia.Editor.Plugin.PluginApi|System.Version|Current|get|none

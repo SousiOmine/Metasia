@@ -1,8 +1,7 @@
 <Project>
+  <Import Project="$(MSBuildThisFileDirectory)versions.props" />
+
   <PropertyGroup>
-    <Version>0.1.0</Version>
-    <AssemblyVersion>0.1.0.0</AssemblyVersion>
-    <FileVersion>0.1.0.0</FileVersion>
     <Product>Metasia Editor</Product>
   </PropertyGroup>
 </Project>

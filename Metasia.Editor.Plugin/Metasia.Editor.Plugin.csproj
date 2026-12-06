@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
 
     <IsPackable>true</IsPackable>
+    <Version>$(MetasiaPluginVersion)</Version>
     <PackageId>Metasia.Editor.Plugin</PackageId>
     <Author>SousiOmine</Author>
     <Description>動画編集ソフトMetasiaエディタのプラグイン開発に使用するライブラリ</Description>
