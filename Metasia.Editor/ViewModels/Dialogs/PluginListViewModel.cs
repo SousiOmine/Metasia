@@ -14,7 +14,7 @@ public class PluginListViewModel : ViewModelBase
     {
         foreach (var plugin in pluginService.EditorPlugins)
         {
-            Plugins.Add(new PluginInfo(plugin.PluginName, plugin.PluginVersion, plugin.PluginIdentifier));
+            Plugins.Add(new PluginInfo(plugin.Identity.Name, plugin.Identity.Version, plugin.Identity.Identifier));
         }
     }
 }

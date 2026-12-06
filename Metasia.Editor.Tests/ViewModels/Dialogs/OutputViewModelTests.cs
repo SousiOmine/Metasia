@@ -169,14 +169,14 @@ public class OutputViewModelTests
                 }
             }
         }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class FakeMediaOutputPlugin : IMediaOutputPlugin
     {
-        public string PluginIdentifier { get; } = "test.output.plugin";
-        public string PluginVersion { get; } = "1.0.0";
-        public string PluginName { get; }
-        public string Name => PluginName;
+        public PluginIdentity Identity { get; }
+        public string Name => Identity.Name;
         public string[] SupportedExtensions { get; } = ["*.mp4"];
         public IEnumerable<IEditorPlugin.SupportEnvironment> SupportedEnvironments { get; } =
         [
@@ -188,7 +188,7 @@ public class OutputViewModelTests
 
         public FakeMediaOutputPlugin(string name)
         {
-            PluginName = name;
+            Identity = new PluginIdentity("test.output.plugin", name, "1.0.0");
         }
 
         public IMediaOutputSession CreateSession()
@@ -198,8 +198,9 @@ public class OutputViewModelTests
             return LastSession;
         }
 
-        public void Initialize(IEditorHostContext hostContext)
+        public ValueTask InitializeAsync(IEditorHostContext hostContext, CancellationToken cancellationToken)
         {
+            return ValueTask.CompletedTask;
         }
     }
 

@@ -319,7 +319,11 @@ namespace Metasia.Editor
             AppLog.Info("Shutdown", "アプリケーションを終了します。");
 
             // ServiceProviderを破棄
-            if (Services is IDisposable disposable)
+            if (Services is IAsyncDisposable asyncDisposable)
+            {
+                asyncDisposable.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+            else if (Services is IDisposable disposable)
             {
                 disposable.Dispose();
             }

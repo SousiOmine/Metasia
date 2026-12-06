@@ -148,7 +148,7 @@ public class OutputViewModel : ViewModelBase
         {
             _encoders.Add(new OutputEncoderEntry(
                 plugin.Name,
-                plugin.PluginIdentifier,
+                plugin.Identity.Identifier,
                 plugin.SupportedExtensions,
                 plugin));
         }

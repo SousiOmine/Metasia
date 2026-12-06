@@ -1,23 +1,17 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using Metasia.Editor.Abstractions.Hosting;
 
 namespace Metasia.Editor.Plugin
 {
-    public interface IEditorPlugin
+    public interface IEditorPlugin : IAsyncDisposable
     {
         /// <summary>
-        /// エディタプラグインの識別子
+        /// エディタプラグインの識別情報
         /// </summary>
-        string PluginIdentifier { get; }
-
-        /// <summary>
-        /// エディタプラグインのバージョン MAJOR.MINOR.PATCH形式を推奨
-        /// </summary>
-        string PluginVersion { get; }
-
-        /// <summary>
-        /// エディタプラグインの名前
-        /// </summary>
-        string PluginName { get; }
+        PluginIdentity Identity { get; }
 
         public enum SupportEnvironment
         {
@@ -34,6 +28,17 @@ namespace Metasia.Editor.Plugin
         /// </summary>
         IEnumerable<SupportEnvironment> SupportedEnvironments { get; }
 
-        void Initialize(IEditorHostContext hostContext);
+        /// <summary>
+        /// プラグインを初期化する。キャンセルされた場合はOperationCanceledExceptionを投げる。
+        /// </summary>
+        ValueTask InitializeAsync(IEditorHostContext hostContext, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// 終了処理が必要ないプラグインはこの既定実装をそのまま使える。
+        /// </summary>
+        ValueTask IAsyncDisposable.DisposeAsync()
+        {
+            return ValueTask.CompletedTask;
+        }
     }
 }

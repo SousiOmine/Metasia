@@ -143,8 +143,14 @@ namespace Metasia.Editor.Models.Plugins
                     {
                         if (Activator.CreateInstance(type) is IEditorPlugin pluginInstance)
                         {
+                            if (pluginInstance.Identity is null)
+                            {
+                                onError?.Invoke(new PluginLoadError(pluginFile, $"プラグインのIdentityがnullです: {type.FullName}", null));
+                                continue;
+                            }
+
                             editorPlugins.Add(pluginInstance);
-                            AppLogging.For(typeof(PluginLoader)).LogInformation("プラグインを検出しました: {PluginName} {PluginVersion} {PluginIdentifier}", pluginInstance.PluginName, pluginInstance.PluginVersion, pluginInstance.PluginIdentifier);
+                            AppLogging.For(typeof(PluginLoader)).LogInformation("プラグインを検出しました: {PluginName} {PluginVersion} {PluginIdentifier}", pluginInstance.Identity.Name, pluginInstance.Identity.Version, pluginInstance.Identity.Identifier);
                         }
                     }
                 }

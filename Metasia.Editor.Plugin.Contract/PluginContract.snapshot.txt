@@ -327,16 +327,14 @@ METHOD|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|public|Metasia
 METHOD|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|public|System.Boolean|Contains(System.String timelineId)
 METHOD|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|public|System.Void|Clear()
 METHOD|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|public|System.Void|Remove(System.String timelineId)
-TYPE|Metasia.Editor.Plugin.IAudioEffectTypeProvider|base=none|interfaces=Metasia.Editor.Plugin.IEditorPlugin
+TYPE|Metasia.Editor.Plugin.IAudioEffectTypeProvider|base=none|interfaces=Metasia.Editor.Plugin.IEditorPlugin,System.IAsyncDisposable
 METHOD|Metasia.Editor.Plugin.IAudioEffectTypeProvider|public|System.Collections.Generic.IEnumerable`1<System.Type>|GetAudioEffectTypes()
-TYPE|Metasia.Editor.Plugin.IClipTypeProvider|base=none|interfaces=Metasia.Editor.Plugin.IEditorPlugin
+TYPE|Metasia.Editor.Plugin.IClipTypeProvider|base=none|interfaces=Metasia.Editor.Plugin.IEditorPlugin,System.IAsyncDisposable
 METHOD|Metasia.Editor.Plugin.IClipTypeProvider|public|System.Collections.Generic.IEnumerable`1<System.Type>|GetClipTypes()
-TYPE|Metasia.Editor.Plugin.IEditorPlugin|base=none|interfaces=
-METHOD|Metasia.Editor.Plugin.IEditorPlugin|public|System.Void|Initialize(Metasia.Editor.Abstractions.Hosting.IEditorHostContext hostContext)
+TYPE|Metasia.Editor.Plugin.IEditorPlugin|base=none|interfaces=System.IAsyncDisposable
+METHOD|Metasia.Editor.Plugin.IEditorPlugin|public|System.Threading.Tasks.ValueTask|InitializeAsync(Metasia.Editor.Abstractions.Hosting.IEditorHostContext hostContext,System.Threading.CancellationToken cancellationToken)
+PROPERTY|Metasia.Editor.Plugin.IEditorPlugin|Metasia.Editor.Plugin.PluginIdentity|Identity|get|none
 PROPERTY|Metasia.Editor.Plugin.IEditorPlugin|System.Collections.Generic.IEnumerable`1<Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment>|SupportedEnvironments|get|none
-PROPERTY|Metasia.Editor.Plugin.IEditorPlugin|System.String|PluginIdentifier|get|none
-PROPERTY|Metasia.Editor.Plugin.IEditorPlugin|System.String|PluginName|get|none
-PROPERTY|Metasia.Editor.Plugin.IEditorPlugin|System.String|PluginVersion|get|none
 TYPE|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|base=System.Enum|interfaces=System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable
 FIELD|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|public|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|Linux_arm64
 FIELD|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|public|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|Linux_x64
@@ -347,8 +345,8 @@ FIELD|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|public|Metasia.Edit
 FIELD|Metasia.Editor.Plugin.IEditorPlugin+SupportEnvironment|public|System.Int32|value__
 TYPE|Metasia.Editor.Plugin.ILeftPanePanelProvider|base=none|interfaces=
 METHOD|Metasia.Editor.Plugin.ILeftPanePanelProvider|public|System.Collections.Generic.IEnumerable`1<Metasia.Editor.Plugin.LeftPanePanelDefinition>|GetLeftPanePanels()
-TYPE|Metasia.Editor.Plugin.IMediaInputPlugin|base=none|interfaces=Metasia.Core.Media.IAudioFileAccessor,Metasia.Core.Media.IImageFileAccessor,Metasia.Core.Media.IMediaAccessor,Metasia.Core.Media.IVideoFileAccessor,Metasia.Editor.Plugin.IEditorPlugin
-TYPE|Metasia.Editor.Plugin.IMediaOutputPlugin|base=none|interfaces=Metasia.Editor.Plugin.IEditorPlugin
+TYPE|Metasia.Editor.Plugin.IMediaInputPlugin|base=none|interfaces=Metasia.Core.Media.IAudioFileAccessor,Metasia.Core.Media.IImageFileAccessor,Metasia.Core.Media.IMediaAccessor,Metasia.Core.Media.IVideoFileAccessor,Metasia.Editor.Plugin.IEditorPlugin,System.IAsyncDisposable
+TYPE|Metasia.Editor.Plugin.IMediaOutputPlugin|base=none|interfaces=Metasia.Editor.Plugin.IEditorPlugin,System.IAsyncDisposable
 METHOD|Metasia.Editor.Plugin.IMediaOutputPlugin|public|Metasia.Editor.Plugin.IMediaOutputSession|CreateSession()
 PROPERTY|Metasia.Editor.Plugin.IMediaOutputPlugin|System.String[]|SupportedExtensions|get|none
 PROPERTY|Metasia.Editor.Plugin.IMediaOutputPlugin|System.String|Name|get|none
@@ -360,7 +358,7 @@ PROPERTY|Metasia.Editor.Plugin.IMediaOutputSession|System.String|Name|get|none
 TYPE|Metasia.Editor.Plugin.IPluginSettingsProvider|base=none|interfaces=
 METHOD|Metasia.Editor.Plugin.IPluginSettingsProvider|public|Avalonia.Controls.Window|CreateSettingsWindow()
 PROPERTY|Metasia.Editor.Plugin.IPluginSettingsProvider|System.String|SettingsDisplayName|get|none
-TYPE|Metasia.Editor.Plugin.IVisualEffectTypeProvider|base=none|interfaces=Metasia.Editor.Plugin.IEditorPlugin
+TYPE|Metasia.Editor.Plugin.IVisualEffectTypeProvider|base=none|interfaces=Metasia.Editor.Plugin.IEditorPlugin,System.IAsyncDisposable
 METHOD|Metasia.Editor.Plugin.IVisualEffectTypeProvider|public|System.Collections.Generic.IEnumerable`1<System.Type>|GetVisualEffectTypes()
 TYPE|Metasia.Editor.Plugin.LeftPanePanelDefinition|base=System.Object|interfaces=
 CTOR|Metasia.Editor.Plugin.LeftPanePanelDefinition|public(System.String id,System.String title,System.Func`1<Avalonia.Controls.Control> createView,System.String tooltip,Avalonia.Media.Geometry icon)
@@ -375,3 +373,17 @@ METHOD|Metasia.Editor.Plugin.PluginApi|public|System.Boolean|IsCompatible(System
 PROPERTY|Metasia.Editor.Plugin.PluginApi|System.Int32|Major|get|none
 PROPERTY|Metasia.Editor.Plugin.PluginApi|System.Int32|Minor|get|none
 PROPERTY|Metasia.Editor.Plugin.PluginApi|System.Version|Current|get|none
+TYPE|Metasia.Editor.Plugin.PluginIdentifierRules|base=System.Object|interfaces=
+FIELD|Metasia.Editor.Plugin.PluginIdentifierRules|public|System.Int32|MaxPluginIdentifierLength
+FIELD|Metasia.Editor.Plugin.PluginIdentifierRules|public|System.Int32|MaxTypeIdentifierLength
+METHOD|Metasia.Editor.Plugin.PluginIdentifierRules|public|System.Boolean|IsValidPluginIdentifier(System.String value)
+METHOD|Metasia.Editor.Plugin.PluginIdentifierRules|public|System.Boolean|IsValidTypeIdentifier(System.String value)
+METHOD|Metasia.Editor.Plugin.PluginIdentifierRules|public|System.Void|ValidatePluginIdentifier(System.String value)
+METHOD|Metasia.Editor.Plugin.PluginIdentifierRules|public|System.Void|ValidateTypeIdentifier(System.String value)
+TYPE|Metasia.Editor.Plugin.PluginIdentity|base=System.Object|interfaces=
+CTOR|Metasia.Editor.Plugin.PluginIdentity|public(System.String identifier,System.String name,System.String version)
+FIELD|Metasia.Editor.Plugin.PluginIdentity|public|System.Int32|MaxNameLength
+METHOD|Metasia.Editor.Plugin.PluginIdentity|public|System.String|ToString()
+PROPERTY|Metasia.Editor.Plugin.PluginIdentity|System.String|Identifier|get|none
+PROPERTY|Metasia.Editor.Plugin.PluginIdentity|System.String|Name|get|none
+PROPERTY|Metasia.Editor.Plugin.PluginIdentity|System.String|Version|get|none

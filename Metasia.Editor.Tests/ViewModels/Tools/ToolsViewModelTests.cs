@@ -130,6 +130,8 @@ public class ToolsViewModelTests
         {
             return [];
         }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class FakePlayerViewModelFactory : IPlayerViewModelFactory

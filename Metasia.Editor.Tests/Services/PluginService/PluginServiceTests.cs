@@ -149,6 +149,21 @@ public class PluginServiceTests
     }
 
     [Test]
+    public async Task DisposeAsync_DisposesLoadedPluginsAndClearsLists()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var plugin = new FakeEditorPlugin("plugin.a", "Plugin A");
+        var service = CreateService(router, new TypeRegistry(), () => Task.FromResult<IEnumerable<IEditorPlugin>>([plugin]));
+
+        await service.LoadPluginsAsync();
+        await service.DisposeAsync();
+
+        Assert.That(plugin.IsDisposed, Is.True);
+        Assert.That(service.EditorPlugins, Is.Empty);
+    }
+
+    [Test]
     public async Task LoadPluginsAsync_ContinuesWhenPluginInitializeThrows()
     {
         var settingsService = new FakeSettingsService();
@@ -233,9 +248,7 @@ public class PluginServiceTests
 
     private class FakeEditorPlugin : IEditorPlugin
     {
-        public string PluginIdentifier { get; }
-        public string PluginVersion { get; } = "1.0.0";
-        public string PluginName { get; }
+        public PluginIdentity Identity { get; }
 
         public IEnumerable<IEditorPlugin.SupportEnvironment> SupportedEnvironments { get; } =
         [
@@ -244,12 +257,20 @@ public class PluginServiceTests
 
         public FakeEditorPlugin(string id, string name)
         {
-            PluginIdentifier = id;
-            PluginName = name;
+            Identity = new PluginIdentity(id, name, "1.0.0");
         }
 
-        public virtual void Initialize(IEditorHostContext hostContext)
+        public bool IsDisposed { get; private set; }
+
+        public virtual ValueTask InitializeAsync(IEditorHostContext hostContext, CancellationToken cancellationToken)
         {
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            IsDisposed = true;
+            return ValueTask.CompletedTask;
         }
     }
 
@@ -260,7 +281,7 @@ public class PluginServiceTests
         {
         }
 
-        public override void Initialize(IEditorHostContext hostContext)
+        public override ValueTask InitializeAsync(IEditorHostContext hostContext, CancellationToken cancellationToken)
         {
             throw new InvalidOperationException("plugin initialization failed");
         }
@@ -275,9 +296,10 @@ public class PluginServiceTests
 
         public IEditorHostContext? HostContext { get; private set; }
 
-        public override void Initialize(IEditorHostContext hostContext)
+        public override ValueTask InitializeAsync(IEditorHostContext hostContext, CancellationToken cancellationToken)
         {
             HostContext = hostContext;
+            return ValueTask.CompletedTask;
         }
     }
 
@@ -317,9 +339,7 @@ public class PluginServiceTests
 
     private sealed class FakeMediaInputPlugin : IMediaInputPlugin
     {
-        public string PluginIdentifier { get; }
-        public string PluginVersion { get; } = "1.0.0";
-        public string PluginName { get; }
+        public PluginIdentity Identity { get; }
 
         public IEnumerable<IEditorPlugin.SupportEnvironment> SupportedEnvironments { get; } =
         [
@@ -330,12 +350,12 @@ public class PluginServiceTests
 
         public FakeMediaInputPlugin(string id, string name)
         {
-            PluginIdentifier = id;
-            PluginName = name;
+            Identity = new PluginIdentity(id, name, "1.0.0");
         }
 
-        public void Initialize(IEditorHostContext hostContext)
+        public ValueTask InitializeAsync(IEditorHostContext hostContext, CancellationToken cancellationToken)
         {
+            return ValueTask.CompletedTask;
         }
 
         public Task<ImageFileAccessorResult> GetImageAsync(string path)

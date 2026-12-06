@@ -149,6 +149,8 @@ public class MenuViewModelTests
         public Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync() => Task.FromResult<IEnumerable<IEditorPlugin>>(EditorPlugins);
         public IEnumerable<LeftPanePanelDefinition> GetLeftPanePanels() => [];
         public IEnumerable<IPluginSettingsProvider> GetSettingsProviders() => [];
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class FakeNewProjectViewModelFactory : INewProjectViewModelFactory
