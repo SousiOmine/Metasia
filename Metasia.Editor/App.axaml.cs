@@ -321,7 +321,7 @@ namespace Metasia.Editor
             // ServiceProviderを破棄
             if (Services is IAsyncDisposable asyncDisposable)
             {
-                asyncDisposable.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                Task.Run(async () => await asyncDisposable.DisposeAsync()).GetAwaiter().GetResult();
             }
             else if (Services is IDisposable disposable)
             {

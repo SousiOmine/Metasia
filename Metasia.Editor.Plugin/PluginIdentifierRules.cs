@@ -14,12 +14,22 @@ public static partial class PluginIdentifierRules
 
     public static bool IsValidPluginIdentifier(string? value)
     {
-        return value is not null && PluginIdentifierPattern().IsMatch(value);
+        return value is not null
+            && value.Length <= MaxPluginIdentifierLength
+            && PluginIdentifierPattern().IsMatch(value)
+            && !value.EndsWith('.')
+            && !value.EndsWith('-')
+            && !value.Contains("..");
     }
 
     public static bool IsValidTypeIdentifier(string? value)
     {
-        return value is not null && TypeIdentifierPattern().IsMatch(value);
+        return value is not null
+            && value.Length <= MaxTypeIdentifierLength
+            && TypeIdentifierPattern().IsMatch(value)
+            && !value.EndsWith('.')
+            && !value.EndsWith('-')
+            && !value.Contains("..");
     }
 
     public static void ValidatePluginIdentifier(string value)

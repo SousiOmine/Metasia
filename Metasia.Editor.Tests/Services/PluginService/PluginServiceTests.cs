@@ -126,6 +126,56 @@ public class PluginServiceTests
     }
 
     [Test]
+    public void RegisterPluginTypes_SkipsClipTypesWithInvalidIdentifier()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var service = CreateService(router, new TypeRegistry());
+
+        service.EditorPlugins.Add(new InvalidIdentifierClipPlugin());
+
+        InvokePrivateRegisterPluginTypes(service);
+
+        Assert.That(service.PluginClipTypes, Is.Empty);
+    }
+
+    [Test]
+    public async Task LoadPluginsAsync_SkipsDuplicatePluginIdentifier()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var first = new FakeEditorPlugin("plugin.same", "First");
+        var second = new FakeEditorPlugin("plugin.same", "Second");
+        var service = CreateService(
+            router,
+            new TypeRegistry(),
+            () => Task.FromResult<IEnumerable<IEditorPlugin>>([first, second]));
+
+        await service.LoadPluginsAsync();
+
+        Assert.That(service.EditorPlugins, Has.Count.EqualTo(1));
+        Assert.That(service.EditorPlugins[0], Is.SameAs(first));
+        Assert.That(service.PluginLoadErrors, Has.Some.Message.Contains("重複"));
+    }
+
+    [Test]
+    public async Task LoadPluginsAsync_ReloadsWithoutDuplicateTypeRegistrations()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var plugin = new ConflictingClipPlugin();
+        var service = CreateService(
+            router,
+            new TypeRegistry(),
+            () => Task.FromResult<IEnumerable<IEditorPlugin>>([plugin]));
+
+        await service.LoadPluginsAsync();
+        await service.LoadPluginsAsync();
+
+        Assert.That(service.PluginClipTypes, Has.Count.EqualTo(1));
+    }
+
+    [Test]
     public async Task LoadPluginsAsync_PassesHostContextToPluginInitialize()
     {
         var settingsService = new FakeSettingsService();
@@ -164,6 +214,25 @@ public class PluginServiceTests
     }
 
     [Test]
+    public async Task LoadPluginsAsync_TimesOutSlowPlugin()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var slowPlugin = new SlowInitializePlugin("plugin.slow", "Slow Plugin");
+        var service = CreateService(
+            router,
+            new TypeRegistry(),
+            () => Task.FromResult<IEnumerable<IEditorPlugin>>([slowPlugin]),
+            TimeSpan.FromMilliseconds(50));
+
+        await service.LoadPluginsAsync();
+        slowPlugin.Cancel();
+
+        Assert.That(service.EditorPlugins, Is.Empty);
+        Assert.That(service.PluginLoadErrors, Has.Some.Message.Contains("タイムアウト"));
+    }
+
+    [Test]
     public async Task LoadPluginsAsync_ContinuesWhenPluginInitializeThrows()
     {
         var settingsService = new FakeSettingsService();
@@ -185,7 +254,8 @@ public class PluginServiceTests
     private static EditorPluginService CreateService(
         MediaAccessorRouter router,
         TypeRegistry registry,
-        Func<Task<IEnumerable<IEditorPlugin>>>? pluginLoader = null)
+        Func<Task<IEnumerable<IEditorPlugin>>>? pluginLoader = null,
+        TimeSpan? pluginInitializationTimeout = null)
     {
         var projectState = new ProjectState();
         return new EditorPluginService(
@@ -196,7 +266,8 @@ public class PluginServiceTests
             new TimelineViewStateStore(),
             new FakePlaybackState(),
             new NotificationService(),
-            pluginLoader);
+            pluginLoader,
+            pluginInitializationTimeout: pluginInitializationTimeout);
     }
 
     private static void InvokePrivateRegisterMediaInputPlugins(EditorPluginService service)
@@ -271,6 +342,26 @@ public class PluginServiceTests
         {
             IsDisposed = true;
             return ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class SlowInitializePlugin : FakeEditorPlugin
+    {
+        private readonly TaskCompletionSource _completion = new();
+
+        public SlowInitializePlugin(string id, string name)
+            : base(id, name)
+        {
+        }
+
+        public void Cancel()
+        {
+            _completion.TrySetCanceled();
+        }
+
+        public override async ValueTask InitializeAsync(IEditorHostContext hostContext, CancellationToken cancellationToken)
+        {
+            await _completion.Task;
         }
     }
 
@@ -392,6 +483,28 @@ public class PluginServiceTests
         public Task<AudioMediaInfoResult?> GetAudioMediaInfoAsync(string path)
         {
             return Task.FromResult<AudioMediaInfoResult?>(null);
+        }
+    }
+
+    private sealed class InvalidIdentifierClipPlugin : FakeEditorPlugin, IClipTypeProvider
+    {
+        public InvalidIdentifierClipPlugin()
+            : base("plugin.invalid", "Invalid Plugin")
+        {
+        }
+
+        public IEnumerable<Type> GetClipTypes()
+        {
+            yield return typeof(InvalidIdentifierClip);
+        }
+    }
+
+    [ClipTypeIdentifier("bad:name")]
+    private sealed class InvalidIdentifierClip : ClipObject
+    {
+        public InvalidIdentifierClip()
+            : base("invalid-identifier")
+        {
         }
     }
 

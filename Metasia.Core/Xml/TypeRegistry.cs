@@ -22,6 +22,25 @@ public class TypeRegistry
         _typeIdByTypeName[type.Name] = _typeIds[type];
     }
 
+    public void UnregisterPlugin(string pluginIdentifier)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pluginIdentifier);
+
+        var prefix = pluginIdentifier + ":";
+        var typeIds = _types.Keys
+            .Where(key => key.StartsWith(prefix, StringComparison.Ordinal))
+            .ToArray();
+
+        foreach (var typeId in typeIds)
+        {
+            if (_types.Remove(typeId, out var type))
+            {
+                _typeIds.Remove(type);
+                _typeIdByTypeName.Remove(type.Name);
+            }
+        }
+    }
+
     public void RegisterAssemblyTypes(string prefix, Assembly assembly)
     {
         foreach (var type in assembly.GetTypes())
