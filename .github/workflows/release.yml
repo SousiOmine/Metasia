@@ -6,11 +6,23 @@ env:
 
 on:
     push:
-        tags: ['v*.*.*']
+        tags:
+            - 'editor-v*.*.*'
+            - 'core-v*.*.*'
+            - 'abstractions-v*.*.*'
+            - 'plugin-v*.*.*'
     workflow_dispatch:
         inputs:
+            package:
+                description: 'Publish only the NuGet package for this target.'
+                required: true
+                type: choice
+                options:
+                    - core
+                    - abstractions
+                    - plugin
             version:
-                description: 'Publish only the NuGet packages for this version (e.g. 0.6.0). OS builds are skipped.'
+                description: 'Version to publish (e.g. 0.7.0-preview.1).'
                 required: true
                 type: string
 
@@ -36,11 +48,11 @@ jobs:
               run: dotnet build -c Release
 
             - name: Test
-              run: dotnet test -c Release
+              run: dotnet test -c Release --no-build
 
     build:
         needs: test
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/editor-v')
         name: Build (${{ matrix.rid }})
         runs-on: ${{ matrix.os }}
         permissions:
@@ -77,12 +89,9 @@ jobs:
 
             - name: Extract version from tag
               run: |
-                VERSION=${GITHUB_REF#refs/tags/v}
+                VERSION=${GITHUB_REF#refs/tags/editor-v}
                 echo "VERSION=$VERSION" >> $GITHUB_ENV
-                # Directory.Build.propsのバージョンを更新
-                perl -i -pe "s|<Version>.*</Version>|<Version>$VERSION</Version>|" Directory.Build.props
-                perl -i -pe "s|<AssemblyVersion>.*</AssemblyVersion>|<AssemblyVersion>${VERSION}.0</AssemblyVersion>|" Directory.Build.props
-                perl -i -pe "s|<FileVersion>.*</FileVersion>|<FileVersion>${VERSION}.0</FileVersion>|" Directory.Build.props
+                perl -i -pe "s|<MetasiaEditorVersion>.*</MetasiaEditorVersion>|<MetasiaEditorVersion>$VERSION</MetasiaEditorVersion>|" versions.props
               shell: bash
 
             - name: Update Info.plist (macOS)
@@ -123,7 +132,7 @@ jobs:
 
     release:
         needs: build
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/editor-v')
         name: Create GitHub Release
         runs-on: ubuntu-latest
         permissions:
@@ -146,14 +155,13 @@ jobs:
               with:
                 files: upload/*.zip
 
-    publish_packages:
-        needs: [test, build]
-        if: ${{ !cancelled() && needs.test.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
-        name: Publish NuGet Packages
+    publish_core:
+        needs: test
+        if: startsWith(github.ref, 'refs/tags/core-v') || (github.event_name == 'workflow_dispatch' && inputs.package == 'core')
+        name: Publish Metasia.Core
         runs-on: ubuntu-latest
         permissions:
-            contents: write
-            packages: write
+            contents: read
             id-token: write
 
         steps:
@@ -161,7 +169,7 @@ jobs:
               uses: actions/checkout@v4
               with:
                 fetch-depth: 1
-                
+
             - name: Setup dotnet
               uses: actions/setup-dotnet@v4
               with:
@@ -172,16 +180,13 @@ jobs:
                 if [ -n "${{ inputs.version }}" ]; then
                   VERSION="${{ inputs.version }}"
                 else
-                  VERSION=${GITHUB_REF#refs/tags/v}
+                  VERSION=${GITHUB_REF#refs/tags/core-v}
                 fi
                 echo "VERSION=$VERSION" >> $GITHUB_ENV
-                # Directory.Build.propsのバージョンを更新
-                perl -i -pe "s|<Version>.*</Version>|<Version>$VERSION</Version>|" Directory.Build.props
-                perl -i -pe "s|<AssemblyVersion>.*</AssemblyVersion>|<AssemblyVersion>${VERSION}.0</AssemblyVersion>|" Directory.Build.props
-                perl -i -pe "s|<FileVersion>.*</FileVersion>|<FileVersion>${VERSION}.0</FileVersion>|" Directory.Build.props
+                perl -i -pe "s|<MetasiaCoreVersion>.*</MetasiaCoreVersion>|<MetasiaCoreVersion>$VERSION</MetasiaCoreVersion>|" versions.props
               shell: bash
 
-            - name: Restore & build packages
+            - name: Restore & build
               run: dotnet build -c Release
 
             - name: NuGet login (OIDC to temporary API key)
@@ -190,15 +195,118 @@ jobs:
               with:
                   user: ${{ secrets.NUGET_USER }}
 
-            - name: Push to NuGet
+            - name: Pack and push
               run: |
                 dotnet pack Metasia.Core/Metasia.Core.csproj -c Release -o artifacts/packages -p:Version=$VERSION
-                dotnet pack Metasia.Editor.Abstractions/Metasia.Editor.Abstractions.csproj -c Release -o artifacts/packages -p:Version=$VERSION
-                dotnet pack Metasia.Editor.Plugin/Metasia.Editor.Plugin.csproj -c Release -o artifacts/packages -p:Version=$VERSION
                 dotnet nuget push ./artifacts/packages/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --skip-duplicate
+              shell: bash
 
-            - name: Upload packages
+            - name: Upload package
               uses: actions/upload-artifact@v4
               with:
-                name: packages
+                name: packages-core
+                path: artifacts/packages
+
+    publish_abstractions:
+        needs: test
+        if: startsWith(github.ref, 'refs/tags/abstractions-v') || (github.event_name == 'workflow_dispatch' && inputs.package == 'abstractions')
+        name: Publish Metasia.Editor.Abstractions
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            id-token: write
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+              with:
+                fetch-depth: 1
+
+            - name: Setup dotnet
+              uses: actions/setup-dotnet@v4
+              with:
+                dotnet-version: ${{ env.DOTNET_VERSION }}
+
+            - name: Determine version
+              run: |
+                if [ -n "${{ inputs.version }}" ]; then
+                  VERSION="${{ inputs.version }}"
+                else
+                  VERSION=${GITHUB_REF#refs/tags/abstractions-v}
+                fi
+                echo "VERSION=$VERSION" >> $GITHUB_ENV
+                perl -i -pe "s|<MetasiaAbstractionsVersion>.*</MetasiaAbstractionsVersion>|<MetasiaAbstractionsVersion>$VERSION</MetasiaAbstractionsVersion>|" versions.props
+              shell: bash
+
+            - name: Restore & build
+              run: dotnet build -c Release
+
+            - name: NuGet login (OIDC to temporary API key)
+              uses: NuGet/login@v1
+              id: nuget-login
+              with:
+                  user: ${{ secrets.NUGET_USER }}
+
+            - name: Pack and push
+              run: |
+                dotnet pack Metasia.Editor.Abstractions/Metasia.Editor.Abstractions.csproj -c Release -o artifacts/packages -p:Version=$VERSION
+                dotnet nuget push ./artifacts/packages/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --skip-duplicate
+              shell: bash
+
+            - name: Upload package
+              uses: actions/upload-artifact@v4
+              with:
+                name: packages-abstractions
+                path: artifacts/packages
+
+    publish_plugin:
+        needs: test
+        if: startsWith(github.ref, 'refs/tags/plugin-v') || (github.event_name == 'workflow_dispatch' && inputs.package == 'plugin')
+        name: Publish Metasia.Editor.Plugin
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            id-token: write
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+              with:
+                fetch-depth: 1
+
+            - name: Setup dotnet
+              uses: actions/setup-dotnet@v4
+              with:
+                dotnet-version: ${{ env.DOTNET_VERSION }}
+
+            - name: Determine version
+              run: |
+                if [ -n "${{ inputs.version }}" ]; then
+                  VERSION="${{ inputs.version }}"
+                else
+                  VERSION=${GITHUB_REF#refs/tags/plugin-v}
+                fi
+                echo "VERSION=$VERSION" >> $GITHUB_ENV
+                perl -i -pe "s|<MetasiaPluginVersion>.*</MetasiaPluginVersion>|<MetasiaPluginVersion>$VERSION</MetasiaPluginVersion>|" versions.props
+              shell: bash
+
+            - name: Restore & build
+              run: dotnet build -c Release
+
+            - name: NuGet login (OIDC to temporary API key)
+              uses: NuGet/login@v1
+              id: nuget-login
+              with:
+                  user: ${{ secrets.NUGET_USER }}
+
+            - name: Pack and push
+              run: |
+                dotnet pack Metasia.Editor.Plugin/Metasia.Editor.Plugin.csproj -c Release -o artifacts/packages -p:Version=$VERSION
+                dotnet nuget push ./artifacts/packages/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --skip-duplicate
+              shell: bash
+
+            - name: Upload package
+              uses: actions/upload-artifact@v4
+              with:
+                name: packages-plugin
                 path: artifacts/packages
