@@ -14,6 +14,7 @@ using Metasia.Editor.Models.FileSystem;
 using Metasia.Editor.Models.Settings;
 using Metasia.Editor.Abstractions.Hosting;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Models.Plugins;
 using Metasia.Editor.Plugin;
 using Metasia.Editor.Services;
 using Metasia.Editor.Abstractions.Notification;

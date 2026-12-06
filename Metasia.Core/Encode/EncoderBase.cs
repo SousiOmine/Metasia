@@ -1,4 +1,3 @@
-
 using System.Runtime.CompilerServices;
 using Metasia.Core.Graphics;
 using Metasia.Core.Media;
@@ -34,42 +33,24 @@ public abstract class EncoderBase : IEncoder, IEncoderFailureInfo, IDisposable
 
     public IRenderSurfaceFactory? SurfaceFactory { get; set; }
 
-    private MetasiaProject? _project;
-    private TimelineObject? _targetTimeline;
-    private IImageFileAccessor? _imageFileAccessor;
-    private IVideoFileAccessor? _videoFileAccessor;
-    private IAudioFileAccessor? _audioFileAccessor;
-    private string? _projectPath;
-    protected string? _outputPath;
+    private EncodeRequest? _request;
     private bool _disposed;
 
     private int _startFrame;
     private int _endFrame;
 
-    public virtual void Initialize(
-        MetasiaProject project,
-        TimelineObject targetTimeline,
-        IImageFileAccessor imageFileAccessor,
-        IVideoFileAccessor videoFileAccessor,
-        IAudioFileAccessor audioFileAccessor,
-        string projectPath,
-        string outputPath)
+    public virtual void Initialize(EncodeRequest request)
     {
+        ArgumentNullException.ThrowIfNull(request);
+
         LastError = null;
+        _request = request;
 
-        _project = project;
-        _targetTimeline = targetTimeline;
-        _imageFileAccessor = imageFileAccessor;
-        _videoFileAccessor = videoFileAccessor;
-        _audioFileAccessor = audioFileAccessor;
-        _projectPath = projectPath;
-        _outputPath = outputPath;
-
-        var lastFrame = Math.Max(_targetTimeline.GetLastFrameOfClips(), 0);
-        var selectionStart = Math.Max(_targetTimeline.SelectionStart, 0);
-        var selectionEnd = _targetTimeline.SelectionEnd == TimelineObject.MAX_LENGTH
+        var lastFrame = Math.Max(request.TargetTimeline.GetLastFrameOfClips(), 0);
+        var selectionStart = Math.Max(request.TargetTimeline.SelectionStart, 0);
+        var selectionEnd = request.TargetTimeline.SelectionEnd == TimelineObject.MAX_LENGTH
             ? lastFrame
-            : Math.Max(_targetTimeline.SelectionEnd, 0);
+            : Math.Max(request.TargetTimeline.SelectionEnd, 0);
 
         _startFrame = Math.Clamp(Math.Min(selectionStart, selectionEnd), 0, lastFrame);
         _endFrame = Math.Clamp(Math.Max(selectionStart, selectionEnd), 0, lastFrame);
@@ -89,9 +70,9 @@ public abstract class EncoderBase : IEncoder, IEncoderFailureInfo, IDisposable
 
     protected async IAsyncEnumerable<SKImage> GetFramesAsync(int firstFrameIndex, int lastFrameIndex, [EnumeratorCancellation] CancellationToken ct)
     {
-        if (_project is null || _targetTimeline is null || _imageFileAccessor is null || _videoFileAccessor is null || _projectPath is null)
+        if (_request is null)
         {
-            throw new InvalidOperationException("プロジェクトまたはタイムラインが初期化されていません。");
+            throw new InvalidOperationException("エンコーダーが初期化されていません。");
         }
         if (firstFrameIndex > lastFrameIndex)
         {
@@ -111,23 +92,23 @@ public abstract class EncoderBase : IEncoder, IEncoderFailureInfo, IDisposable
         }
 
         var compositor = new Compositor();
-        var projectResolution = _project.Info.Size;
+        var projectResolution = _request.ProjectInfo.Size;
 
         for (int frame = firstFrameIndex + _startFrame; frame <= lastFrameIndex + _startFrame; frame++)
         {
             ct.ThrowIfCancellationRequested();
 
             var skBitmap = await compositor.RenderFrameAsync(
-                _targetTimeline,
+                _request.TargetTimeline,
                 frame,
                 projectResolution,
                 projectResolution,
-                _imageFileAccessor,
-                _videoFileAccessor,
-                _project.Info,
-                _projectPath,
+                _request.ImageFileAccessor,
+                _request.VideoFileAccessor,
+                _request.ProjectInfo,
+                _request.ProjectPath,
                 surfaceFactory: SurfaceFactory,
-                availableTimelines: CreateTimelineLookup(_project.Timelines),
+                availableTimelines: CreateTimelineLookup(_request.Timelines),
                 cancellationToken: ct);
 
             yield return skBitmap;
@@ -137,35 +118,36 @@ public abstract class EncoderBase : IEncoder, IEncoderFailureInfo, IDisposable
     /// <summary>
     /// プロジェクトの音声チャンネル数
     /// </summary>
-    protected int ProjectAudioChannels => _project?.Info.AudioChannels ?? 2;
+    protected int ProjectAudioChannels => _request?.ProjectInfo.AudioChannels ?? 2;
 
     /// <summary>
     /// プロジェクトの音声チャンネルレイアウト。
     /// GetAudioChunkAsyncでチャンネル数6を指定した場合の並び順はこのレイアウトに従う
     /// </summary>
-    protected AudioChannelLayout ProjectAudioChannelLayout => _project?.Info.AudioChannelLayout ?? AudioChannelLayout.Stereo;
+    protected AudioChannelLayout ProjectAudioChannelLayout => _request?.ProjectInfo.AudioChannelLayout ?? AudioChannelLayout.Stereo;
 
     /// <summary>
     /// 指定範囲の音声を取得する。channelCountが6のときの並び順はFL,FR,FC,LFE,BL,BR
     /// </summary>
     protected async Task<IAudioChunk> GetAudioChunkAsync(long startSample, long sampleCount, int sampleRate, int channelCount, CancellationToken ct)
     {
-        if (_project is null || _targetTimeline is null || _audioFileAccessor is null || _projectPath is null)
+        if (_request is null)
         {
-            throw new InvalidOperationException("プロジェクトまたはタイムラインが初期化されていません。");
+            throw new InvalidOperationException("エンコーダーが初期化されていません。");
         }
-        long startPosition = (long)((double)sampleRate / _project.Info.Framerate * _startFrame) + startSample;
-        double lengthInSecond = (_endFrame - _startFrame) / _project.Info.Framerate;
-        var chunk = await _targetTimeline.GetAudioChunkAsync(new GetAudioContext(
+
+        long startPosition = (long)((double)sampleRate / _request.ProjectInfo.Framerate * _startFrame) + startSample;
+        double lengthInSecond = (_endFrame - _startFrame) / _request.ProjectInfo.Framerate;
+        var chunk = await _request.TargetTimeline.GetAudioChunkAsync(new GetAudioContext(
             new AudioFormat(sampleRate, channelCount),
             startPosition,
             sampleCount,
-            _project.Info.Framerate,
+            _request.ProjectInfo.Framerate,
             lengthInSecond,
-            _audioFileAccessor,
-            _projectPath,
-            CreateTimelineLookup(_project.Timelines),
-            string.IsNullOrWhiteSpace(_targetTimeline.Id) ? Array.Empty<string>() : [_targetTimeline.Id]));
+            _request.AudioFileAccessor,
+            _request.ProjectPath,
+            CreateTimelineLookup(_request.Timelines),
+            string.IsNullOrWhiteSpace(_request.TargetTimeline.Id) ? Array.Empty<string>() : [_request.TargetTimeline.Id]));
         return chunk;
     }
 
@@ -206,18 +188,17 @@ public abstract class EncoderBase : IEncoder, IEncoderFailureInfo, IDisposable
 
         if (disposing)
         {
-            if (_imageFileAccessor is IDisposable disposableImageFileAccessor)
+            if (_request?.ImageFileAccessor is IDisposable disposableImageFileAccessor)
             {
                 disposableImageFileAccessor.Dispose();
             }
 
-            if (_videoFileAccessor is IDisposable disposableVideoFileAccessor)
+            if (_request?.VideoFileAccessor is IDisposable disposableVideoFileAccessor)
             {
                 disposableVideoFileAccessor.Dispose();
             }
 
-            _project = null;
-            _targetTimeline = null;
+            _request = null;
         }
 
         _disposed = true;

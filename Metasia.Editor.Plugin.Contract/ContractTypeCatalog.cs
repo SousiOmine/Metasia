@@ -19,14 +19,6 @@ public static class ContractTypeCatalog
     public static Assembly CoreAssembly { get; } = typeof(ClipObject).Assembly;
 
     /// <summary>
-    /// Plugin と Abstractions の公開型でも、Editor 内部の DTO として契約から外す型。
-    /// </summary>
-    public static IReadOnlySet<string> ExcludedTypeNames { get; } = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "Metasia.Editor.Plugin.PluginTypeInfo",
-    };
-
-    /// <summary>
     /// Plugin と Abstractions の公開型からは到達しないが、プラグインが継承する Core の型。
     /// </summary>
     public static IReadOnlyList<Type> ModelRootTypes { get; } =

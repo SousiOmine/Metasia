@@ -1,7 +1,10 @@
 using System;
 
-namespace Metasia.Editor.Plugin;
+namespace Metasia.Editor.Models.Plugins;
 
+/// <summary>
+/// プラグインが登録した型の表示情報。ホスト内部で使う。
+/// </summary>
 public sealed class PluginTypeInfo
 {
     public string TypeId { get; init; } = string.Empty;

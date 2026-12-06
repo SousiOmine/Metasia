@@ -18,7 +18,16 @@ public class EncoderBaseTests
         var timeline = CreateTimelineWithLastFrame(120);
         var project = new MetasiaProject(new ProjectInfo(60, new SKSize(1920, 1080), 48000, 2));
 
-        encoder.Initialize(project, timeline, new FakeMediaAccessor(), new FakeMediaAccessor(), new FakeMediaAccessor(), ".", "out.mp4");
+        var accessor = new FakeMediaAccessor();
+        encoder.Initialize(new EncodeRequest(
+            project.Info,
+            timeline,
+            project.Timelines,
+            accessor,
+            accessor,
+            accessor,
+            ".",
+            "out.mp4"));
 
         Assert.That(encoder.ExposedFrameCount, Is.EqualTo(121));
     }
@@ -32,7 +41,16 @@ public class EncoderBaseTests
         timeline.SelectionStart = 80;
         timeline.SelectionEnd = 20;
 
-        encoder.Initialize(project, timeline, new FakeMediaAccessor(), new FakeMediaAccessor(), new FakeMediaAccessor(), ".", "out.mp4");
+        var accessor = new FakeMediaAccessor();
+        encoder.Initialize(new EncodeRequest(
+            project.Info,
+            timeline,
+            project.Timelines,
+            accessor,
+            accessor,
+            accessor,
+            ".",
+            "out.mp4"));
 
         Assert.That(encoder.ExposedFrameCount, Is.EqualTo(61));
     }

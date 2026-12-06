@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace Metasia.Editor.Plugin.Contract;
 
@@ -16,7 +17,6 @@ public static class ContractSnapshotBuilder
         var roots = ContractTypeCatalog.PluginAssembly.GetTypes()
             .Concat(ContractTypeCatalog.AbstractionsAssembly.GetTypes())
             .Where(IsContractVisible)
-            .Where(type => !ContractTypeCatalog.ExcludedTypeNames.Contains(type.FullName ?? string.Empty))
             .Concat(ContractTypeCatalog.ModelRootTypes)
             .Distinct()
             .ToList();
@@ -31,11 +31,6 @@ public static class ContractSnapshotBuilder
             {
                 var target = NormalizeType(referenced);
                 if (!ContractTypeCatalog.IsTargetAssembly(target.Assembly))
-                {
-                    continue;
-                }
-
-                if (ContractTypeCatalog.ExcludedTypeNames.Contains(target.FullName ?? string.Empty))
                 {
                     continue;
                 }
@@ -149,6 +144,11 @@ public static class ContractSnapshotBuilder
     {
         foreach (var member in type.GetMembers(DeclaredMemberFlags))
         {
+            if (member.GetCustomAttribute<CompilerGeneratedAttribute>() is not null)
+            {
+                continue;
+            }
+
             switch (member)
             {
                 case MethodInfo method when !method.IsSpecialName && method.Name != "Finalize" && IsVisible(method):

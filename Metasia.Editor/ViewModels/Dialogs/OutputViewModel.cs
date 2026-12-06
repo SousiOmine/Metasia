@@ -270,7 +270,15 @@ public class OutputViewModel : ViewModelBase
             var imageFileAccessor = _mediaAccessorRouter;
             var videoFileAccessor = _mediaAccessorRouter;
             var projectPath = GetProjectPath();
-            encoder.Initialize(project, timeline, imageFileAccessor, videoFileAccessor, videoFileAccessor as IAudioFileAccessor, projectPath, OutputPath);
+            encoder.Initialize(new EncodeRequest(
+                project.Info,
+                timeline,
+                project.Timelines,
+                imageFileAccessor,
+                videoFileAccessor,
+                (videoFileAccessor as IAudioFileAccessor)!,
+                projectPath,
+                OutputPath));
             _encodeService.QueueEncode(encoder);
         }
         catch (Exception ex)
@@ -412,17 +420,10 @@ internal sealed class SessionPluginEncoder : IEditorEncoder, IEncoderFailureInfo
         _encoder.EncodeFailed += _onEncodeFailed;
     }
 
-    public void Initialize(
-        Metasia.Core.Project.MetasiaProject project,
-        Metasia.Core.Objects.TimelineObject timeline,
-        IImageFileAccessor imageFileAccessor,
-        IVideoFileAccessor videoFileAccessor,
-        IAudioFileAccessor audioFileAccessor,
-        string projectPath,
-        string outputPath)
+    public void Initialize(EncodeRequest request)
     {
-        OutputPath = outputPath;
-        _encoder.Initialize(project, timeline, imageFileAccessor, videoFileAccessor, audioFileAccessor, projectPath, outputPath);
+        OutputPath = request.OutputPath;
+        _encoder.Initialize(request);
     }
 
     public void CancelRequest()

@@ -1,17 +1,26 @@
+TYPE|Metasia.Core.Encode.EncodeRequest|base=System.Object|interfaces=System.IEquatable`1<Metasia.Core.Encode.EncodeRequest>
+CTOR|Metasia.Core.Encode.EncodeRequest|public(Metasia.Core.Project.ProjectInfo ProjectInfo,Metasia.Core.Objects.TimelineObject TargetTimeline,System.Collections.Generic.IReadOnlyList`1<Metasia.Core.Objects.TimelineObject> Timelines,Metasia.Core.Media.IImageFileAccessor ImageFileAccessor,Metasia.Core.Media.IVideoFileAccessor VideoFileAccessor,Metasia.Core.Media.IAudioFileAccessor AudioFileAccessor,System.String ProjectPath,System.String OutputPath)
+PROPERTY|Metasia.Core.Encode.EncodeRequest|Metasia.Core.Media.IAudioFileAccessor|AudioFileAccessor|get|set
+PROPERTY|Metasia.Core.Encode.EncodeRequest|Metasia.Core.Media.IImageFileAccessor|ImageFileAccessor|get|set
+PROPERTY|Metasia.Core.Encode.EncodeRequest|Metasia.Core.Media.IVideoFileAccessor|VideoFileAccessor|get|set
+PROPERTY|Metasia.Core.Encode.EncodeRequest|Metasia.Core.Objects.TimelineObject|TargetTimeline|get|set
+PROPERTY|Metasia.Core.Encode.EncodeRequest|Metasia.Core.Project.ProjectInfo|ProjectInfo|get|set
+PROPERTY|Metasia.Core.Encode.EncodeRequest|System.Collections.Generic.IReadOnlyList`1<Metasia.Core.Objects.TimelineObject>|Timelines|get|set
+PROPERTY|Metasia.Core.Encode.EncodeRequest|System.String|OutputPath|get|set
+PROPERTY|Metasia.Core.Encode.EncodeRequest|System.String|ProjectPath|get|set
 TYPE|Metasia.Core.Encode.EncoderBase|base=System.Object|interfaces=Metasia.Core.Encode.IEncoder,Metasia.Core.Encode.IEncoderFailureInfo,System.IDisposable
 CTOR|Metasia.Core.Encode.EncoderBase|protected()
 EVENT|Metasia.Core.Encode.EncoderBase|System.EventHandler`1<System.EventArgs>|EncodeCompleted
 EVENT|Metasia.Core.Encode.EncoderBase|System.EventHandler`1<System.EventArgs>|EncodeFailed
 EVENT|Metasia.Core.Encode.EncoderBase|System.EventHandler`1<System.EventArgs>|EncodeStarted
 EVENT|Metasia.Core.Encode.EncoderBase|System.EventHandler`1<System.EventArgs>|StatusChanged
-FIELD|Metasia.Core.Encode.EncoderBase|protected|System.String|_outputPath
 METHOD|Metasia.Core.Encode.EncoderBase|protected|System.Collections.Generic.IAsyncEnumerable`1<SkiaSharp.SKImage>|GetFramesAsync(System.Int32 firstFrameIndex,System.Int32 lastFrameIndex,System.Threading.CancellationToken ct)
 METHOD|Metasia.Core.Encode.EncoderBase|protected|System.Threading.Tasks.Task`1<Metasia.Core.Sounds.IAudioChunk>|GetAudioChunkAsync(System.Int64 startSample,System.Int64 sampleCount,System.Int32 sampleRate,System.Int32 channelCount,System.Threading.CancellationToken ct)
 METHOD|Metasia.Core.Encode.EncoderBase|protected|System.Void|Dispose(System.Boolean disposing)
 METHOD|Metasia.Core.Encode.EncoderBase|protected|System.Void|ReportFailure(System.Exception exception)
 METHOD|Metasia.Core.Encode.EncoderBase|public|System.Void|CancelRequest()
 METHOD|Metasia.Core.Encode.EncoderBase|public|System.Void|Dispose()
-METHOD|Metasia.Core.Encode.EncoderBase|public|System.Void|Initialize(Metasia.Core.Project.MetasiaProject project,Metasia.Core.Objects.TimelineObject targetTimeline,Metasia.Core.Media.IImageFileAccessor imageFileAccessor,Metasia.Core.Media.IVideoFileAccessor videoFileAccessor,Metasia.Core.Media.IAudioFileAccessor audioFileAccessor,System.String projectPath,System.String outputPath)
+METHOD|Metasia.Core.Encode.EncoderBase|public|System.Void|Initialize(Metasia.Core.Encode.EncodeRequest request)
 METHOD|Metasia.Core.Encode.EncoderBase|public|System.Void|Start()
 PROPERTY|Metasia.Core.Encode.EncoderBase|Metasia.Core.Encode.IEncoder+EncoderState|Status|get|set
 PROPERTY|Metasia.Core.Encode.EncoderBase|Metasia.Core.Render.IRenderSurfaceFactory|SurfaceFactory|get|set
@@ -26,7 +35,7 @@ EVENT|Metasia.Core.Encode.IEncoder|System.EventHandler`1<System.EventArgs>|Encod
 EVENT|Metasia.Core.Encode.IEncoder|System.EventHandler`1<System.EventArgs>|EncodeStarted
 EVENT|Metasia.Core.Encode.IEncoder|System.EventHandler`1<System.EventArgs>|StatusChanged
 METHOD|Metasia.Core.Encode.IEncoder|public|System.Void|CancelRequest()
-METHOD|Metasia.Core.Encode.IEncoder|public|System.Void|Initialize(Metasia.Core.Project.MetasiaProject project,Metasia.Core.Objects.TimelineObject timeline,Metasia.Core.Media.IImageFileAccessor imageFileAccessor,Metasia.Core.Media.IVideoFileAccessor videoFileAccessor,Metasia.Core.Media.IAudioFileAccessor audioFileAccessor,System.String projectPath,System.String outputPath)
+METHOD|Metasia.Core.Encode.IEncoder|public|System.Void|Initialize(Metasia.Core.Encode.EncodeRequest request)
 METHOD|Metasia.Core.Encode.IEncoder|public|System.Void|Start()
 PROPERTY|Metasia.Core.Encode.IEncoder|Metasia.Core.Encode.IEncoder+EncoderState|Status|get|none
 PROPERTY|Metasia.Core.Encode.IEncoder|System.Double|ProgressRate|get|none
@@ -119,13 +128,6 @@ CTOR|Metasia.Core.Objects.VisualEffects.VisualEffectBase|protected()
 METHOD|Metasia.Core.Objects.VisualEffects.VisualEffectBase|public|Metasia.Core.Render.VisualEffectResult|Apply(SkiaSharp.SKImage input,Metasia.Core.Render.VisualEffectContext context)
 PROPERTY|Metasia.Core.Objects.VisualEffects.VisualEffectBase|System.Boolean|IsActive|get|set
 PROPERTY|Metasia.Core.Objects.VisualEffects.VisualEffectBase|System.String|Id|get|set
-TYPE|Metasia.Core.Project.MetasiaProject|base=System.Object|interfaces=
-CTOR|Metasia.Core.Project.MetasiaProject|public()
-CTOR|Metasia.Core.Project.MetasiaProject|public(Metasia.Core.Project.ProjectInfo info)
-PROPERTY|Metasia.Core.Project.MetasiaProject|Metasia.Core.Project.ProjectInfo|Info|get|set
-PROPERTY|Metasia.Core.Project.MetasiaProject|System.Collections.Generic.List`1<Metasia.Core.Objects.TimelineObject>|Timelines|get|set
-PROPERTY|Metasia.Core.Project.MetasiaProject|System.Int32|LastFrame|get|set
-PROPERTY|Metasia.Core.Project.MetasiaProject|System.String|RootTimelineId|get|set
 TYPE|Metasia.Core.Project.ProjectInfo|base=System.Object|interfaces=
 CTOR|Metasia.Core.Project.ProjectInfo|public()
 CTOR|Metasia.Core.Project.ProjectInfo|public(System.Int32 framerate,SkiaSharp.SKSize size,System.Int32 audioSamplingRate,System.Int32 audioChannels)

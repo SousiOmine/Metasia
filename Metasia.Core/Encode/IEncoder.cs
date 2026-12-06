@@ -39,14 +39,7 @@ public interface IEncoder
     /// </summary>
     event EventHandler<EventArgs> EncodeFailed;
 
-    void Initialize(
-        MetasiaProject project,
-        TimelineObject timeline,
-        IImageFileAccessor imageFileAccessor,
-        IVideoFileAccessor videoFileAccessor,
-        IAudioFileAccessor audioFileAccessor,
-        string projectPath,
-        string outputPath);
+    void Initialize(EncodeRequest request);
 
     /// <summary>
     /// エンコードを開始する

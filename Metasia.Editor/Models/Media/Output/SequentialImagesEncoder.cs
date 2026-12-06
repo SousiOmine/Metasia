@@ -33,20 +33,13 @@ public class SequentialImagesEncoder : EncoderBase, IEditorEncoder
     private CancellationTokenSource _cts = new();
     private Task? _encodingTask;
 
-    public override void Initialize(
-        MetasiaProject project,
-        TimelineObject timeline,
-        IImageFileAccessor imageFileAccessor,
-        IVideoFileAccessor videoFileAccessor,
-        IAudioFileAccessor audioFileAccessor,
-        string projectPath,
-        string outputPath)
+    public override void Initialize(EncodeRequest request)
     {
-        base.Initialize(project, timeline, imageFileAccessor, videoFileAccessor, audioFileAccessor, projectPath, outputPath);
-        OutputPath = outputPath;
-        _outputFileFolder = System.IO.Path.GetDirectoryName(outputPath) ?? string.Empty;
-        _outputFileName = System.IO.Path.GetFileNameWithoutExtension(outputPath);
-        _outputFileExtension = System.IO.Path.GetExtension(outputPath);
+        base.Initialize(request);
+        OutputPath = request.OutputPath;
+        _outputFileFolder = System.IO.Path.GetDirectoryName(request.OutputPath) ?? string.Empty;
+        _outputFileName = System.IO.Path.GetFileNameWithoutExtension(request.OutputPath);
+        _outputFileExtension = System.IO.Path.GetExtension(request.OutputPath);
     }
 
     public override void CancelRequest()
