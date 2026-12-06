@@ -149,25 +149,26 @@ namespace Metasia.Editor.Services.PluginService
 
             foreach (var plugin in EditorPlugins)
             {
-                var identity = plugin.Identity;
-                if (identity is null)
-                {
-                    _logger.LogError("プラグインのIdentityがnullです: {PluginType}", plugin.GetType().FullName);
-                    _pluginLoadErrors.Add(new PluginLoadError(plugin.GetType().FullName ?? "unknown", "プラグインのIdentityがnullです。", null));
-                    failedPlugins.Add(plugin);
-                    continue;
-                }
-
-                if (!seenIdentifiers.Add(identity.Identifier))
-                {
-                    _logger.LogError("プラグイン識別子が重複しています: {PluginIdentifier}", identity.Identifier);
-                    _pluginLoadErrors.Add(new PluginLoadError(identity.Identifier, "プラグイン識別子が重複しています。", null));
-                    failedPlugins.Add(plugin);
-                    continue;
-                }
-
+                PluginIdentity? identity = null;
                 try
                 {
+                    identity = plugin.Identity;
+                    if (identity is null)
+                    {
+                        _logger.LogError("プラグインのIdentityがnullです: {PluginType}", plugin.GetType().FullName);
+                        _pluginLoadErrors.Add(new PluginLoadError(plugin.GetType().FullName ?? "unknown", "プラグインのIdentityがnullです。", null));
+                        failedPlugins.Add(plugin);
+                        continue;
+                    }
+
+                    if (!seenIdentifiers.Add(identity.Identifier))
+                    {
+                        _logger.LogError("プラグイン識別子が重複しています: {PluginIdentifier}", identity.Identifier);
+                        _pluginLoadErrors.Add(new PluginLoadError(identity.Identifier, "プラグイン識別子が重複しています。", null));
+                        failedPlugins.Add(plugin);
+                        continue;
+                    }
+
                     var pluginLogger = _loggerFactory.CreateLogger($"Metasia.Plugin.{identity.Identifier}");
                     var hostContext = new EditorHostContext(
                         _editCommandManager,
@@ -196,19 +197,29 @@ namespace Metasia.Editor.Services.PluginService
                 }
                 catch (TimeoutException)
                 {
-                    _logger.LogError("プラグインの初期化がタイムアウトしました。プラグイン: {PluginIdentifier}", identity.Identifier);
-                    _pluginLoadErrors.Add(new PluginLoadError(identity.Identifier, "プラグインの初期化がタイムアウトしました。", null));
+                    var identifier = identity?.Identifier ?? plugin.GetType().FullName ?? "unknown";
+                    _logger.LogError("プラグインの初期化がタイムアウトしました。プラグイン: {PluginIdentifier}", identifier);
+                    _pluginLoadErrors.Add(new PluginLoadError(identifier, "プラグインの初期化がタイムアウトしました。", null));
                     failedPlugins.Add(plugin);
                 }
                 catch (OperationCanceledException)
                 {
-                    _logger.LogError("プラグインの初期化がキャンセルされました。プラグイン: {PluginIdentifier}", identity.Identifier);
-                    _pluginLoadErrors.Add(new PluginLoadError(identity.Identifier, "プラグインの初期化がキャンセルされました。", null));
+                    var identifier = identity?.Identifier ?? plugin.GetType().FullName ?? "unknown";
+                    _logger.LogError("プラグインの初期化がキャンセルされました。プラグイン: {PluginIdentifier}", identifier);
+                    _pluginLoadErrors.Add(new PluginLoadError(identifier, "プラグインの初期化がキャンセルされました。", null));
                     failedPlugins.Add(plugin);
                 }
                 catch (Exception ex)
                 {
-                    RecordPluginError(identity, "プラグインの初期化に失敗しました。", ex);
+                    if (identity is null)
+                    {
+                        _logger.LogError(ex, "プラグインの初期化に失敗しました: {PluginType}", plugin.GetType().FullName);
+                        _pluginLoadErrors.Add(new PluginLoadError(plugin.GetType().FullName ?? "unknown", "プラグインの初期化に失敗しました。", ex));
+                    }
+                    else
+                    {
+                        RecordPluginError(identity, "プラグインの初期化に失敗しました。", ex);
+                    }
                     failedPlugins.Add(plugin);
                 }
             }
@@ -236,11 +247,15 @@ namespace Metasia.Editor.Services.PluginService
         {
             foreach (var plugin in EditorPlugins)
             {
-                var identity = plugin.Identity;
-                var identifier = identity?.Identifier ?? plugin.GetType().FullName ?? "unknown";
-
+                var identifier = plugin.GetType().FullName ?? "unknown";
                 try
                 {
+                    var identity = plugin.Identity;
+                    if (identity is not null)
+                    {
+                        identifier = identity.Identifier;
+                    }
+
                     await plugin.DisposeAsync().ConfigureAwait(false);
                 }
                 catch (Exception ex)
@@ -290,19 +305,20 @@ namespace Metasia.Editor.Services.PluginService
             foreach (var plugin in EditorPlugins)
             {
                 var identity = plugin.Identity;
+                var seenIdentifiers = new HashSet<string>(StringComparer.Ordinal);
                 try
                 {
                     if (plugin is IClipTypeProvider clipProvider)
                     {
-                        RegisterClipTypes(plugin, clipProvider);
+                        RegisterClipTypes(plugin, clipProvider, seenIdentifiers);
                     }
                     if (plugin is IVisualEffectTypeProvider visualEffectProvider)
                     {
-                        RegisterVisualEffectTypes(plugin, visualEffectProvider);
+                        RegisterVisualEffectTypes(plugin, visualEffectProvider, seenIdentifiers);
                     }
                     if (plugin is IAudioEffectTypeProvider audioEffectProvider)
                     {
-                        RegisterAudioEffectTypes(plugin, audioEffectProvider);
+                        RegisterAudioEffectTypes(plugin, audioEffectProvider, seenIdentifiers);
                     }
                 }
                 catch (Exception ex)
@@ -312,7 +328,7 @@ namespace Metasia.Editor.Services.PluginService
             }
         }
 
-        private void RegisterClipTypes(IEditorPlugin plugin, IClipTypeProvider provider)
+        private void RegisterClipTypes(IEditorPlugin plugin, IClipTypeProvider provider, HashSet<string> seenIdentifiers)
         {
             var identity = plugin.Identity;
             IEnumerable<Type> types;
@@ -326,7 +342,6 @@ namespace Metasia.Editor.Services.PluginService
                 return;
             }
 
-            var seenIdentifiers = new HashSet<string>(StringComparer.Ordinal);
             foreach (var type in types)
             {
                 if (!TryValidatePluginType(type, typeof(ClipObject), typeof(ClipTypeIdentifierAttribute), identity, out var attribute))
@@ -360,7 +375,7 @@ namespace Metasia.Editor.Services.PluginService
             }
         }
 
-        private void RegisterVisualEffectTypes(IEditorPlugin plugin, IVisualEffectTypeProvider provider)
+        private void RegisterVisualEffectTypes(IEditorPlugin plugin, IVisualEffectTypeProvider provider, HashSet<string> seenIdentifiers)
         {
             var identity = plugin.Identity;
             IEnumerable<Type> types;
@@ -374,7 +389,6 @@ namespace Metasia.Editor.Services.PluginService
                 return;
             }
 
-            var seenIdentifiers = new HashSet<string>(StringComparer.Ordinal);
             foreach (var type in types)
             {
                 if (!TryValidatePluginType(type, typeof(VisualEffectBase), typeof(VisualEffectIdentifierAttribute), identity, out var attribute))
@@ -408,7 +422,7 @@ namespace Metasia.Editor.Services.PluginService
             }
         }
 
-        private void RegisterAudioEffectTypes(IEditorPlugin plugin, IAudioEffectTypeProvider provider)
+        private void RegisterAudioEffectTypes(IEditorPlugin plugin, IAudioEffectTypeProvider provider, HashSet<string> seenIdentifiers)
         {
             var identity = plugin.Identity;
             IEnumerable<Type> types;
@@ -422,7 +436,6 @@ namespace Metasia.Editor.Services.PluginService
                 return;
             }
 
-            var seenIdentifiers = new HashSet<string>(StringComparer.Ordinal);
             foreach (var type in types)
             {
                 if (!TryValidatePluginType(type, typeof(AudioEffectBase), typeof(AudioEffectIdentifierAttribute), identity, out var attribute))

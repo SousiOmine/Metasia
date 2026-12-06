@@ -30,6 +30,8 @@ namespace Metasia.Editor.Plugin
 
         /// <summary>
         /// プラグインを初期化する。キャンセルされた場合はOperationCanceledExceptionを投げる。
+        /// 初期化は速やかにTaskを返し、渡されたCancellationTokenを観測すること。
+        /// 同期的に長時間ブロックするとホスト側のタイムアウトが効かない。
         /// </summary>
         ValueTask InitializeAsync(IEditorHostContext hostContext, CancellationToken cancellationToken);
 

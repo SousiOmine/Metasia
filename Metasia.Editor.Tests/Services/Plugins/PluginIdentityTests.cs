@@ -21,10 +21,22 @@ public class PluginIdentityTests
         Assert.Throws<ArgumentException>(() => new PluginIdentity("Plugin", "Example", "1.0.0"));
     }
 
-    [Test]
-    public void 不正なバージョンは例外()
+    [TestCase("1.0.0-beta")]
+    [TestCase("1.0.0-beta.1")]
+    [TestCase("1.0.0+build.1")]
+    public void プレリリース付きバージョンを許容する(string version)
     {
-        Assert.Throws<ArgumentException>(() => new PluginIdentity("com.example.plugin", "Example", "preview"));
+        var identity = new PluginIdentity("com.example.plugin", "Example", version);
+
+        Assert.That(identity.Version, Is.EqualTo(version));
+    }
+
+    [TestCase("preview")]
+    [TestCase("1.0.0-")]
+    [TestCase("1.0.0-!!!")]
+    public void 不正なバージョンは例外(string version)
+    {
+        Assert.Throws<ArgumentException>(() => new PluginIdentity("com.example.plugin", "Example", version));
     }
 
     [Test]

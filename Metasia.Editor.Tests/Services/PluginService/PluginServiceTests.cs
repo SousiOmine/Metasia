@@ -164,15 +164,20 @@ public class PluginServiceTests
         var settingsService = new FakeSettingsService();
         var router = new MediaAccessorRouter(settingsService);
         var plugin = new ConflictingClipPlugin();
+        var registry = new TypeRegistry();
         var service = CreateService(
             router,
-            new TypeRegistry(),
+            registry,
             () => Task.FromResult<IEnumerable<IEditorPlugin>>([plugin]));
 
         await service.LoadPluginsAsync();
-        await service.LoadPluginsAsync();
-
         Assert.That(service.PluginClipTypes, Has.Count.EqualTo(1));
+        Assert.That(service.PluginClipTypes[0].TypeId, Is.EqualTo("plugin.conflict:PluginText"));
+        Assert.That(registry.GetTypeId(typeof(Text)), Is.EqualTo("plugin.conflict:PluginText"));
+        Assert.That(registry.GetType("plugin.conflict:PluginText"), Is.Not.Null);
+
+        await service.DisposeAsync();
+        Assert.That(registry.GetType("plugin.conflict:PluginText"), Is.Null);
     }
 
     [Test]
