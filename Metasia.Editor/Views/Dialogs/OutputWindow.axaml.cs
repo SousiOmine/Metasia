@@ -43,7 +43,7 @@ public partial class OutputWindow : Window
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(OutputViewModel.SelectedOutputSession))
+        if (e.PropertyName == nameof(OutputViewModel.SelectedSettingsView))
         {
             UpdatePluginSettingsHost();
         }
@@ -56,6 +56,6 @@ public partial class OutputWindow : Window
             return;
         }
 
-        _pluginSettingsHost.Content = _viewModel?.SelectedOutputSession?.SettingsView;
+        _pluginSettingsHost.Content = _viewModel?.SelectedSettingsView;
     }
 }

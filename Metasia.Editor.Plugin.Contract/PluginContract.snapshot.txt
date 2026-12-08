@@ -347,14 +347,14 @@ TYPE|Metasia.Editor.Plugin.ILeftPanePanelProvider|base=none|interfaces=
 METHOD|Metasia.Editor.Plugin.ILeftPanePanelProvider|public|System.Collections.Generic.IEnumerable`1<Metasia.Editor.Plugin.LeftPanePanelDefinition>|GetLeftPanePanels()
 TYPE|Metasia.Editor.Plugin.IMediaInputPlugin|base=none|interfaces=Metasia.Core.Media.IAudioFileAccessor,Metasia.Core.Media.IImageFileAccessor,Metasia.Core.Media.IMediaAccessor,Metasia.Core.Media.IVideoFileAccessor,Metasia.Editor.Plugin.IEditorPlugin,System.IAsyncDisposable
 TYPE|Metasia.Editor.Plugin.IMediaOutputPlugin|base=none|interfaces=Metasia.Editor.Plugin.IEditorPlugin,System.IAsyncDisposable
-METHOD|Metasia.Editor.Plugin.IMediaOutputPlugin|public|Metasia.Editor.Plugin.IMediaOutputSession|CreateSession()
+METHOD|Metasia.Editor.Plugin.IMediaOutputPlugin|public|Avalonia.Controls.Control|CreateSettingsView(Metasia.Editor.Plugin.IMediaOutputSettings settings)
+METHOD|Metasia.Editor.Plugin.IMediaOutputPlugin|public|Metasia.Editor.Plugin.IMediaOutputSession|CreateSession(Metasia.Editor.Plugin.IMediaOutputSettings settings)
+METHOD|Metasia.Editor.Plugin.IMediaOutputPlugin|public|Metasia.Editor.Plugin.IMediaOutputSettings|CreateSettings()
 PROPERTY|Metasia.Editor.Plugin.IMediaOutputPlugin|System.String[]|SupportedExtensions|get|none
 PROPERTY|Metasia.Editor.Plugin.IMediaOutputPlugin|System.String|Name|get|none
-TYPE|Metasia.Editor.Plugin.IMediaOutputSession|base=none|interfaces=System.IDisposable
+TYPE|Metasia.Editor.Plugin.IMediaOutputSession|base=none|interfaces=System.IAsyncDisposable
 METHOD|Metasia.Editor.Plugin.IMediaOutputSession|public|Metasia.Core.Encode.EncoderBase|CreateEncoderInstance()
-PROPERTY|Metasia.Editor.Plugin.IMediaOutputSession|Avalonia.Controls.Control|SettingsView|get|none
-PROPERTY|Metasia.Editor.Plugin.IMediaOutputSession|System.String[]|SupportedExtensions|get|none
-PROPERTY|Metasia.Editor.Plugin.IMediaOutputSession|System.String|Name|get|none
+TYPE|Metasia.Editor.Plugin.IMediaOutputSettings|base=none|interfaces=
 TYPE|Metasia.Editor.Plugin.IPluginSettingsProvider|base=none|interfaces=
 METHOD|Metasia.Editor.Plugin.IPluginSettingsProvider|public|Avalonia.Controls.Window|CreateSettingsWindow()
 PROPERTY|Metasia.Editor.Plugin.IPluginSettingsProvider|System.String|SettingsDisplayName|get|none

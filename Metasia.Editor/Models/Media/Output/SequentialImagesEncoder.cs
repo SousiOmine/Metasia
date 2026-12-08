@@ -44,10 +44,24 @@ public class SequentialImagesEncoder : EncoderBase, IEditorEncoder
 
     public override void CancelRequest()
     {
-        _cts.Cancel();
-        _cts.Dispose();
-        Status = IEncoder.EncoderState.Canceled;
-        StatusChanged?.Invoke(this, EventArgs.Empty);
+        if (Status is not (IEncoder.EncoderState.Waiting or IEncoder.EncoderState.Encoding))
+        {
+            return;
+        }
+
+        try
+        {
+            _cts.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+
+        if (Status == IEncoder.EncoderState.Waiting)
+        {
+            Status = IEncoder.EncoderState.Canceled;
+            StatusChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     public override void Start()

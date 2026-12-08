@@ -19,5 +19,11 @@ namespace Metasia.Editor.Models.Settings
         /// </summary>
         [JsonPropertyName("recentFonts")]
         public List<string> RecentFonts { get; set; } = [];
+
+        /// <summary>
+        /// 同時に実行するエンコードの上限。1以上。
+        /// </summary>
+        [JsonPropertyName("maxConcurrentEncodes")]
+        public int MaxConcurrentEncodes { get; set; } = 2;
     }
 }

@@ -47,7 +47,9 @@ public interface IEncoder
     void Start();
 
     /// <summary>
-    /// エンコードを中止する
+    /// エンコードを中止する。
+    /// Canceled状態は、エンコード処理が実際に停止した後に設定すること。
+    /// 停止前に設定すると、呼び出し側がリソースを破棄して実行中の処理と競合する。
     /// </summary>
     void CancelRequest();
 

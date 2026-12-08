@@ -1,13 +1,14 @@
 <Project>
   <!--
     パッケージごとの版。Plugin の major.minor がプラグインAPIの版になる。
-    破壊的変更は Plugin の major を、API 追加は minor を上げる。
+    0.xでは破壊的変更とAPI追加は minor、修正は patch を上げる。
+    1.0以降は破壊的変更が major、API追加が minor になる。
     Editor はアプリのリリース版、Core と Abstractions は各パッケージの semver。
   -->
   <PropertyGroup>
     <MetasiaEditorVersion>0.7.0-preview.1</MetasiaEditorVersion>
     <MetasiaCoreVersion>0.7.0-preview.1</MetasiaCoreVersion>
     <MetasiaAbstractionsVersion>0.7.0-preview.1</MetasiaAbstractionsVersion>
-    <MetasiaPluginVersion>0.8.0-preview.1</MetasiaPluginVersion>
+    <MetasiaPluginVersion>0.9.0-preview.1</MetasiaPluginVersion>
   </PropertyGroup>
 </Project>

@@ -98,21 +98,28 @@ namespace Metasia.Editor.Views
                 {
                     if (_outputWindow is null)
                     {
-                        _outputWindow = new OutputWindow()
+                        var outputWindow = new OutputWindow()
                         {
                             DataContext = interaction.Input
                         };
+                        _outputWindow = outputWindow;
+
                         if (TopLevel.GetTopLevel(this) is Window window)
                         {
-                            _outputWindow.Show(window);
-                            _outputWindow.Closed += (s, e) =>
+                            outputWindow.Show(window);
+                            outputWindow.Closed += (s, e) =>
                             {
-                                _outputWindow = null;
+                                (outputWindow.DataContext as OutputViewModel)?.Dispose();
+                                if (ReferenceEquals(_outputWindow, outputWindow))
+                                {
+                                    _outputWindow = null;
+                                }
                             };
                         }
                         else
                         {
-                            _outputWindow.Close();
+                            outputWindow.Close();
+                            (outputWindow.DataContext as OutputViewModel)?.Dispose();
                             _outputWindow = null;
                         }
                     }
