@@ -59,6 +59,13 @@ namespace Metasia.Editor.ViewModels
 
         public ObservableCollection<object> SettingsMenuItems { get; }
 
+        private bool _canOpenProjectSettings;
+        public bool CanOpenProjectSettings
+        {
+            get => _canOpenProjectSettings;
+            private set => this.RaiseAndSetIfChanged(ref _canOpenProjectSettings, value);
+        }
+
         public Interaction<NewProjectViewModel, (bool Result, Metasia.Core.Project.ProjectInfo ProjectInfo, Metasia.Core.Project.MetasiaProject? SelectedTemplate)> NewProjectInteraction { get; } = new();
         public Interaction<OutputViewModel, object> OutputInteraction { get; } = new();
         public Interaction<ProjectSettingsViewModel, bool> ProjectSettingsInteraction { get; } = new();
@@ -113,10 +120,17 @@ namespace Metasia.Editor.ViewModels
             _notificationCenterViewModel = notificationCenterViewModel;
             _logger = logger ?? NullLogger<MenuViewModel>.Instance;
 
+            CanOpenProjectSettings = _projectState.CurrentProject is not null && _projectState.CurrentProjectInfo is not null;
+            _projectState.ProjectLoaded += UpdateCanOpenProjectSettings;
+            _projectState.ProjectClosed += UpdateCanOpenProjectSettings;
+            _projectState.ProjectSettingsChanged += UpdateCanOpenProjectSettings;
+
             LoadEditingProject = ReactiveCommand.CreateFromTask(LoadEditingProjectExecuteAsync);
             CreateNewProject = ReactiveCommand.CreateFromTask(CreateNewProjectExecuteAsync);
             SaveEditingProject = ReactiveCommand.CreateFromTask(SaveEditingProjectExecuteAsync);
-            OpenProjectSettings = ReactiveCommand.CreateFromTask(OpenProjectSettingsExecuteAsync);
+            OpenProjectSettings = ReactiveCommand.CreateFromTask(
+                OpenProjectSettingsExecuteAsync,
+                this.WhenAnyValue(x => x.CanOpenProjectSettings));
             OpenSettings = ReactiveCommand.CreateFromTask(OpenSettingsExecuteAsync);
             SetTimelineSelectionStart = ReactiveCommand.Create(SetTimelineSelectionStartMethod);
             SetTimelineSelectionEnd = ReactiveCommand.Create(SetTimelineSelectionEndMethod);
@@ -139,6 +153,18 @@ namespace Metasia.Editor.ViewModels
             LoadSettingsMenuItems();
 
             RegisterCommands(keyBindingService);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _projectState.ProjectLoaded -= UpdateCanOpenProjectSettings;
+                _projectState.ProjectClosed -= UpdateCanOpenProjectSettings;
+                _projectState.ProjectSettingsChanged -= UpdateCanOpenProjectSettings;
+            }
+
+            base.Dispose(disposing);
         }
 
         private void LoadSettingsMenuItems()
@@ -210,6 +236,11 @@ namespace Metasia.Editor.ViewModels
                     "新規プロジェクト作成失敗",
                     $"新しいプロジェクトを作成できませんでした。\n{ex.Message}");
             }
+        }
+
+        private void UpdateCanOpenProjectSettings()
+        {
+            CanOpenProjectSettings = _projectState.CurrentProject is not null && _projectState.CurrentProjectInfo is not null;
         }
 
         private async Task OpenProjectSettingsExecuteAsync()

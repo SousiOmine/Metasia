@@ -10,6 +10,7 @@ using Metasia.Core.Render.Cache;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Models.Plugins;
+using Metasia.Editor.Models.ProjectGenerate;
 using Metasia.Editor.Plugin;
 using Metasia.Editor.Services;
 using Metasia.Editor.Abstractions.Notification;
@@ -20,6 +21,7 @@ using Metasia.Editor.ViewModels.Notifications;
 using Metasia.Editor.ViewModels.Timeline;
 using ReactiveUI;
 using System.Reactive;
+using SkiaSharp;
 
 namespace Metasia.Editor.Tests.ViewModels;
 
@@ -48,6 +50,30 @@ public class MenuViewModelTests
     }
 
     [Test]
+    public async Task OpenProjectSettings_IsDisabledWhileNoProjectIsOpen()
+    {
+        var notificationService = new FakeNotificationService();
+        using var notificationCenter = new NotificationCenterViewModel(notificationService);
+        var projectState = new ProjectState();
+        using var viewModel = CreateViewModel(notificationService, notificationCenter, projectState);
+
+        Assert.That(viewModel.CanOpenProjectSettings, Is.False);
+        Assert.That(viewModel.OpenProjectSettings.CanExecute(null), Is.False);
+
+        var project = ProjectGenerator.CreateInMemoryProject(
+            new ProjectInfo(60, new SKSize(1920, 1080), 48000, 2));
+        await projectState.LoadProjectAsync(project);
+
+        Assert.That(viewModel.CanOpenProjectSettings, Is.True);
+        Assert.That(viewModel.OpenProjectSettings.CanExecute(null), Is.True);
+
+        projectState.CloseProject();
+
+        Assert.That(viewModel.CanOpenProjectSettings, Is.False);
+        Assert.That(viewModel.OpenProjectSettings.CanExecute(null), Is.False);
+    }
+
+    [Test]
     public async Task CreateNewProject_WhenInteractionFails_ShowsErrorNotification()
     {
         var notificationService = new FakeNotificationService();
@@ -65,22 +91,26 @@ public class MenuViewModelTests
 
     private static MenuViewModel CreateViewModel(
         FakeNotificationService notificationService,
-        NotificationCenterViewModel notificationCenterViewModel)
+        NotificationCenterViewModel notificationCenterViewModel,
+        ProjectState? projectState = null)
     {
-        var projectState = new ProjectState();
+        projectState ??= new ProjectState();
         var selectionState = new SelectionState();
         var editCommandManager = new EditCommandManager(projectState);
 
+        // プレイヤーとタイムラインはプロジェクト読み込み時にViewModelを生成するため、
+        // メニューの状態確認テストでは別のProjectStateを使い、ダミーfactoryの例外を避ける。
+        var childProjectState = new ProjectState();
         var playerParentViewModel = new PlayerParentViewModel(
             new FakeKeyBindingService(),
             new DummyPlayerViewModelFactory(),
-            projectState,
+            childProjectState,
             new FakePlaybackState(),
             new TimelineViewStateStore(),
             editCommandManager,
             selectionState);
 
-        var timelineParentViewModel = new TimelineParentViewModel(new DummyTimelineViewModelFactory(), projectState);
+        var timelineParentViewModel = new TimelineParentViewModel(new DummyTimelineViewModelFactory(), childProjectState);
 
         return new MenuViewModel(
             playerParentViewModel,

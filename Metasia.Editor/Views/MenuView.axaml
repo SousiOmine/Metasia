@@ -13,7 +13,9 @@
             <Separator/>
             <MenuItem Header="編集プロジェクトを開く" Command="{Binding LoadEditingProject}"/>
             <MenuItem Header="編集プロジェクトの保存" Command="{Binding SaveEditingProject}"/>
-            <MenuItem Header="プロジェクト設定..." Command="{Binding OpenProjectSettings}"/>
+            <MenuItem Header="プロジェクト設定..."
+                      Command="{Binding OpenProjectSettings}"
+                      IsEnabled="{Binding CanOpenProjectSettings}"/>
             <Separator/>
             <MenuItem Header="出力" Command="{Binding OpenOutput}"/>
             <Separator/>

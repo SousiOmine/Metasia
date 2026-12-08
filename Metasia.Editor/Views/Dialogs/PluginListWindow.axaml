@@ -35,5 +35,11 @@
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
+        <TextBlock Grid.Row="1"
+                   Text="読み込まれているプラグインはありません"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   Foreground="{DynamicResource SystemGrayTextBrush}"
+                   IsVisible="{Binding IsEmpty}"/>
     </Grid>
 </Window>
