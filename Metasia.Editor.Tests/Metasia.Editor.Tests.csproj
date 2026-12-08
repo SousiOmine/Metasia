@@ -24,6 +24,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Metasia.Editor\Metasia.Editor.csproj" />
+    <ProjectReference Include="..\Metasia.Editor.Plugin.Contract\Metasia.Editor.Plugin.Contract.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\Metasia.Editor.Plugin.Contract\PluginContract.snapshot.txt" Link="PluginContract.snapshot.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project> 

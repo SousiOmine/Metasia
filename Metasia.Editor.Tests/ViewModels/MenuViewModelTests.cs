@@ -9,6 +9,7 @@ using Metasia.Core.Project;
 using Metasia.Core.Render.Cache;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Models.Plugins;
 using Metasia.Editor.Plugin;
 using Metasia.Editor.Services;
 using Metasia.Editor.Abstractions.Notification;
@@ -148,6 +149,8 @@ public class MenuViewModelTests
         public Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync() => Task.FromResult<IEnumerable<IEditorPlugin>>(EditorPlugins);
         public IEnumerable<LeftPanePanelDefinition> GetLeftPanePanels() => [];
         public IEnumerable<IPluginSettingsProvider> GetSettingsProviders() => [];
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class FakeNewProjectViewModelFactory : INewProjectViewModelFactory

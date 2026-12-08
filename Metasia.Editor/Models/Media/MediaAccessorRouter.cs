@@ -332,6 +332,17 @@ public class MediaAccessorRouter : IImageFileAccessor, IVideoFileAccessor, IAudi
         RebuildOrderedAccessors();
     }
 
+    public void UnregisterAccessor(string id)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+
+        var removed = _registeredAccessors.RemoveAll(x => string.Equals(x.Id, id, StringComparison.Ordinal));
+        if (removed > 0)
+        {
+            RebuildOrderedAccessors();
+        }
+    }
+
     public void ApplyPriorityOrder(IReadOnlyList<string>? orderedIds)
     {
         _lastPriorityOrder.Clear();

@@ -7,6 +7,9 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Metasia.Core.Encode;
@@ -37,8 +40,13 @@ public class OutputViewModel : ViewModelBase
         get => _selectedEncoderIndex;
         set
         {
+            if (_selectedEncoderIndex == value)
+            {
+                return;
+            }
+
             this.RaiseAndSetIfChanged(ref _selectedEncoderIndex, value);
-            UpdateSelectedEncoderSession();
+            UpdateSelectedEncoderSettings();
         }
     }
 
@@ -58,7 +66,17 @@ public class OutputViewModel : ViewModelBase
 
     public ObservableCollection<EncoderQueueItemViewModel> OutputHistory { get; } = [];
 
-    public bool HasSelectedPluginSettings => _selectedOutputSession?.SettingsView is not null;
+    public bool HasSelectedPluginSettings => _selectedSettingsView is not null;
+
+    public Control? SelectedSettingsView
+    {
+        get => _selectedSettingsView;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _selectedSettingsView, value);
+            this.RaisePropertyChanged(nameof(HasSelectedPluginSettings));
+        }
+    }
 
     public ICommand SelectOutputPathCommand { get; }
     public ICommand OutputCommand { get; }
@@ -79,17 +97,10 @@ public class OutputViewModel : ViewModelBase
     private readonly IRenderSurfaceFactory _renderSurfaceFactory;
     private readonly ILogger<OutputViewModel> _logger;
     private readonly INotificationService _notificationService;
-    private IMediaOutputSession? _selectedOutputSession;
-
-    public IMediaOutputSession? SelectedOutputSession
-    {
-        get => _selectedOutputSession;
-        private set
-        {
-            this.RaiseAndSetIfChanged(ref _selectedOutputSession, value);
-            this.RaisePropertyChanged(nameof(HasSelectedPluginSettings));
-        }
-    }
+    private readonly EventHandler<EventArgs> _queueUpdatedHandler;
+    private IMediaOutputSettings? _selectedSettings;
+    private Control? _selectedSettingsView;
+    private bool _disposed;
 
     public OutputViewModel(
         IProjectState projectState,
@@ -110,6 +121,7 @@ public class OutputViewModel : ViewModelBase
         _notificationService = notificationService;
         _renderSurfaceFactory = renderSurfaceFactory;
         _logger = logger ?? NullLogger<OutputViewModel>.Instance;
+        _queueUpdatedHandler = (_, _) => QueueUpdated();
 
         CancelCommand = ReactiveCommand.Create(Cancel);
         SelectOutputPathCommand = ReactiveCommand.CreateFromTask(SelectOutputPathExecuteAsync);
@@ -121,7 +133,7 @@ public class OutputViewModel : ViewModelBase
         _projectState.ProjectClosed += UIReflesh;
         _projectState.TimelineChanged += UIReflesh;
 
-        _encodeService.QueueUpdated += (_, _) => QueueUpdated();
+        _encodeService.QueueUpdated += _queueUpdatedHandler;
 
         UIReflesh();
         QueueUpdated();
@@ -131,10 +143,12 @@ public class OutputViewModel : ViewModelBase
     {
         if (disposing)
         {
+            _disposed = true;
             _projectState.ProjectLoaded -= UIReflesh;
             _projectState.ProjectClosed -= UIReflesh;
             _projectState.TimelineChanged -= UIReflesh;
-            SelectedOutputSession?.Dispose();
+            _encodeService.QueueUpdated -= _queueUpdatedHandler;
+            DisposeSelectedSettings();
         }
 
         base.Dispose(disposing);
@@ -142,13 +156,13 @@ public class OutputViewModel : ViewModelBase
 
     private void LoadEncoders()
     {
-        DisposeSelectedSession();
+        DisposeSelectedSettings();
         _encoders.Clear();
         foreach (var plugin in _pluginService.MediaOutputPlugins)
         {
             _encoders.Add(new OutputEncoderEntry(
                 plugin.Name,
-                plugin.PluginIdentifier,
+                plugin.Identity.Identifier,
                 plugin.SupportedExtensions,
                 plugin));
         }
@@ -176,7 +190,7 @@ public class OutputViewModel : ViewModelBase
             _selectedEncoderIndex = 0;
         }
 
-        UpdateSelectedEncoderSession();
+        UpdateSelectedEncoderSettings();
     }
 
     private void UIReflesh()
@@ -202,6 +216,22 @@ public class OutputViewModel : ViewModelBase
 
     private void QueueUpdated()
     {
+        if (Application.Current is null || Dispatcher.UIThread.CheckAccess())
+        {
+            RebuildQueue();
+            return;
+        }
+
+        Dispatcher.UIThread.Post(RebuildQueue);
+    }
+
+    private void RebuildQueue()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
         foreach (var item in OutputHistory)
         {
             item.Dispose();
@@ -209,9 +239,15 @@ public class OutputViewModel : ViewModelBase
 
         OutputHistory.Clear();
 
-        foreach (var item in _encodeService.Encoders)
+        var snapshot = _encodeService.GetSnapshot();
+        foreach (var item in snapshot.Encoders)
         {
             OutputHistory.Add(new EncoderQueueItemViewModel(item, _encodeService));
+        }
+
+        for (int i = snapshot.SessionLog.Count - 1; i >= 0; i--)
+        {
+            OutputHistory.Add(new EncoderQueueItemViewModel(snapshot.SessionLog[i]));
         }
     }
 
@@ -262,22 +298,67 @@ public class OutputViewModel : ViewModelBase
             return;
         }
 
+        if (encoderInfo.IsPlugin && _selectedSettings is null)
+        {
+            _logger.LogWarning("出力プラグインの設定が初期化されていません。");
+            _notificationService.ShowError("出力失敗", "出力設定を初期化できませんでした。");
+            return;
+        }
+
+        IEditorEncoder? encoder = null;
         try
         {
-            var encoder = encoderInfo.CreateEncoder(SelectedOutputSession);
+            encoder = encoderInfo.CreateEncoder(_selectedSettings);
             encoder.SurfaceFactory = _renderSurfaceFactory;
             var timeline = project.Timelines[SelectedTimelineIndex];
             var imageFileAccessor = _mediaAccessorRouter;
             var videoFileAccessor = _mediaAccessorRouter;
             var projectPath = GetProjectPath();
-            encoder.Initialize(project, timeline, imageFileAccessor, videoFileAccessor, videoFileAccessor as IAudioFileAccessor, projectPath, OutputPath);
-            _encodeService.QueueEncode(encoder);
+            encoder.Initialize(new EncodeRequest(
+                project.Info,
+                timeline,
+                project.Timelines,
+                imageFileAccessor,
+                videoFileAccessor,
+                (videoFileAccessor as IAudioFileAccessor)!,
+                projectPath,
+                OutputPath));
+            _encodeService.QueueEncode(
+                encoder,
+                new EncodeJobMetadata(encoderInfo.Name, encoderInfo.OriginName, timeline.Id, DateTimeOffset.Now));
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "エンコードを開始できませんでした。");
+            DisposeEncoderQuietly(encoder);
             _notificationService.ShowError("出力失敗", $"出力処理を開始できませんでした。\n{ex.Message}");
         }
+    }
+
+    private static void DisposeEncoderQuietly(IEditorEncoder? encoder)
+    {
+        if (encoder is null)
+        {
+            return;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                if (encoder is IAsyncDisposable asyncDisposable)
+                {
+                    await asyncDisposable.DisposeAsync().ConfigureAwait(false);
+                }
+                else
+                {
+                    encoder.Dispose();
+                }
+            }
+            catch
+            {
+            }
+        });
     }
 
     private string GetProjectPath()
@@ -299,23 +380,49 @@ public class OutputViewModel : ViewModelBase
         CancelAction?.Invoke();
     }
 
-    private void UpdateSelectedEncoderSession()
+    private void UpdateSelectedEncoderSettings()
     {
-        DisposeSelectedSession();
+        DisposeSelectedSettings();
 
         if (SelectedEncoderIndex < 0 || SelectedEncoderIndex >= _encoders.Count)
         {
-            SelectedOutputSession = null;
             return;
         }
 
-        SelectedOutputSession = _encoders[SelectedEncoderIndex].CreateSession();
+        var entry = _encoders[SelectedEncoderIndex];
+        try
+        {
+            _selectedSettings = entry.CreateSettings();
+            SelectedSettingsView = entry.CreateSettingsView(_selectedSettings);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "出力設定を初期化できませんでした。");
+            if (_selectedSettings is IDisposable disposableSettings)
+            {
+                disposableSettings.Dispose();
+            }
+
+            _selectedSettings = null;
+            SelectedSettingsView = null;
+            _notificationService.ShowError("出力設定エラー", $"出力設定を初期化できませんでした。\n{ex.Message}");
+        }
     }
 
-    private void DisposeSelectedSession()
+    private void DisposeSelectedSettings()
     {
-        SelectedOutputSession?.Dispose();
-        SelectedOutputSession = null;
+        if (_selectedSettingsView is IDisposable disposableView)
+        {
+            disposableView.Dispose();
+        }
+
+        if (_selectedSettings is IDisposable disposableSettings)
+        {
+            disposableSettings.Dispose();
+        }
+
+        _selectedSettings = null;
+        SelectedSettingsView = null;
     }
 }
 
@@ -324,6 +431,7 @@ internal sealed class OutputEncoderEntry
     public string Name { get; }
     public string OriginName { get; }
     public string[] SupportedExtensions { get; }
+    public bool IsPlugin => _plugin is not null;
 
     public OutputEncoderEntry(string name, string originName, string[] supportedExtensions, IMediaOutputPlugin plugin)
     {
@@ -346,28 +454,79 @@ internal sealed class OutputEncoderEntry
     private readonly IMediaOutputPlugin? _plugin;
     private readonly IEditorEncoderFactory? _factory;
 
-    public IMediaOutputSession? CreateSession()
+    public IMediaOutputSettings? CreateSettings()
     {
-        return _plugin?.CreateSession();
+        return _plugin?.CreateSettings();
     }
 
-    public IEditorEncoder CreateEncoder(IMediaOutputSession? session)
+    public Control? CreateSettingsView(IMediaOutputSettings? settings)
+    {
+        if (_plugin is null || settings is null)
+        {
+            return null;
+        }
+
+        return _plugin.CreateSettingsView(settings);
+    }
+
+    public IEditorEncoder CreateEncoder(IMediaOutputSettings? settings)
     {
         if (_factory is not null)
         {
             return _factory.CreateEncoder();
         }
 
-        if (session is null)
+        if (_plugin is null)
         {
-            throw new InvalidOperationException("出力セッションが初期化されていません。");
+            throw new InvalidOperationException("出力プラグインが設定されていません。");
         }
 
-        return new SessionPluginEncoder(session.Name, session.SupportedExtensions, session.CreateEncoderInstance());
+        if (settings is null)
+        {
+            throw new InvalidOperationException("出力設定が初期化されていません。");
+        }
+
+        IMediaOutputSession? session = null;
+        try
+        {
+            session = _plugin.CreateSession(settings);
+            if (session is null)
+            {
+                throw new InvalidOperationException("出力セッションを生成できませんでした。");
+            }
+
+            var encoder = session.CreateEncoderInstance();
+            if (encoder is null)
+            {
+                throw new InvalidOperationException("エンコーダーを生成できませんでした。");
+            }
+
+            return new SessionPluginEncoder(Name, SupportedExtensions, encoder, session);
+        }
+        catch
+        {
+            if (session is not null)
+            {
+                DisposeSessionQuietly(session);
+            }
+
+            throw;
+        }
+    }
+
+    private static void DisposeSessionQuietly(IMediaOutputSession session)
+    {
+        try
+        {
+            session.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(5));
+        }
+        catch
+        {
+        }
     }
 }
 
-internal sealed class SessionPluginEncoder : IEditorEncoder, IEncoderFailureInfo, IDisposable
+internal sealed class SessionPluginEncoder : IEditorEncoder, IEncoderFailureInfo, IAsyncDisposable
 {
     public string Name { get; private set; }
     public string[] SupportedExtensions { get; private set; }
@@ -389,14 +548,17 @@ internal sealed class SessionPluginEncoder : IEditorEncoder, IEncoderFailureInfo
     public event EventHandler<EventArgs> EncodeFailed = delegate { };
 
     private readonly EncoderBase _encoder;
+    private readonly IMediaOutputSession _session;
     private readonly EventHandler<EventArgs> _onStatusChanged;
     private readonly EventHandler<EventArgs> _onEncodeStarted;
     private readonly EventHandler<EventArgs> _onEncodeCompleted;
     private readonly EventHandler<EventArgs> _onEncodeFailed;
+    private bool _disposed;
 
-    public SessionPluginEncoder(string name, string[] supportedExtensions, EncoderBase encoder)
+    public SessionPluginEncoder(string name, string[] supportedExtensions, EncoderBase encoder, IMediaOutputSession session)
     {
         _encoder = encoder;
+        _session = session;
 
         Name = name;
         SupportedExtensions = supportedExtensions;
@@ -412,17 +574,10 @@ internal sealed class SessionPluginEncoder : IEditorEncoder, IEncoderFailureInfo
         _encoder.EncodeFailed += _onEncodeFailed;
     }
 
-    public void Initialize(
-        Metasia.Core.Project.MetasiaProject project,
-        Metasia.Core.Objects.TimelineObject timeline,
-        IImageFileAccessor imageFileAccessor,
-        IVideoFileAccessor videoFileAccessor,
-        IAudioFileAccessor audioFileAccessor,
-        string projectPath,
-        string outputPath)
+    public void Initialize(EncodeRequest request)
     {
-        OutputPath = outputPath;
-        _encoder.Initialize(project, timeline, imageFileAccessor, videoFileAccessor, audioFileAccessor, projectPath, outputPath);
+        OutputPath = request.OutputPath;
+        _encoder.Initialize(request);
     }
 
     public void CancelRequest()
@@ -437,12 +592,51 @@ internal sealed class SessionPluginEncoder : IEditorEncoder, IEncoderFailureInfo
 
     public void Dispose()
     {
+        DisposeAsync().AsTask().GetAwaiter().GetResult();
+        GC.SuppressFinalize(this);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+
         _encoder.StatusChanged -= _onStatusChanged;
         _encoder.EncodeStarted -= _onEncodeStarted;
         _encoder.EncodeCompleted -= _onEncodeCompleted;
         _encoder.EncodeFailed -= _onEncodeFailed;
-        _encoder.Dispose();
+
+        try
+        {
+            await DisposeWithTimeoutAsync(
+                () => Task.Run(() => _encoder.Dispose()),
+                TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+        }
+        finally
+        {
+            await DisposeWithTimeoutAsync(
+                async () => await _session.DisposeAsync().ConfigureAwait(false),
+                TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+        }
+
         GC.SuppressFinalize(this);
+    }
+
+    private static async Task DisposeWithTimeoutAsync(Func<Task> dispose, TimeSpan timeout)
+    {
+        var task = dispose();
+        var completed = await Task.WhenAny(task, Task.Delay(timeout)).ConfigureAwait(false);
+        if (completed == task)
+        {
+            await task.ConfigureAwait(false);
+            return;
+        }
+
+        _ = task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
     }
 
     private void OnStatusChanged()
@@ -479,9 +673,9 @@ public class EncoderQueueItemViewModel : ViewModelBase
     private double _progress = 0;
     private bool _canCancel = false;
 
-    private readonly IEditorEncoder _encoder;
-    private readonly IEncodeService _encodeService;
-    private readonly EventHandler<EventArgs> _onStatusChanged;
+    private readonly IEditorEncoder? _encoder;
+    private readonly IEncodeService? _encodeService;
+    private readonly EventHandler<EventArgs>? _onStatusChanged;
 
     public EncoderQueueItemViewModel(IEditorEncoder encoder, IEncodeService encodeService)
     {
@@ -493,9 +687,17 @@ public class EncoderQueueItemViewModel : ViewModelBase
         UpdateProgress();
     }
 
+    public EncoderQueueItemViewModel(EncodeSessionLogEntry entry)
+    {
+        Progress = entry.Result == IEncoder.EncoderState.Completed ? 1 : 0;
+        CanCancel = false;
+        QueueText = $"{entry.EncoderName} {entry.Result} {Path.GetFileName(entry.OutputPath)}";
+        CancelCommand = ReactiveCommand.Create(() => { });
+    }
+
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing && _encoder is not null && _onStatusChanged is not null)
         {
             _encoder.StatusChanged -= _onStatusChanged;
         }
@@ -504,6 +706,17 @@ public class EncoderQueueItemViewModel : ViewModelBase
 
     private void UpdateProgress()
     {
+        if (_encoder is null)
+        {
+            return;
+        }
+
+        if (Application.Current is not null && !Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(UpdateProgress);
+            return;
+        }
+
         Progress = _encoder.ProgressRate;
         CanCancel = _encoder.Status is IEncoder.EncoderState.Waiting or IEncoder.EncoderState.Encoding;
         var outputFilename = Path.GetFileName(_encoder.OutputPath);
@@ -512,7 +725,11 @@ public class EncoderQueueItemViewModel : ViewModelBase
 
     private void CancelEncode()
     {
+        if (_encoder is null || _encodeService is null)
+        {
+            return;
+        }
+
         _encodeService.Cancel(_encoder);
     }
-
 }

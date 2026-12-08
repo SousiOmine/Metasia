@@ -13,6 +13,7 @@ using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Models.FileSystem;
 using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Models.Plugins;
 using Metasia.Editor.Plugin;
 using Metasia.Editor.Services;
 using Metasia.Editor.Services.PluginService;
@@ -129,6 +130,8 @@ public class ToolsViewModelTests
         {
             return [];
         }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class FakePlayerViewModelFactory : IPlayerViewModelFactory

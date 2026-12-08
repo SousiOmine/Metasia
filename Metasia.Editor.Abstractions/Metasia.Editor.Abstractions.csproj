@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
 
     <IsPackable>true</IsPackable>
+    <Version>$(MetasiaAbstractionsVersion)</Version>
     <PackageId>Metasia.Editor.Abstractions</PackageId>
     <Author>SousiOmine</Author>
     <Description>Metasiaエディタで実装する機能のうち、プラグインでも参照する可能性のあるコンポーネントを定義しておくライブラリ</Description>

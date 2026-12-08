@@ -77,12 +77,47 @@ namespace Metasia.Editor.Models.Plugins
             await Task.CompletedTask;
         }
 
+        private static bool CheckApiCompatibility(Assembly assembly, string pluginFile, Action<PluginLoadError>? onError)
+        {
+            var references = assembly.GetReferencedAssemblies();
+
+            var pluginApiReference = references.FirstOrDefault(reference =>
+                string.Equals(reference.Name, "Metasia.Editor.Plugin", StringComparison.Ordinal));
+            if (pluginApiReference?.Version is { } pluginApiVersion && !PluginApi.IsCompatible(pluginApiVersion))
+            {
+                var message = $"プラグインAPIの版が一致しません。プラグイン: {pluginApiVersion}, ホスト: {PluginApi.Current}";
+                AppLogging.For(typeof(PluginLoader)).LogWarning("{Message} プラグイン: {PluginPath}", message, pluginFile);
+                onError?.Invoke(new PluginLoadError(pluginFile, message, null));
+                return false;
+            }
+
+            var avaloniaReference = references.FirstOrDefault(reference =>
+                string.Equals(reference.Name, "Avalonia", StringComparison.Ordinal));
+            var hostAvaloniaVersion = typeof(Avalonia.Controls.Control).Assembly.GetName().Version;
+            if (avaloniaReference?.Version is { } avaloniaVersion
+                && hostAvaloniaVersion is not null
+                && avaloniaVersion.Major != hostAvaloniaVersion.Major)
+            {
+                var message = $"Avaloniaのメジャー版が一致しません。プラグイン: {avaloniaVersion}, ホスト: {hostAvaloniaVersion}";
+                AppLogging.For(typeof(PluginLoader)).LogWarning("{Message} プラグイン: {PluginPath}", message, pluginFile);
+                onError?.Invoke(new PluginLoadError(pluginFile, message, null));
+                return false;
+            }
+
+            return true;
+        }
+
         private static void LoadPluginFromFile(string pluginFile, Action<PluginLoadError>? onError)
         {
             var loadContext = new PluginLoadContext(pluginFile);
             loadContexts.Add(loadContext);
 
             var assembly = loadContext.LoadFromAssemblyPath(pluginFile);
+
+            if (!CheckApiCompatibility(assembly, pluginFile, onError))
+            {
+                return;
+            }
 
             Type[] types;
             try
@@ -108,8 +143,14 @@ namespace Metasia.Editor.Models.Plugins
                     {
                         if (Activator.CreateInstance(type) is IEditorPlugin pluginInstance)
                         {
+                            if (pluginInstance.Identity is null)
+                            {
+                                onError?.Invoke(new PluginLoadError(pluginFile, $"プラグインのIdentityがnullです: {type.FullName}", null));
+                                continue;
+                            }
+
                             editorPlugins.Add(pluginInstance);
-                            AppLogging.For(typeof(PluginLoader)).LogInformation("プラグインを検出しました: {PluginName} {PluginVersion} {PluginIdentifier}", pluginInstance.PluginName, pluginInstance.PluginVersion, pluginInstance.PluginIdentifier);
+                            AppLogging.For(typeof(PluginLoader)).LogInformation("プラグインを検出しました: {PluginName} {PluginVersion} {PluginIdentifier}", pluginInstance.Identity.Name, pluginInstance.Identity.Version, pluginInstance.Identity.Identifier);
                         }
                     }
                 }
