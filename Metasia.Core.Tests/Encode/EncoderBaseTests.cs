@@ -55,6 +55,29 @@ public class EncoderBaseTests
         Assert.That(encoder.ExposedFrameCount, Is.EqualTo(61));
     }
 
+    [Test]
+    public void Dispose_DoesNotDisposeRequestAccessors()
+    {
+        var encoder = new TestEncoder();
+        var timeline = CreateTimelineWithLastFrame(120);
+        var project = new MetasiaProject(new ProjectInfo(60, new SKSize(1920, 1080), 48000, 2));
+
+        var accessor = new DisposableFakeMediaAccessor();
+        encoder.Initialize(new EncodeRequest(
+            project.Info,
+            timeline,
+            project.Timelines,
+            accessor,
+            accessor,
+            accessor,
+            ".",
+            "out.mp4"));
+
+        encoder.Dispose();
+
+        Assert.That(accessor.IsDisposed, Is.False);
+    }
+
     private static TimelineObject CreateTimelineWithLastFrame(int lastFrame)
     {
         var timeline = new TimelineObject("timeline");
@@ -90,7 +113,17 @@ public class EncoderBaseTests
         }
     }
 
-    private sealed class FakeMediaAccessor : IImageFileAccessor, IVideoFileAccessor, IAudioFileAccessor
+    private sealed class DisposableFakeMediaAccessor : FakeMediaAccessor, IDisposable
+    {
+        public bool IsDisposed { get; private set; }
+
+        public void Dispose()
+        {
+            IsDisposed = true;
+        }
+    }
+
+    private class FakeMediaAccessor : IImageFileAccessor, IVideoFileAccessor, IAudioFileAccessor
     {
         public Task<ImageFileAccessorResult> GetImageAsync(string path)
             => Task.FromResult(new ImageFileAccessorResult { IsSuccessful = false, Image = null });

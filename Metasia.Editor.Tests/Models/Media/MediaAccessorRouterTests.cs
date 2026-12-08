@@ -179,7 +179,7 @@ namespace Metasia.Editor.Tests.Models.Media
             Assert.That(accessorA.ImageCallCount, Is.EqualTo(0));
         }
 
-        private sealed class DualAccessor : IMediaAccessor, IImageFileAccessor, IVideoFileAccessor, IAudioFileAccessor
+        internal sealed class DualAccessor : IMediaAccessor, IImageFileAccessor, IVideoFileAccessor, IAudioFileAccessor
         {
             private readonly bool _imageSuccessful;
             private readonly bool _videoSuccessful;
@@ -232,7 +232,7 @@ namespace Metasia.Editor.Tests.Models.Media
             public Task<AudioMediaInfoResult?> GetAudioMediaInfoAsync(string path) => Task.FromResult<AudioMediaInfoResult?>(null);
         }
 
-        private sealed class FakeSettingsService : ISettingsService
+        internal sealed class FakeSettingsService : ISettingsService
         {
             public EditorSettings CurrentSettings { get; private set; } = new();
             public event Action? SettingsChanged;

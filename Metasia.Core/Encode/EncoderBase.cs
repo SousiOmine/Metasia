@@ -188,17 +188,13 @@ public abstract class EncoderBase : IEncoder, IEncoderFailureInfo, IDisposable
 
         if (disposing)
         {
-            if (_request?.ImageFileAccessor is IDisposable disposableImageFileAccessor)
-            {
-                disposableImageFileAccessor.Dispose();
-            }
-
-            if (_request?.VideoFileAccessor is IDisposable disposableVideoFileAccessor)
-            {
-                disposableVideoFileAccessor.Dispose();
-            }
-
-            _request = null;
+            // EncodeRequest で受け取ったファイルアクセサーの所有権は呼び出し側にあり、
+            // エンコーダーは所有権を持たないためここでは破棄しない。
+            // MediaAccessorRouter のような共有アクセサーが渡される場合があり、
+            // 破棄すると他の利用者に影響する。
+            //
+            // _request も null にしない。実行中の GetFramesAsync や GetAudioChunkAsync が
+            // _request を参照し続けるため、null への代入は競合の原因となる。
         }
 
         _disposed = true;
