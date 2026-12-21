@@ -25,6 +25,7 @@ using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Services;
 using Metasia.Editor.Services.Audio;
 using Metasia.Editor.Abstractions.Notification;
+using Metasia.Editor.Abstractions.Projects;
 using Metasia.Editor.Services.PluginService;
 using Metasia.Editor.Services.Logging;
 using Metasia.Editor.Services.Rendering;
@@ -158,6 +159,7 @@ namespace Metasia.Editor
             });
 
             services.AddSingleton<IProjectState, ProjectState>();
+            services.AddSingleton<IProjectService, ProjectService>();
             services.AddSingleton<ISelectionState, SelectionState>();
             services.AddSingleton<IPlaybackState, PlaybackState>();
             services.AddSingleton<TimelineViewStateStore>();

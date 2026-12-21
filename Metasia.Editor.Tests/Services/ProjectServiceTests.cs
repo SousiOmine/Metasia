@@ -1,0 +1,159 @@
+using System.IO;
+using Metasia.Core.Objects;
+using Metasia.Core.Project;
+using Metasia.Core.Sounds;
+using Metasia.Editor.Models.FileSystem;
+using Metasia.Editor.Models.Projects;
+using Metasia.Editor.Models.States;
+using Metasia.Editor.Services;
+using NUnit.Framework;
+
+namespace Metasia.Editor.Tests.Services;
+
+[TestFixture]
+public class ProjectServiceTests
+{
+    private string _tempDirectory = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _tempDirectory = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        Directory.CreateDirectory(_tempDirectory);
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        Directory.Delete(_tempDirectory, true);
+    }
+
+    [Test]
+    public void RetrievalBeforeProjectLoad_ReturnsNullAndEmpty()
+    {
+        var state = new ProjectState();
+        var service = new ProjectService(state);
+
+        Assert.That(service.ProjectInfo, Is.Null);
+        Assert.That(service.Timelines, Is.Empty);
+        Assert.That(service.CurrentTimeline, Is.Null);
+    }
+
+    [Test]
+    public void RetrievalAfterProjectLoad_ReturnsProjectInfoTimelinesAndCurrentTimeline()
+    {
+        var state = new ProjectState();
+        var service = new ProjectService(state);
+        TimelineObject rootTimeline = new("RootTimeline");
+        TimelineObject secondTimeline = new("Timeline2");
+        MetasiaEditorProject project = CreateProject(rootTimeline.Id);
+        project.Timelines.Add(rootTimeline);
+        project.Timelines.Add(secondTimeline);
+
+        state.LoadProjectAsync(project).GetAwaiter().GetResult();
+
+        Assert.That(service.ProjectInfo, Is.Not.Null);
+        Assert.That(service.ProjectInfo!.Framerate, Is.EqualTo(24));
+        Assert.That(service.ProjectInfo.Size.Width, Is.EqualTo(1280));
+        Assert.That(service.ProjectInfo.Size.Height, Is.EqualTo(720));
+        Assert.That(service.ProjectInfo.AudioSamplingRate, Is.EqualTo(48000));
+        Assert.That(service.ProjectInfo.AudioChannels, Is.EqualTo(2));
+        Assert.That(service.ProjectInfo.AudioChannelLayout, Is.EqualTo(AudioChannelLayout.Stereo));
+        Assert.That(service.Timelines, Is.EqualTo(new[] { rootTimeline, secondTimeline }));
+        Assert.That(service.CurrentTimeline, Is.SameAs(rootTimeline));
+    }
+
+    [Test]
+    public void ProjectInfo_ReturnsSnapshotCopy()
+    {
+        var state = new ProjectState();
+        var service = new ProjectService(state);
+        TimelineObject rootTimeline = new("RootTimeline");
+        MetasiaEditorProject project = CreateProject(rootTimeline.Id);
+        project.Timelines.Add(rootTimeline);
+        state.LoadProjectAsync(project).GetAwaiter().GetResult();
+
+        ProjectInfo? firstRead = service.ProjectInfo;
+        firstRead!.Framerate = 60;
+        firstRead.Size = new SkiaSharp.SKSize(640, 360);
+
+        Assert.That(state.CurrentProjectInfo!.Framerate, Is.EqualTo(24));
+        Assert.That(state.CurrentProjectInfo.Size.Width, Is.EqualTo(1280));
+        Assert.That(service.ProjectInfo!.Framerate, Is.EqualTo(24));
+        Assert.That(service.ProjectInfo.Size.Width, Is.EqualTo(1280));
+    }
+
+    [Test]
+    public void Timelines_ReturnsSnapshotOfCurrentProject()
+    {
+        var state = new ProjectState();
+        var service = new ProjectService(state);
+        TimelineObject rootTimeline = new("RootTimeline");
+        TimelineObject addedLater = new("AddedLater");
+        MetasiaEditorProject project = CreateProject(rootTimeline.Id);
+        project.Timelines.Add(rootTimeline);
+        state.LoadProjectAsync(project).GetAwaiter().GetResult();
+
+        IReadOnlyList<TimelineObject> beforeAdd = service.Timelines;
+        project.Timelines.Add(addedLater);
+
+        Assert.That(beforeAdd, Is.EqualTo(new[] { rootTimeline }));
+        Assert.That(service.Timelines, Is.EqualTo(new[] { rootTimeline, addedLater }));
+        Assert.That(service.Timelines, Is.Not.SameAs(project.Timelines));
+    }
+
+    [Test]
+    public void ProjectAndTimelineEvents_AreForwarded()
+    {
+        var state = new ProjectState();
+        var service = new ProjectService(state);
+        int projectLoaded = 0;
+        int projectClosed = 0;
+        int settingsChanged = 0;
+        int timelineChanged = 0;
+        int currentTimelineChanged = 0;
+        service.ProjectLoaded += () => projectLoaded++;
+        service.ProjectClosed += () => projectClosed++;
+        service.ProjectSettingsChanged += () => settingsChanged++;
+        service.TimelineChanged += () => timelineChanged++;
+        service.CurrentTimelineChanged += () => currentTimelineChanged++;
+
+        TimelineObject rootTimeline = new("RootTimeline");
+        TimelineObject secondTimeline = new("Timeline2");
+        MetasiaEditorProject project = CreateProject(rootTimeline.Id);
+        project.Timelines.Add(rootTimeline);
+        project.Timelines.Add(secondTimeline);
+
+        state.LoadProjectAsync(project).GetAwaiter().GetResult();
+        state.ApplyProjectSettings(new ProjectSettings(
+            1280,
+            720,
+            24,
+            48000,
+            AudioChannelLayout.Stereo));
+        state.SetCurrentTimeline(secondTimeline);
+        state.NotifyTimelineChanged();
+        state.CloseProject();
+
+        Assert.That(projectLoaded, Is.EqualTo(1));
+        Assert.That(projectClosed, Is.EqualTo(1));
+        Assert.That(settingsChanged, Is.EqualTo(1));
+        Assert.That(timelineChanged, Is.EqualTo(1));
+        Assert.That(currentTimelineChanged, Is.EqualTo(1));
+    }
+
+    private MetasiaEditorProject CreateProject(string rootTimelineId)
+    {
+        return new MetasiaEditorProject(
+            new DirectoryEntity(_tempDirectory),
+            new MetasiaProjectFile
+            {
+                RootTimelineId = rootTimelineId,
+                Framerate = 24,
+                Resolution = new VideoResolution { Width = 1280, Height = 720 },
+                AudioSamplingRate = 48000,
+                AudioChannels = 2,
+                AudioChannelLayout = "Stereo"
+            });
+    }
+}

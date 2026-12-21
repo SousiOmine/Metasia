@@ -5,6 +5,7 @@ using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Hosting;
 using Metasia.Editor.Abstractions.Logging;
 using Metasia.Editor.Abstractions.Notification;
+using Metasia.Editor.Abstractions.Projects;
 using Metasia.Editor.Abstractions.States;
 
 namespace Metasia.Editor.Services.PluginService;
@@ -17,7 +18,8 @@ internal sealed class EditorHostContext : IEditorHostContext
         ITimelineViewStateStore timelineViewStateStore,
         IPlaybackState playbackState,
         INotificationService notificationService,
-        IPluginLogger logger)
+        IPluginLogger logger,
+        IProjectService projectService)
     {
         EditCommandManager = editCommandManager;
         SelectionState = selectionState;
@@ -25,6 +27,7 @@ internal sealed class EditorHostContext : IEditorHostContext
         PlaybackState = playbackState;
         NotificationService = notificationService;
         Logger = logger;
+        ProjectService = projectService;
     }
 
     public IEditCommandManager EditCommandManager { get; }
@@ -38,4 +41,6 @@ internal sealed class EditorHostContext : IEditorHostContext
     public INotificationService NotificationService { get; }
 
     public IPluginLogger Logger { get; }
+
+    public IProjectService ProjectService { get; }
 }

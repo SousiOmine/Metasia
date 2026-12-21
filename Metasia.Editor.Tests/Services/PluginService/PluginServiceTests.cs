@@ -11,10 +11,13 @@ using Metasia.Editor.Abstractions.Hosting;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Models.EditCommands;
+using Metasia.Editor.Models.FileSystem;
+using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Models.Media;
 using Metasia.Editor.Models.Settings;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Plugin;
+using Metasia.Editor.Services;
 using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Services.PluginService;
 using EditorPluginService = Metasia.Editor.Services.PluginService.PluginService;
@@ -197,10 +200,38 @@ public class PluginServiceTests
         Assert.That(plugin.HostContext.PlaybackState, Is.Not.Null);
         Assert.That(plugin.HostContext.NotificationService, Is.Not.Null);
         Assert.That(plugin.HostContext.Logger, Is.Not.Null);
+        Assert.That(plugin.HostContext.ProjectService, Is.Not.Null);
 
         var command = new TestEditCommand();
         plugin.HostContext.EditCommandManager.Execute(command);
         Assert.That(command.ExecuteCallCount, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task LoadPluginsAsync_PassesProjectServiceThatReadsProjectState()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var plugin = new CapturingEditorPlugin("plugin.a", "Plugin A");
+        var projectState = new ProjectState();
+        var project = new MetasiaEditorProject(
+            new DirectoryEntity(Path.GetTempPath()),
+            new MetasiaProjectFile());
+        var timeline = new TimelineObject("Main");
+        project.Timelines.Add(timeline);
+        await projectState.LoadProjectAsync(project);
+        var service = CreateService(
+            router,
+            new TypeRegistry(),
+            () => Task.FromResult<IEnumerable<IEditorPlugin>>([plugin]),
+            projectState: projectState);
+
+        await service.LoadPluginsAsync();
+
+        Assert.That(plugin.HostContext, Is.Not.Null);
+        Assert.That(plugin.HostContext!.ProjectService.CurrentTimeline, Is.SameAs(timeline));
+        Assert.That(plugin.HostContext.ProjectService.Timelines, Is.EqualTo(new[] { timeline }));
+        Assert.That(plugin.HostContext.ProjectService.ProjectInfo, Is.Not.Null);
     }
 
     [Test]
@@ -260,9 +291,10 @@ public class PluginServiceTests
         MediaAccessorRouter router,
         TypeRegistry registry,
         Func<Task<IEnumerable<IEditorPlugin>>>? pluginLoader = null,
-        TimeSpan? pluginInitializationTimeout = null)
+        TimeSpan? pluginInitializationTimeout = null,
+        IProjectState? projectState = null)
     {
-        var projectState = new ProjectState();
+        projectState ??= new ProjectState();
         return new EditorPluginService(
             router,
             registry,
@@ -270,6 +302,7 @@ public class PluginServiceTests
             new SelectionState(),
             new TimelineViewStateStore(),
             new FakePlaybackState(),
+            new ProjectService(projectState),
             new NotificationService(),
             pluginLoader,
             pluginInitializationTimeout: pluginInitializationTimeout);
