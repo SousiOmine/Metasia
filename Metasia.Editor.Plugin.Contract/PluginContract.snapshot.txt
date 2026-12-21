@@ -254,6 +254,7 @@ TYPE|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|base=none|interfaces
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|EditCommandManager|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Logging.IPluginLogger|Logger|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Notification.INotificationService|NotificationService|get|none
+PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Projects.IProjectService|ProjectService|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.States.IPlaybackState|PlaybackState|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.States.ISelectionState|SelectionState|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|TimelineViewStateStore|get|none
@@ -287,6 +288,15 @@ FIELD|Metasia.Editor.Abstractions.Notification.NotificationSeverity|public|Metas
 FIELD|Metasia.Editor.Abstractions.Notification.NotificationSeverity|public|Metasia.Editor.Abstractions.Notification.NotificationSeverity|Success
 FIELD|Metasia.Editor.Abstractions.Notification.NotificationSeverity|public|Metasia.Editor.Abstractions.Notification.NotificationSeverity|Warning
 FIELD|Metasia.Editor.Abstractions.Notification.NotificationSeverity|public|System.Int32|value__
+TYPE|Metasia.Editor.Abstractions.Projects.IProjectService|base=none|interfaces=
+EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.Action|CurrentTimelineChanged
+EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.Action|ProjectClosed
+EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.Action|ProjectLoaded
+EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.Action|ProjectSettingsChanged
+EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.Action|TimelineChanged
+PROPERTY|Metasia.Editor.Abstractions.Projects.IProjectService|Metasia.Core.Objects.TimelineObject|CurrentTimeline|get|none
+PROPERTY|Metasia.Editor.Abstractions.Projects.IProjectService|Metasia.Core.Project.ProjectInfo|ProjectInfo|get|none
+PROPERTY|Metasia.Editor.Abstractions.Projects.IProjectService|System.Collections.Generic.IReadOnlyList`1<Metasia.Core.Objects.TimelineObject>|Timelines|get|none
 TYPE|Metasia.Editor.Abstractions.States.IPlaybackState|base=none|interfaces=System.IDisposable
 EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.Action|PlaybackFrameChanged
 EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.Action|PlaybackPaused

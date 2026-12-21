@@ -1,6 +1,7 @@
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Logging;
 using Metasia.Editor.Abstractions.Notification;
+using Metasia.Editor.Abstractions.Projects;
 using Metasia.Editor.Abstractions.States;
 
 namespace Metasia.Editor.Abstractions.Hosting;
@@ -18,4 +19,6 @@ public interface IEditorHostContext
     INotificationService NotificationService { get; }
 
     IPluginLogger Logger { get; }
+
+    IProjectService ProjectService { get; }
 }

@@ -20,6 +20,7 @@ using Metasia.Core.Sounds;
 using Metasia.Core.Xml;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Notification;
+using Metasia.Editor.Abstractions.Projects;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Models;
 using Metasia.Editor.Models.Media;
@@ -54,6 +55,7 @@ namespace Metasia.Editor.Services.PluginService
         private readonly ISelectionState _selectionState;
         private readonly ITimelineViewStateStore _timelineViewStateStore;
         private readonly IPlaybackState _playbackState;
+        private readonly IProjectService _projectService;
         private readonly List<PluginLoadError> _pluginLoadErrors = [];
         private readonly TimeSpan _pluginInitializationTimeout;
         private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
@@ -71,6 +73,7 @@ namespace Metasia.Editor.Services.PluginService
             ISelectionState selectionState,
             ITimelineViewStateStore timelineViewStateStore,
             IPlaybackState playbackState,
+            IProjectService projectService,
             INotificationService notificationService,
             Func<Task<IEnumerable<IEditorPlugin>>>? pluginLoader = null,
             ILogger<PluginService>? logger = null,
@@ -86,6 +89,7 @@ namespace Metasia.Editor.Services.PluginService
             _selectionState = selectionState;
             _timelineViewStateStore = timelineViewStateStore;
             _playbackState = playbackState;
+            _projectService = projectService;
             _pluginInitializationTimeout = pluginInitializationTimeout ?? TimeSpan.FromSeconds(30);
             _pluginLoader = pluginLoader ?? (() => PluginLoader.LoadEditorPluginsAsync(error => _pluginLoadErrors.Add(error)));
         }
@@ -176,7 +180,8 @@ namespace Metasia.Editor.Services.PluginService
                         _timelineViewStateStore,
                         _playbackState,
                         _notificationService,
-                        new PluginLoggerAdapter(pluginLogger));
+                        new PluginLoggerAdapter(pluginLogger),
+                        _projectService);
 
                     using var initializationCts = new CancellationTokenSource(_pluginInitializationTimeout);
                     await plugin.InitializeAsync(hostContext, initializationCts.Token)
