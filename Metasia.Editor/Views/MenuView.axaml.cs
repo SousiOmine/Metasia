@@ -31,6 +31,7 @@ namespace Metasia.Editor.Views
         private IDisposable? _openPluginSettingsHandlerDisposable;
         private IDisposable? _openNotificationsHandlerDisposable;
         private IDisposable? _aboutHandlerDisposable;
+        private IDisposable? _confirmHandlerDisposable;
 
         public MenuView()
         {
@@ -48,6 +49,7 @@ namespace Metasia.Editor.Views
             _openPluginSettingsHandlerDisposable?.Dispose();
             _aboutHandlerDisposable?.Dispose();
             _openNotificationsHandlerDisposable?.Dispose();
+            _confirmHandlerDisposable?.Dispose();
             _newProjectHandlerDisposable = null;
             _outputHandlerDisposable = null;
             _projectSettingsHandlerDisposable = null;
@@ -60,6 +62,7 @@ namespace Metasia.Editor.Views
             _openPluginSettingsHandlerDisposable = null;
             _aboutHandlerDisposable = null;
             _openNotificationsHandlerDisposable = null;
+            _confirmHandlerDisposable = null;
 
             if (_viewModel is not { } viewModel)
             {
@@ -251,6 +254,27 @@ namespace Metasia.Editor.Views
                 }
             });
 
+            _confirmHandlerDisposable = viewModel.ConfirmInteraction.RegisterHandler(async interaction =>
+            {
+                try
+                {
+                    if (TopLevel.GetTopLevel(this) is Window window)
+                    {
+                        interaction.SetOutput(await ConfirmDialog.ShowAsync(window, interaction.Input));
+                    }
+                    else
+                    {
+                        interaction.SetOutput(ConfirmDialogResult.Cancel);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    AppLogging.For<MenuView>().LogError(ex, "確認ダイアログの表示に失敗しました。");
+                    NotifyError("確認ダイアログ失敗", $"確認ダイアログの表示に失敗しました。\n{ex.Message}");
+                    interaction.SetOutput(ConfirmDialogResult.Cancel);
+                }
+            });
+
             _openNotificationsHandlerDisposable = viewModel.OpenNotificationsInteraction.RegisterHandler(interaction =>
             {
                 try
@@ -305,6 +329,7 @@ namespace Metasia.Editor.Views
             _openPluginSettingsHandlerDisposable?.Dispose();
             _openNotificationsHandlerDisposable?.Dispose();
             _aboutHandlerDisposable?.Dispose();
+            _confirmHandlerDisposable?.Dispose();
             _newProjectHandlerDisposable = null;
             _outputHandlerDisposable = null;
             _projectSettingsHandlerDisposable = null;
@@ -317,6 +342,7 @@ namespace Metasia.Editor.Views
             _openPluginSettingsHandlerDisposable = null;
             _openNotificationsHandlerDisposable = null;
             _aboutHandlerDisposable = null;
+            _confirmHandlerDisposable = null;
 
             DataContextChanged -= OnDataContextChanged;
 

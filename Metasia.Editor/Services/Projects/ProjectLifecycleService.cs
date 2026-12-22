@@ -16,22 +16,26 @@ using Metasia.Editor.Models.ProjectGenerate;
 using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Services.Editing;
+using Microsoft.Extensions.Logging;
 using SkiaSharp;
 
 namespace Metasia.Editor.Services.Projects;
 
 /// <summary>
-/// <see cref="IProjectLifecycleService"/>の実装。
-/// 新規作成、読み込み、保存を既存のプロジェクト生成・保存読み込み処理で行い、
+/// <see cref="IProjectLifecycleService"/>と<see cref="IProjectSnapshotService"/>の実装。
+/// 新規作成、読み込み、保存、自動保存・復元を既存のプロジェクト生成・保存読み込み処理で行い、
 /// プロジェクトの切り替え時には編集履歴、再生、選択状態をリセットする。
+/// 保存はUIスレッドでスナップショットを作り、ファイルへの書き出しは別スレッドで行う。
 /// </summary>
-public sealed class ProjectLifecycleService : IProjectLifecycleService
+public sealed class ProjectLifecycleService : IProjectLifecycleService, IProjectSnapshotService
 {
     private readonly IProjectState _projectState;
     private readonly IEditingService _editingService;
     private readonly IPlaybackState _playbackState;
     private readonly ISelectionState _selectionState;
     private readonly Func<bool> _isOnUiThread;
+    private readonly ILogger<ProjectLifecycleService>? _logger;
+    private readonly Func<ProjectSaveSnapshot, string, Task> _writeSnapshotAsync;
     private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
 
     public ProjectLifecycleService(
@@ -39,7 +43,9 @@ public sealed class ProjectLifecycleService : IProjectLifecycleService
         IEditingService editingService,
         IPlaybackState playbackState,
         ISelectionState selectionState,
-        Func<bool>? isOnUiThread = null)
+        Func<bool>? isOnUiThread = null,
+        ILogger<ProjectLifecycleService>? logger = null,
+        Func<ProjectSaveSnapshot, string, Task>? writeSnapshotAsync = null)
     {
         ArgumentNullException.ThrowIfNull(projectState);
         ArgumentNullException.ThrowIfNull(editingService);
@@ -51,6 +57,9 @@ public sealed class ProjectLifecycleService : IProjectLifecycleService
         _playbackState = playbackState;
         _selectionState = selectionState;
         _isOnUiThread = isOnUiThread ?? DefaultIsOnUiThread;
+        _logger = logger;
+        _writeSnapshotAsync = writeSnapshotAsync
+            ?? ((snapshot, path) => Task.Run(() => ProjectSaveLoadManager.WriteSnapshot(snapshot, path)));
     }
 
     public string? CurrentProjectFilePath
@@ -159,19 +168,7 @@ public sealed class ProjectLifecycleService : IProjectLifecycleService
             }
 
             var warnings = new List<string>();
-            MetasiaEditorProject project = await Task.Run(() =>
-            {
-                try
-                {
-                    MetasiaEditorProject loaded = ProjectSaveLoadManager.Load(fullPath, warnings);
-                    loaded.ProjectFilePath = fullPath;
-                    return loaded;
-                }
-                catch (Exception ex) when (ex is not IOException and not InvalidDataException and not UnauthorizedAccessException)
-                {
-                    throw new InvalidDataException("プロジェクトファイルの内容が不正です。", ex);
-                }
-            }).ConfigureAwait(true);
+            MetasiaEditorProject project = await Task.Run(() => LoadProjectOrThrow(fullPath, fullPath, warnings)).ConfigureAwait(true);
 
             cancellationToken.ThrowIfCancellationRequested();
             await SwitchProjectAsync(project).ConfigureAwait(true);
@@ -203,8 +200,14 @@ public sealed class ProjectLifecycleService : IProjectLifecycleService
             }
 
             string fullPath = NormalizeFilePath(currentPath, nameof(project.ProjectFilePath));
-            ProjectSaveLoadManager.Save(project, fullPath);
-            _projectState.MarkProjectSaved();
+            bool unchanged = await WriteProjectSnapshotAsync(project, fullPath).ConfigureAwait(true);
+            if (unchanged)
+            {
+                _projectState.MarkProjectSaved();
+            }
+
+            // 保存できたので、このプロジェクトの自動保存データは不要になる
+            DeleteAutoSaveFileCore(fullPath);
         }
         finally
         {
@@ -239,12 +242,26 @@ public sealed class ProjectLifecycleService : IProjectLifecycleService
 
             MetasiaEditorProject project = _projectState.CurrentProject
                 ?? throw new InvalidOperationException("プロジェクトが開かれていません。");
-            var directoryEntity = new DirectoryEntity(directory);
-            ProjectSaveLoadManager.Save(project, fullPath);
+            string? oldPath = project.ProjectFilePath;
+            bool unchanged = await WriteProjectSnapshotAsync(project, fullPath).ConfigureAwait(true);
+            if (!ReferenceEquals(_projectState.CurrentProject, project))
+            {
+                return;
+            }
 
             project.ProjectFilePath = fullPath;
-            project.ProjectPath = directoryEntity;
-            _projectState.MarkProjectSaved();
+            project.ProjectPath = new DirectoryEntity(directory);
+            if (unchanged)
+            {
+                _projectState.MarkProjectSaved();
+            }
+
+            // 保存できたので、新旧の保存先に対応する自動保存データは不要になる
+            DeleteAutoSaveFileCore(fullPath);
+            if (!string.IsNullOrWhiteSpace(oldPath) && !IsSamePath(oldPath, fullPath))
+            {
+                DeleteAutoSaveFileCore(oldPath);
+            }
         }
         finally
         {
@@ -252,8 +269,135 @@ public sealed class ProjectLifecycleService : IProjectLifecycleService
         }
     }
 
+    public async Task<bool> SaveSnapshotAsync(
+        string filePath,
+        MetasiaEditorProject? expectedProject = null,
+        bool requireUnsavedChanges = false,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureOnUiThread();
+        EnsureNotEditing();
+        string fullPath = NormalizeFilePath(filePath, nameof(filePath));
+        cancellationToken.ThrowIfCancellationRequested();
+        await _lifecycleGate.WaitAsync(cancellationToken).ConfigureAwait(true);
+        try
+        {
+            EnsureNotEditing();
+            cancellationToken.ThrowIfCancellationRequested();
+
+            MetasiaEditorProject project = _projectState.CurrentProject
+                ?? throw new InvalidOperationException("プロジェクトが開かれていません。");
+
+            // 排他の待ち合わせ中にプロジェクトが切り替わった場合、別のプロジェクトの内容を書き出さない
+            if (expectedProject is not null && !ReferenceEquals(project, expectedProject))
+            {
+                return false;
+            }
+
+            // 待ち合わせ中に保存済みになった場合など、書き出す必要がなくなっていれば書き出さない
+            if (requireUnsavedChanges && !_projectState.IsDirty)
+            {
+                return false;
+            }
+
+            EnsureParentDirectoryExists(fullPath);
+
+            // ドラッグなどでプレビュー中の状態は未確定なので書き出さない
+            if (IsPreviewActive())
+            {
+                return false;
+            }
+
+            ProjectSaveSnapshot snapshot = ProjectSaveLoadManager.CaptureSnapshot(project);
+            await _writeSnapshotAsync(snapshot, fullPath).ConfigureAwait(true);
+            return true;
+        }
+        finally
+        {
+            _lifecycleGate.Release();
+        }
+    }
+
+    public string GetAutoSaveFilePath(string projectFilePath)
+    {
+        EnsureOnUiThread();
+        return ProjectAutoSaveFiles.GetPath(NormalizeFilePath(projectFilePath, nameof(projectFilePath)));
+    }
+
+    public bool HasAutoSaveData(string projectFilePath)
+    {
+        EnsureOnUiThread();
+        return File.Exists(GetAutoSaveFilePath(projectFilePath));
+    }
+
+    public async Task<IReadOnlyList<string>> RestoreAutoSaveAsync(
+        string projectFilePath,
+        bool discardUnsavedChanges = false,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureOnUiThread();
+        EnsureNotEditing();
+        string fullPath = NormalizeFilePath(projectFilePath, nameof(projectFilePath));
+        string autoSavePath = ProjectAutoSaveFiles.GetPath(fullPath);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!File.Exists(autoSavePath))
+        {
+            throw new FileNotFoundException($"自動保存ファイルが見つかりません: {autoSavePath}", autoSavePath);
+        }
+        await _lifecycleGate.WaitAsync(cancellationToken).ConfigureAwait(true);
+        try
+        {
+            EnsureNotEditing();
+            cancellationToken.ThrowIfCancellationRequested();
+            EnsureCanReplaceProject(discardUnsavedChanges);
+            if (!File.Exists(autoSavePath))
+            {
+                throw new FileNotFoundException($"自動保存ファイルが見つかりません: {autoSavePath}", autoSavePath);
+            }
+
+            var warnings = new List<string>();
+            MetasiaEditorProject project = await Task.Run(() => LoadProjectOrThrow(autoSavePath, fullPath, warnings)).ConfigureAwait(true);
+
+            cancellationToken.ThrowIfCancellationRequested();
+            await SwitchProjectAsync(project).ConfigureAwait(true);
+
+            // 自動保存データから復元した内容は、まだファイルへ保存していない変更として扱う
+            _projectState.IsDirty = true;
+            return warnings;
+        }
+        finally
+        {
+            _lifecycleGate.Release();
+        }
+    }
+
+    public void DeleteAutoSaveData(string projectFilePath)
+    {
+        EnsureOnUiThread();
+        EnsureNotEditing();
+        DeleteAutoSaveFileCore(NormalizeFilePath(projectFilePath, nameof(projectFilePath)));
+    }
+
+    /// <summary>
+    /// プロジェクトのスナップショットを書き出す。
+    /// スナップショットはUIスレッドで作り、ファイルへの書き出しを待つ。
+    /// </summary>
+    /// <returns>書き出し中にプロジェクトが切り替わらず、かつ編集も加わらなかった場合true</returns>
+    private async Task<bool> WriteProjectSnapshotAsync(MetasiaEditorProject project, string fullPath)
+    {
+        long changeVersion = _projectState.ChangeVersion;
+        ProjectSaveSnapshot snapshot = ProjectSaveLoadManager.CaptureSnapshot(project);
+
+        await _writeSnapshotAsync(snapshot, fullPath).ConfigureAwait(true);
+
+        return ReferenceEquals(_projectState.CurrentProject, project)
+            && _projectState.ChangeVersion == changeVersion;
+    }
+
     private async Task SwitchProjectAsync(MetasiaEditorProject project)
     {
+        string? previousPath = _projectState.CurrentProject?.ProjectFilePath;
+
         _editingService.ClearHistory();
         if (_playbackState.IsPlaying)
         {
@@ -262,6 +406,64 @@ public sealed class ProjectLifecycleService : IProjectLifecycleService
         _selectionState.ClearSelectedClips();
         _selectionState.ClearSelectedLayer();
         await _projectState.LoadProjectAsync(project).ConfigureAwait(true);
+
+        // 置き換え前のプロジェクトの自動保存データは破棄したので残さない
+        if (!string.IsNullOrWhiteSpace(previousPath) && !IsSamePath(previousPath, project.ProjectFilePath))
+        {
+            DeleteAutoSaveFileCore(previousPath);
+        }
+    }
+
+    private void DeleteAutoSaveFileCore(string projectFilePath)
+    {
+        string autoSavePath = ProjectAutoSaveFiles.GetPath(projectFilePath);
+        try
+        {
+            if (File.Exists(autoSavePath))
+            {
+                File.Delete(autoSavePath);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger?.LogWarning(ex, "自動保存ファイルを削除できませんでした: {AutoSavePath}", autoSavePath);
+        }
+    }
+
+    private bool IsPreviewActive()
+    {
+        return _editingService is EditingService editingService && editingService.IsPreviewActive;
+    }
+
+    private static MetasiaEditorProject LoadProjectOrThrow(string loadPath, string projectFilePath, List<string> warnings)
+    {
+        try
+        {
+            MetasiaEditorProject loaded = ProjectSaveLoadManager.Load(loadPath, warnings);
+            loaded.ProjectFilePath = projectFilePath;
+            return loaded;
+        }
+        catch (Exception ex) when (ex is not IOException and not InvalidDataException and not UnauthorizedAccessException)
+        {
+            throw new InvalidDataException("プロジェクトファイルの内容が不正です。", ex);
+        }
+    }
+
+    private static bool IsSamePath(string? first, string? second)
+    {
+        if (first is null || second is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            return string.Equals(Path.GetFullPath(first), Path.GetFullPath(second), StringComparison.Ordinal);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return false;
+        }
     }
 
     private void EnsureCanReplaceProject(bool discardUnsavedChanges)

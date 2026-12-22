@@ -5,6 +5,7 @@ using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Metasia.Core.Objects;
+using Metasia.Core.Objects.Clips;
 using Metasia.Core.Project;
 using Metasia.Core.Render.Cache;
 using Metasia.Editor.Abstractions.EditCommands;
@@ -15,6 +16,7 @@ using Metasia.Editor.Models.ProjectGenerate;
 using Metasia.Editor.Plugin;
 using Metasia.Editor.Services;
 using Metasia.Editor.Services.Editing;
+using Metasia.Editor.Services.Projects;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Services.PluginService;
 using Metasia.Editor.ViewModels;
@@ -24,12 +26,36 @@ using Metasia.Editor.ViewModels.Timeline;
 using ReactiveUI;
 using System.Reactive;
 using SkiaSharp;
+using System.IO;
+using Avalonia.Platform.Storage;
+using Moq;
+using Metasia.Editor.Models;
+using Metasia.Editor.Models.FileSystem;
+using Metasia.Editor.Models.Projects;
 
 namespace Metasia.Editor.Tests.ViewModels;
 
 [TestFixture]
 public class MenuViewModelTests
 {
+    private string _tempDirectory = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _tempDirectory = Path.Combine(Path.GetTempPath(), "metasia-menu-tests-" + Path.GetRandomFileName());
+        Directory.CreateDirectory(_tempDirectory);
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        if (Directory.Exists(_tempDirectory))
+        {
+            Directory.Delete(_tempDirectory, true);
+        }
+    }
+
     [Test]
     public async Task OpenNotifications_InvokesNotificationInteraction()
     {
@@ -91,14 +117,254 @@ public class MenuViewModelTests
         Assert.That(notificationService.Notifications[0].Title, Is.EqualTo("新規プロジェクト作成失敗"));
     }
 
+    [Test]
+    public async Task CreateNewProject_UsesSelectedSettingsThroughLifecycleService()
+    {
+        var notificationService = new FakeNotificationService();
+        using var notificationCenter = new NotificationCenterViewModel(notificationService);
+        var projectState = new ProjectState();
+        using var viewModel = CreateViewModel(notificationService, notificationCenter, projectState);
+        viewModel.NewProjectInteraction.RegisterHandler(interaction =>
+        {
+            interaction.SetOutput((true, new ProjectInfo(24, new SKSize(640, 360), 48000, 2), (MetasiaProject?)null));
+        });
+
+        viewModel.CreateNewProject.Execute(null);
+
+        await WaitUntilAsync(() => projectState.CurrentProject is not null);
+        Assert.That(projectState.CurrentProjectInfo!.Framerate, Is.EqualTo(24));
+        Assert.That(projectState.CurrentProjectInfo.Size.Width, Is.EqualTo(640));
+        Assert.That(projectState.CurrentProjectInfo.Size.Height, Is.EqualTo(360));
+        Assert.That(projectState.CurrentProjectInfo.AudioSamplingRate, Is.EqualTo(48000));
+        Assert.That(projectState.CurrentProjectInfo.AudioChannelLayout, Is.EqualTo(Metasia.Core.Sounds.AudioChannelLayout.Stereo));
+        Assert.That(projectState.CurrentProject!.ProjectFilePath, Is.Null);
+    }
+
+    [Test]
+    public async Task CreateNewProject_WhenDirtyAndUserCancels_DoesNotOpenNewProjectDialog()
+    {
+        var notificationService = new FakeNotificationService();
+        using var notificationCenter = new NotificationCenterViewModel(notificationService);
+        var projectState = new ProjectState();
+        MetasiaEditorProject original = CreateProject("Original");
+        await projectState.LoadProjectAsync(original);
+        projectState.IsDirty = true;
+        using var viewModel = CreateViewModel(notificationService, notificationCenter, projectState);
+        bool dialogShown = false;
+        viewModel.NewProjectInteraction.RegisterHandler(interaction =>
+        {
+            dialogShown = true;
+            interaction.SetOutput((false, new ProjectInfo(30, new SKSize(640, 360), 44100, 2), (MetasiaProject?)null));
+        });
+        int confirmCount = 0;
+        viewModel.ConfirmInteraction.RegisterHandler(interaction =>
+        {
+            confirmCount++;
+            interaction.SetOutput(ConfirmDialogResult.Cancel);
+        });
+
+        viewModel.CreateNewProject.Execute(null);
+
+        await WaitUntilAsync(() => confirmCount == 1);
+        await Task.Delay(50);
+        Assert.That(dialogShown, Is.False);
+        Assert.That(projectState.CurrentProject, Is.SameAs(original));
+        Assert.That(projectState.IsDirty, Is.True);
+    }
+
+    [Test]
+    public async Task CreateNewProject_WhenDirtyAndUserDiscards_CreatesNewProject()
+    {
+        var notificationService = new FakeNotificationService();
+        using var notificationCenter = new NotificationCenterViewModel(notificationService);
+        var projectState = new ProjectState();
+        await projectState.LoadProjectAsync(CreateProject("Original"));
+        projectState.IsDirty = true;
+        using var viewModel = CreateViewModel(notificationService, notificationCenter, projectState);
+        viewModel.NewProjectInteraction.RegisterHandler(interaction =>
+            interaction.SetOutput((true, new ProjectInfo(30, new SKSize(640, 360), 44100, 2), (MetasiaProject?)null)));
+        viewModel.ConfirmInteraction.RegisterHandler(interaction =>
+            interaction.SetOutput(ConfirmDialogResult.Secondary));
+
+        viewModel.CreateNewProject.Execute(null);
+
+        await WaitUntilAsync(() => projectState.CurrentProject is not null && projectState.CurrentProjectInfo!.Size.Width == 640);
+        Assert.That(projectState.IsDirty, Is.False);
+        Assert.That(notificationService.Notifications, Is.Empty);
+    }
+
+    [Test]
+    public async Task LoadEditingProject_WhenDirtyAndUserCancels_KeepsCurrentProject()
+    {
+        var notificationService = new FakeNotificationService();
+        using var notificationCenter = new NotificationCenterViewModel(notificationService);
+        var projectState = new ProjectState();
+        MetasiaEditorProject original = CreateProject("Original");
+        await projectState.LoadProjectAsync(original);
+        projectState.IsDirty = true;
+        string openedPath = SaveProjectToFile("open-cancel.mtpj", "Opened");
+        var fileDialogService = new FakeFileDialogService { OpenFilePath = openedPath };
+        using var viewModel = CreateViewModel(notificationService, notificationCenter, projectState, fileDialogService);
+        int confirmCount = 0;
+        viewModel.ConfirmInteraction.RegisterHandler(interaction =>
+        {
+            confirmCount++;
+            interaction.SetOutput(ConfirmDialogResult.Cancel);
+        });
+
+        viewModel.LoadEditingProject.Execute(null);
+
+        await WaitUntilAsync(() => confirmCount == 1);
+        await Task.Delay(50);
+        Assert.That(projectState.CurrentProject, Is.SameAs(original));
+        Assert.That(projectState.IsDirty, Is.True);
+        Assert.That(notificationService.Notifications, Is.Empty);
+    }
+
+    [Test]
+    public async Task LoadEditingProject_WhenDirtyAndUserDiscards_OpensSelectedProject()
+    {
+        var notificationService = new FakeNotificationService();
+        using var notificationCenter = new NotificationCenterViewModel(notificationService);
+        var projectState = new ProjectState();
+        MetasiaEditorProject original = CreateProject("Original");
+        await projectState.LoadProjectAsync(original);
+        projectState.IsDirty = true;
+        string openedPath = SaveProjectToFile("open-discard.mtpj", "Opened");
+        var fileDialogService = new FakeFileDialogService { OpenFilePath = openedPath };
+        using var viewModel = CreateViewModel(notificationService, notificationCenter, projectState, fileDialogService);
+        viewModel.ConfirmInteraction.RegisterHandler(interaction =>
+            interaction.SetOutput(ConfirmDialogResult.Secondary));
+
+        viewModel.LoadEditingProject.Execute(null);
+
+        await WaitUntilAsync(() => projectState.CurrentTimeline?.Id == "Opened");
+        Assert.That(projectState.CurrentProject!.ProjectFilePath, Is.EqualTo(Path.GetFullPath(openedPath)));
+        Assert.That(projectState.IsDirty, Is.False);
+    }
+
+    [Test]
+    public async Task LoadEditingProject_WhenDirtyAndUserSaves_SavesBeforeOpening()
+    {
+        var notificationService = new FakeNotificationService();
+        using var notificationCenter = new NotificationCenterViewModel(notificationService);
+        var projectState = new ProjectState();
+        string originalPath = SaveProjectToFile("save-then-open.mtpj", "Original");
+        MetasiaEditorProject original = ProjectSaveLoadManager.Load(originalPath);
+        original.ProjectFilePath = Path.GetFullPath(originalPath);
+        await projectState.LoadProjectAsync(original);
+        original.Timelines[0].Layers.Add(new LayerObject("BeforeOpen", "Before Open"));
+        projectState.IsDirty = true;
+        string openedPath = SaveProjectToFile("save-then-open-target.mtpj", "Opened");
+        var fileDialogService = new FakeFileDialogService { OpenFilePath = openedPath };
+        using var viewModel = CreateViewModel(notificationService, notificationCenter, projectState, fileDialogService);
+        viewModel.ConfirmInteraction.RegisterHandler(interaction =>
+            interaction.SetOutput(ConfirmDialogResult.Primary));
+
+        viewModel.LoadEditingProject.Execute(null);
+
+        await WaitUntilAsync(() => projectState.CurrentTimeline?.Id == "Opened");
+        Assert.That(ProjectSaveLoadManager.Load(originalPath).Timelines[0].Layers.Any(layer => layer.Id == "BeforeOpen"), Is.True);
+    }
+
+    [Test]
+    public async Task LoadEditingProject_WithAutoSaveData_RestoresAutoSaveData()
+    {
+        var notificationService = new FakeNotificationService();
+        using var notificationCenter = new NotificationCenterViewModel(notificationService);
+        var projectState = new ProjectState();
+        string filePath = SaveProjectToFile("open-recovery.mtpj", "Original");
+        string autoSavePath = filePath + ".autosave";
+        MetasiaEditorProject recovered = CreateProject("Original");
+        recovered.Timelines[0].Layers.Add(new LayerObject("Recovered", "Recovered"));
+        ProjectSaveLoadManager.Save(recovered, autoSavePath);
+        var fileDialogService = new FakeFileDialogService { OpenFilePath = filePath };
+        using var viewModel = CreateViewModel(notificationService, notificationCenter, projectState, fileDialogService);
+        viewModel.ConfirmInteraction.RegisterHandler(interaction =>
+            interaction.SetOutput(ConfirmDialogResult.Primary));
+
+        viewModel.LoadEditingProject.Execute(null);
+
+        await WaitUntilAsync(() => projectState.CurrentProject is not null && projectState.IsDirty);
+        Assert.That(projectState.CurrentProject!.ProjectFilePath, Is.EqualTo(Path.GetFullPath(filePath)));
+        Assert.That(projectState.CurrentTimeline!.Layers.Any(layer => layer.Id == "Recovered"), Is.True);
+    }
+
+    [Test]
+    public async Task SaveEditingProject_WithPath_SavesCurrentProject()
+    {
+        var notificationService = new FakeNotificationService();
+        using var notificationCenter = new NotificationCenterViewModel(notificationService);
+        var projectState = new ProjectState();
+        string filePath = SaveProjectToFile("save-with-path.mtpj", "Original");
+        MetasiaEditorProject project = ProjectSaveLoadManager.Load(filePath);
+        project.ProjectFilePath = Path.GetFullPath(filePath);
+        await projectState.LoadProjectAsync(project);
+        project.Timelines[0].Layers.Add(new LayerObject("SavedLayer", "Saved Layer"));
+        projectState.IsDirty = true;
+        using var viewModel = CreateViewModel(notificationService, notificationCenter, projectState);
+
+        viewModel.SaveEditingProject.Execute(null);
+
+        await WaitUntilAsync(() => !projectState.IsDirty);
+        Assert.That(ProjectSaveLoadManager.Load(filePath).Timelines[0].Layers.Any(layer => layer.Id == "SavedLayer"), Is.True);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (!condition())
+        {
+            if (DateTime.UtcNow > deadline)
+            {
+                Assert.Fail("条件が時間内に満たされませんでした。");
+            }
+            await Task.Delay(10);
+        }
+    }
+
+    private static MetasiaEditorProject CreateProject(string rootTimelineId)
+    {
+        var timeline = new TimelineObject(rootTimelineId);
+        var layer = new LayerObject("Layer1", "Layer 1");
+        layer.Objects.Add(new ClipObject("Clip1") { StartFrame = 0, EndFrame = 30 });
+        timeline.Layers.Add(layer);
+        var project = new MetasiaEditorProject(
+            new DirectoryEntity(Path.GetTempPath()),
+            new MetasiaProjectFile
+            {
+                RootTimelineId = rootTimelineId,
+                Framerate = 30,
+                Resolution = new VideoResolution { Width = 640, Height = 360 },
+                AudioSamplingRate = 44100,
+                AudioChannels = 2,
+                AudioChannelLayout = "Stereo"
+            });
+        project.Timelines.Add(timeline);
+        return project;
+    }
+
+    private string SaveProjectToFile(string fileName, string rootTimelineId)
+    {
+        string path = Path.Combine(_tempDirectory, fileName);
+        ProjectSaveLoadManager.Save(CreateProject(rootTimelineId), path);
+        return path;
+    }
+
     private static MenuViewModel CreateViewModel(
         FakeNotificationService notificationService,
         NotificationCenterViewModel notificationCenterViewModel,
-        ProjectState? projectState = null)
+        ProjectState? projectState = null,
+        FakeFileDialogService? fileDialogService = null)
     {
         projectState ??= new ProjectState();
         var selectionState = new SelectionState();
+        var playbackState = new FakePlaybackState();
         var editCommandManager = new EditCommandManager(projectState);
+        var editingService = new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry());
+        var lifecycleService = new ProjectLifecycleService(projectState, editingService, playbackState, selectionState);
+        fileDialogService ??= new FakeFileDialogService();
+        var projectUiWorkflow = new ProjectUiWorkflow(lifecycleService, lifecycleService, fileDialogService);
 
         // プレイヤーとタイムラインはプロジェクト読み込み時にViewModelを生成するため、
         // メニューの状態確認テストでは別のProjectStateを使い、ダミーfactoryの例外を避ける。
@@ -118,16 +384,18 @@ public class MenuViewModelTests
             playerParentViewModel,
             timelineParentViewModel,
             new FakeKeyBindingService(),
-            new FakeFileDialogService(),
-            new FakePlaybackState(),
+            fileDialogService,
+            playbackState,
             projectState,
-            new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()),
+            editingService,
             new FakeNewProjectViewModelFactory(),
             new DummyOutputViewModelFactory(),
             new DummyProjectSettingsViewModelFactory(),
             new FakePluginService(),
             notificationService,
-            notificationCenterViewModel);
+            notificationCenterViewModel,
+            lifecycleService,
+            projectUiWorkflow);
     }
 
     private sealed class FakeNotificationService : INotificationService
@@ -228,10 +496,30 @@ public class MenuViewModelTests
 
     private sealed class FakeFileDialogService : IFileDialogService
     {
-        public Task<Avalonia.Platform.Storage.IStorageFile?> OpenFileDialogAsync() => Task.FromResult<Avalonia.Platform.Storage.IStorageFile?>(null);
-        public Task<Avalonia.Platform.Storage.IStorageFile?> OpenFileDialogAsync(string title, string[] patterns) => Task.FromResult<Avalonia.Platform.Storage.IStorageFile?>(null);
-        public Task<Avalonia.Platform.Storage.IStorageFile?> SaveFileDialogAsync(string title, string[] extensions, string defaultExtension = "") => Task.FromResult<Avalonia.Platform.Storage.IStorageFile?>(null);
-        public Task<Avalonia.Platform.Storage.IStorageFolder?> OpenFolderDialogAsync() => Task.FromResult<Avalonia.Platform.Storage.IStorageFolder?>(null);
+        public string? OpenFilePath { get; set; }
+        public string? SaveFilePath { get; set; }
+
+        public Task<IStorageFile?> OpenFileDialogAsync() => Task.FromResult<IStorageFile?>(null);
+
+        public Task<IStorageFile?> OpenFileDialogAsync(string title, string[] patterns)
+            => Task.FromResult(CreateStorageFile(OpenFilePath));
+
+        public Task<IStorageFile?> SaveFileDialogAsync(string title, string[] extensions, string defaultExtension = "")
+            => Task.FromResult(CreateStorageFile(SaveFilePath));
+
+        public Task<IStorageFolder?> OpenFolderDialogAsync() => Task.FromResult<IStorageFolder?>(null);
+
+        private static IStorageFile? CreateStorageFile(string? path)
+        {
+            if (path is null)
+            {
+                return null;
+            }
+
+            var file = new Mock<IStorageFile>();
+            file.SetupGet(f => f.Path).Returns(new Uri(Path.GetFullPath(path)));
+            return file.Object;
+        }
     }
 
     private sealed class FakeKeyBindingService : IKeyBindingService

@@ -15,7 +15,9 @@ using Metasia.Editor.Models;
 using Metasia.Editor.Models.FileSystem;
 using Metasia.Editor.Services;
 using Metasia.Editor.Abstractions.Notification;
+using Metasia.Editor.Services.Projects;
 using Metasia.Editor.ViewModels;
+using Metasia.Editor.ViewModels.Dialogs;
 using Metasia.Editor.Views.Dialogs;
 using System.IO;
 
@@ -29,6 +31,7 @@ namespace Metasia.Editor.Views
         private bool _layoutRestored;
         private bool _isSavingLayout;
         private bool _isCloseConfirmed;
+        private bool _isConfirmingClose;
         private Size? _lastNormalWindowSize;
         private MenuView? _menuView;
 
@@ -110,85 +113,51 @@ namespace Metasia.Editor.Views
 
         private async Task TryCloseWithConfirmAsync()
         {
-            if (_isCloseConfirmed) return;
+            if (_isCloseConfirmed || _isConfirmingClose) return;
 
-            var projectState = App.Current?.Services?.GetService<IProjectState>();
-            if (projectState is null || !projectState.IsDirty || projectState.CurrentProject is null)
+            var services = App.Current?.Services;
+            var projectState = services?.GetService<IProjectState>();
+            if (services is null || projectState is null || !projectState.IsDirty || projectState.CurrentProject is null)
             {
                 _isCloseConfirmed = true;
                 Close();
                 return;
             }
 
-            var dialog = new ConfirmDialog(
-                "Metasia",
-                "プロジェクトに未保存の変更があります。\n保存しますか？",
-                "保存",
-                "保存しない",
-                "キャンセル");
-
-            var result = await dialog.ShowDialog<ConfirmDialogResult>(this);
-
-            switch (result)
-            {
-                case ConfirmDialogResult.Save:
-                    var saved = await SaveProjectAsync(projectState);
-                    if (!saved) return;
-                    _isCloseConfirmed = true;
-                    Close();
-                    break;
-                case ConfirmDialogResult.DontSave:
-                    _isCloseConfirmed = true;
-                    Close();
-                    break;
-                case ConfirmDialogResult.Cancel:
-                default:
-                    break;
-            }
-        }
-
-        private async Task<bool> SaveProjectAsync(IProjectState projectState)
-        {
+            _isConfirmingClose = true;
             try
             {
-                if (projectState.CurrentProject is null) return false;
-
-                string? targetFilePath = projectState.CurrentProject.ProjectFilePath;
-                if (string.IsNullOrEmpty(targetFilePath))
+                var workflow = services.GetRequiredService<ProjectUiWorkflow>();
+                var (proceed, discardUnsavedChanges) = await workflow.ConfirmReplaceCurrentProjectAsync(ShowConfirmDialogAsync);
+                if (!proceed)
                 {
-                    var fileDialogService = App.Current?.Services?.GetService<IFileDialogService>();
-                    if (fileDialogService is null) return false;
-
-                    var file = await fileDialogService.SaveFileDialogAsync(
-                        "プロジェクトを保存",
-                        ["*.mtpj"],
-                        "mtpj");
-                    if (file is null) return false;
-                    targetFilePath = file.Path.LocalPath;
+                    return;
                 }
 
-                if (string.IsNullOrEmpty(targetFilePath)) return false;
-
-                ProjectSaveLoadManager.Save(projectState.CurrentProject, targetFilePath);
-
-                if (string.IsNullOrEmpty(projectState.CurrentProject.ProjectFilePath))
+                if (discardUnsavedChanges)
                 {
-                    projectState.CurrentProject.ProjectFilePath = targetFilePath;
-                    projectState.CurrentProject.ProjectPath = new DirectoryEntity(
-                        Path.GetDirectoryName(targetFilePath)!);
+                    // 未保存の変更を破棄して終了するので、自動保存データも残さない
+                    workflow.DiscardUnsavedChanges();
                 }
 
-                projectState.MarkProjectSaved();
-                return true;
+                _isCloseConfirmed = true;
+                Close();
             }
             catch (Exception ex)
             {
-                var notificationService = App.Current?.Services?.GetService<INotificationService>();
-                notificationService?.ShowError(
+                services.GetService<INotificationService>()?.ShowError(
                     "プロジェクト保存失敗",
                     $"プロジェクトの保存に失敗しました。\n{ex.Message}");
-                return false;
             }
+            finally
+            {
+                _isConfirmingClose = false;
+            }
+        }
+
+        private Task<ConfirmDialogResult> ShowConfirmDialogAsync(ConfirmRequest request)
+        {
+            return ConfirmDialog.ShowAsync(this, request);
         }
 
         private void OnResized(object? sender, WindowResizedEventArgs e)

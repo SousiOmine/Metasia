@@ -63,6 +63,7 @@ public class ProjectState : IProjectState
     private ProjectInfo? _currentProjectInfo;
 
     private bool _isDirty;
+    private long _changeVersion;
 
     /// <summary>
     /// 最後の保存以降に変更が加えられたかどうか
@@ -72,6 +73,11 @@ public class ProjectState : IProjectState
         get => _isDirty;
         set
         {
+            if (value)
+            {
+                _changeVersion++;
+            }
+
             if (_isDirty != value)
             {
                 _isDirty = value;
@@ -79,6 +85,12 @@ public class ProjectState : IProjectState
             }
         }
     }
+
+    /// <summary>
+    /// 未保存の変更が記録されるたびに増える番号。
+    /// 保存の実行中に別の変更が加わったかを判定するために使う。
+    /// </summary>
+    public long ChangeVersion => _changeVersion;
 
     /// <summary>
     /// IsDirtyが変更されたときに発生するイベント

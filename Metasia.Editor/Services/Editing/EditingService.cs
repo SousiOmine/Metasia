@@ -21,6 +21,7 @@ public sealed class EditingService : IEditingService
     private readonly TypeRegistry _typeRegistry;
     private readonly Func<bool> _isOnUiThread;
     private EditSession? _currentSession;
+    private bool _hasPreview;
 
     public EditingService(
         IEditCommandManager editCommandManager,
@@ -40,6 +41,11 @@ public sealed class EditingService : IEditingService
     /// Editのコールバックを実行中かどうか。プラグイン向けのプロジェクト操作で呼び出しを拒否するために使う。
     /// </summary>
     internal bool IsEditing => _currentSession is not null;
+
+    /// <summary>
+    /// プレビュー編集が適用中かどうか。自動保存が未確定の状態を書き出さないかの判定に使う。
+    /// </summary>
+    internal bool IsPreviewActive => _hasPreview;
 
     public bool CanRedo => _editCommandManager.CanRedo;
 
@@ -74,6 +80,7 @@ public sealed class EditingService : IEditingService
         }
 
         _editCommandManager.CancelPreview();
+        _hasPreview = false;
 
         var session = new EditSession(_projectState, _typeRegistry);
         _currentSession = session;
@@ -109,6 +116,7 @@ public sealed class EditingService : IEditingService
         ArgumentNullException.ThrowIfNull(edit);
 
         _editCommandManager.CancelPreview();
+        _hasPreview = false;
 
         var session = new EditSession(_projectState, _typeRegistry);
         try
@@ -131,6 +139,7 @@ public sealed class EditingService : IEditingService
         }
 
         _editCommandManager.PreviewExecute(new TransactionEditCommand(session.Commands, description));
+        _hasPreview = true;
         PreviewApplied?.Invoke(this, new EditEventArgs(description));
     }
 
@@ -139,6 +148,7 @@ public sealed class EditingService : IEditingService
         EnsureOnUiThread();
         EnsureNotEditing();
         _editCommandManager.CancelPreview();
+        _hasPreview = false;
     }
 
     public void Undo()
@@ -155,6 +165,7 @@ public sealed class EditingService : IEditingService
         try
         {
             _editCommandManager.Undo();
+            _hasPreview = false;
         }
         finally
         {
@@ -177,6 +188,7 @@ public sealed class EditingService : IEditingService
         try
         {
             _editCommandManager.Redo();
+            _hasPreview = false;
         }
         finally
         {
@@ -190,6 +202,7 @@ public sealed class EditingService : IEditingService
         EnsureOnUiThread();
         EnsureNotEditing();
         _editCommandManager.CancelPreview();
+        _hasPreview = false;
         _editCommandManager.Clear();
     }
 

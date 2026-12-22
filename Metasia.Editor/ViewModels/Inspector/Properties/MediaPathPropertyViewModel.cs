@@ -7,6 +7,7 @@ using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Settings;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Services;
+using Metasia.Editor.Services.Projects;
 using ReactiveUI;
 using System;
 using System.Collections.Generic;
@@ -39,6 +40,7 @@ public class MediaPathPropertyViewModel : ViewModelBase
     private readonly IFileDialogService _fileDialogService;
     private readonly IProjectState _projectState;
     private readonly ISettingsService _settingsService;
+    private readonly ProjectUiWorkflow _projectUiWorkflow;
     private readonly bool _allowMultiClipApply;
     private readonly IMetasiaObject? _owner;
 
@@ -49,6 +51,7 @@ public class MediaPathPropertyViewModel : ViewModelBase
         IFileDialogService fileDialogService,
         IProjectState projectState,
         ISettingsService settingsService,
+        ProjectUiWorkflow projectUiWorkflow,
         bool allowMultiClipApply = true,
         IMetasiaObject? owner = null
     )
@@ -58,6 +61,7 @@ public class MediaPathPropertyViewModel : ViewModelBase
         ArgumentNullException.ThrowIfNull(fileDialogService);
         ArgumentNullException.ThrowIfNull(projectState);
         ArgumentNullException.ThrowIfNull(settingsService);
+        ArgumentNullException.ThrowIfNull(projectUiWorkflow);
 
         _propertyDisplayName = propertyIdentifier;
         _target = target;
@@ -65,6 +69,7 @@ public class MediaPathPropertyViewModel : ViewModelBase
         _fileDialogService = fileDialogService;
         _projectState = projectState;
         _settingsService = settingsService;
+        _projectUiWorkflow = projectUiWorkflow;
         _allowMultiClipApply = allowMultiClipApply;
         _owner = owner;
         _fileName = target?.FileName ?? "";
@@ -91,7 +96,7 @@ public class MediaPathPropertyViewModel : ViewModelBase
         bool saveAsRelative = _settingsService.CurrentSettings.General.MediaPathStyle == MediaPathStyle.Relative;
         if (saveAsRelative && _projectState.CurrentProject?.ProjectFilePath == null)
         {
-            var saved = await ProjectSaveHelper.EnsureProjectSavedAsync(_projectState, _fileDialogService);
+            var saved = await _projectUiWorkflow.SaveCurrentProjectAsync();
             if (!saved) return;
         }
 
