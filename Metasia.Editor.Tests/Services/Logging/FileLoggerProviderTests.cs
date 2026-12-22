@@ -33,6 +33,13 @@ public class FileLoggerProviderTests
         }
     }
 
+    private static string ReadAllTextShared(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
     [Test]
     public void Log_WritesCategoryLevelAndMessage()
     {
@@ -40,7 +47,7 @@ public class FileLoggerProviderTests
 
         logger.LogInformation("処理を開始しました。");
 
-        var text = File.ReadAllText(_writer.CurrentFilePath!);
+        var text = ReadAllTextShared(_writer.CurrentFilePath!);
         Assert.That(text, Does.Contain("[INFO ] [Test.Category] 処理を開始しました。"));
     }
 
@@ -51,7 +58,7 @@ public class FileLoggerProviderTests
 
         logger.LogError(new InvalidOperationException("boom"), "処理に失敗しました。");
 
-        var text = File.ReadAllText(_writer.CurrentFilePath!);
+        var text = ReadAllTextShared(_writer.CurrentFilePath!);
         Assert.That(text, Does.Contain("[ERROR] [Test.Category] 処理に失敗しました。"));
         Assert.That(text, Does.Contain("System.InvalidOperationException: boom"));
     }
@@ -68,7 +75,7 @@ public class FileLoggerProviderTests
 
         logger.Log(logLevel, "message");
 
-        var text = File.ReadAllText(_writer.CurrentFilePath!);
+        var text = ReadAllTextShared(_writer.CurrentFilePath!);
         Assert.That(text, Does.Contain($"[{expected.PadRight(5)}] [Level] message"));
     }
 
@@ -79,7 +86,7 @@ public class FileLoggerProviderTests
 
         logger.LogInformation("ファイルを開きました。 Path={Path}, Size={Size}", "/tmp/a.txt", 42);
 
-        var text = File.ReadAllText(_writer.CurrentFilePath!);
+        var text = ReadAllTextShared(_writer.CurrentFilePath!);
         Assert.That(text, Does.Contain("ファイルを開きました。 Path=/tmp/a.txt, Size=42"));
     }
 }

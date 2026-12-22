@@ -26,6 +26,13 @@ public class FileLogWriterTests
         }
     }
 
+    private static string ReadAllTextShared(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
     [Test]
     public void Write_CreatesDirectoryAndFormatsLine()
     {
@@ -37,7 +44,7 @@ public class FileLogWriterTests
         Assert.That(Directory.Exists(_directory), Is.True);
         Assert.That(writer.CurrentFilePath, Is.Not.Null);
 
-        var text = File.ReadAllText(writer.CurrentFilePath!);
+        var text = ReadAllTextShared(writer.CurrentFilePath!);
         var expectedTimestamp = timestamp.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss.fff");
         Assert.That(text, Does.Contain($"{expectedTimestamp} [INFO ] [Startup] 起動しました。"));
     }
@@ -49,7 +56,7 @@ public class FileLogWriterTests
 
         writer.Write(DateTimeOffset.Now, "ERROR", "Encode", "失敗しました。", new InvalidOperationException("boom"));
 
-        var text = File.ReadAllText(writer.CurrentFilePath!);
+        var text = ReadAllTextShared(writer.CurrentFilePath!);
         Assert.That(text, Does.Contain("[ERROR] [Encode] 失敗しました。"));
         Assert.That(text, Does.Contain("System.InvalidOperationException: boom"));
     }
