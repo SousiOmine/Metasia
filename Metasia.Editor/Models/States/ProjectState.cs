@@ -196,7 +196,7 @@ public class ProjectState : IProjectState
 
     public void Dispose()
     {
-        
+
     }
 
     public void NotifyTimelineChanged()

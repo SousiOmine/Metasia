@@ -140,41 +140,41 @@ namespace Metasia.Editor.Services.PluginService
                 {
                     ObjectDisposedException.ThrowIf(_disposed, this);
 
-                _logger.LogInformation("プラグインの読み込みを開始します。");
-                _pluginLoadErrors.Clear();
-                await UnloadPluginsAsync().ConfigureAwait(true);
+                    _logger.LogInformation("プラグインの読み込みを開始します。");
+                    _pluginLoadErrors.Clear();
+                    await UnloadPluginsAsync().ConfigureAwait(true);
 
-                try
-                {
-                    EditorPlugins = (await _pluginLoader().ConfigureAwait(true)).ToList();
-                }
-                catch (Exception ex)
-                {
-                    _pluginLoadErrors.Add(new PluginLoadError("loader", "プラグイン一覧を取得できませんでした。", ex));
-                    _logger.LogError(ex, "プラグイン一覧を取得できませんでした。");
-                }
+                    try
+                    {
+                        EditorPlugins = (await _pluginLoader().ConfigureAwait(true)).ToList();
+                    }
+                    catch (Exception ex)
+                    {
+                        _pluginLoadErrors.Add(new PluginLoadError("loader", "プラグイン一覧を取得できませんでした。", ex));
+                        _logger.LogError(ex, "プラグイン一覧を取得できませんでした。");
+                    }
 
-                await InitializePluginsAsync().ConfigureAwait(true);
+                    await InitializePluginsAsync().ConfigureAwait(true);
 
-                try
-                {
-                    RegisterMediaInputPlugins();
-                    RegisterMediaOutputPlugins();
-                }
-                catch (Exception ex)
-                {
-                    _pluginLoadErrors.Add(new PluginLoadError("registration", "プラグインの登録処理に失敗しました。", ex));
-                    _logger.LogError(ex, "プラグインの登録処理に失敗しました。");
-                }
+                    try
+                    {
+                        RegisterMediaInputPlugins();
+                        RegisterMediaOutputPlugins();
+                    }
+                    catch (Exception ex)
+                    {
+                        _pluginLoadErrors.Add(new PluginLoadError("registration", "プラグインの登録処理に失敗しました。", ex));
+                        _logger.LogError(ex, "プラグインの登録処理に失敗しました。");
+                    }
 
-                _logger.LogInformation("{PluginCount} 個のプラグインを読み込み、{ErrorCount} 件の問題を検出しました。", EditorPlugins.Count, _pluginLoadErrors.Count);
+                    _logger.LogInformation("{PluginCount} 個のプラグインを読み込み、{ErrorCount} 件の問題を検出しました。", EditorPlugins.Count, _pluginLoadErrors.Count);
 
-                if (_pluginLoadErrors.Count > 0)
-                {
-                    _notificationService.ShowWarning(
-                        "プラグイン読み込み警告",
-                        $"{_pluginLoadErrors.Count} 件のプラグインの問題を検出しました。詳細はログを確認してください。");
-                }
+                    if (_pluginLoadErrors.Count > 0)
+                    {
+                        _notificationService.ShowWarning(
+                            "プラグイン読み込み警告",
+                            $"{_pluginLoadErrors.Count} 件のプラグインの問題を検出しました。詳細はログを確認してください。");
+                    }
 
                     return EditorPlugins;
                 }
