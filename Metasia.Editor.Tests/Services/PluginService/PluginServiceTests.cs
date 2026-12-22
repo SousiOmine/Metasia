@@ -21,7 +21,9 @@ using Metasia.Editor.Plugin;
 using Metasia.Editor.Services;
 using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Services.Editing;
+using Metasia.Editor.Services.Properties;
 using Metasia.Editor.Services.PluginService;
+using Metasia.Editor.Services.Timelines;
 using EditorPluginService = Metasia.Editor.Services.PluginService.PluginService;
 
 namespace Metasia.Editor.Tests.Services.PluginService;
@@ -203,6 +205,8 @@ public class PluginServiceTests
         Assert.That(plugin.HostContext.Logger, Is.Not.Null);
         Assert.That(plugin.HostContext.ProjectService, Is.Not.Null);
         Assert.That(plugin.HostContext.EditingService, Is.Not.Null);
+        Assert.That(plugin.HostContext.TimelineService, Is.Not.Null);
+        Assert.That(plugin.HostContext.PropertyService, Is.Not.Null);
 
         Assert.That(plugin.HostContext.EditingService.CanUndo, Is.False);
         Assert.That(plugin.HostContext.TypeCatalog, Is.Not.Null);
@@ -305,6 +309,8 @@ public class PluginServiceTests
             new FakePlaybackState(),
             new ProjectService(projectState),
             new EditingService(editCommandManager, projectState, registry),
+            new TimelineService(projectState),
+            new PropertyService(),
             new TypeCatalogService(registry),
             new NotificationService(),
             pluginLoader,

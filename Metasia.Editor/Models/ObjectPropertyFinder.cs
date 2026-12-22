@@ -21,7 +21,8 @@ public class ObjectPropertyFinder
         double? Max,
         double? RecommendedMin,
         double? RecommendedMax,
-        IMetasiaObject? OwnerObject = null
+        IMetasiaObject? OwnerObject = null,
+        bool HasValueRange = false
     );
 
     public static List<EditablePropertyInfo> FindEditableProperties(object target)
@@ -55,7 +56,8 @@ public class ObjectPropertyFinder
                 max,
                 recommendedMin,
                 recommendedMax,
-                ownerObject
+                ownerObject,
+                rangeAttr is not null
             ));
         }
 
