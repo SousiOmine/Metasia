@@ -43,8 +43,12 @@ TaskはWindowsなら`winget install Task.Task`、macOSなら`brew install go-tas
 - `task doctor`: dotnet、task、ffmpeg、ffprobeの有無を確認する
 - `task build`: ソリューションをビルドする。`task build CONFIG=Release`で構成を変える
 - `task test`: 全テストを実行する
+- `task lint`: コードの整形とアナライザーの指摘がないか確認する
+- `task check`: ビルド、lint、全テストを順に実行する
 - `task run -- <プロジェクトファイル>`: エディタを起動する
 - `task package`: ホストOS向けの配布zipをdistへ作る
-- `task ci`: 復元、Releaseビルド、全テストを順に実行する。GitHub Actionsと同じ手順
+- `task ci`: `task check`をRelease構成で実行する。GitHub Actionsと同じ手順
+- `task hook:install`: コミット前に`task check`を実行するgit hookを有効にする
 
+`task hook:install`を一度実行すると、C#やプロジェクト設定を変更したコミットの前に`task check`が自動で動きます。
 ビルドとテストは`task ci`、個別の確認は上記のタスクから実行できます。

@@ -53,10 +53,33 @@ tasks:
     cmds:
       - dotnet format {{.SOLUTION}} --no-restore
 
-  format:check:
-    desc: 整形差分がないか確認する
+  lint:
+    desc: コードの整形とアナライザーの指摘がないか確認する
+    deps:
+      - task: restore
     cmds:
       - dotnet format {{.SOLUTION}} --verify-no-changes --no-restore
+
+  format:check:
+    desc: lintと同じく整形差分がないか確認する
+    cmds:
+      - task: lint
+
+  check:
+    desc: コミット前とCIで実行する検証。ビルド、lint、全テスト
+    cmds:
+      - task: build
+        vars:
+          CONFIG: '{{.CONFIG}}'
+      - task: lint
+      - task: test
+        vars:
+          CONFIG: '{{.CONFIG}}'
+
+  hook:install:
+    desc: コミット前にcheckを実行するgit hookを有効にする
+    cmds:
+      - git config core.hooksPath .githooks
 
   test:
     desc: 全テストを実行する（CONFIG=Debug|Release、追加引数は -- のあとへ）
@@ -181,12 +204,8 @@ tasks:
       - bash scripts/release-preview.sh {{.CLI_ARGS}}
 
   ci:
-    desc: CIとローカルで実行する検証（restore、Releaseビルド、全テスト）
+    desc: CIで実行する検証（checkをRelease構成で実行）
     cmds:
-      - task: restore
-      - task: build
-        vars:
-          CONFIG: Release
-      - task: test
+      - task: check
         vars:
           CONFIG: Release
