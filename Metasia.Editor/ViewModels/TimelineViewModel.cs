@@ -14,6 +14,7 @@ using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Events;
 using Metasia.Editor.Services;
 
 namespace Metasia.Editor.ViewModels
@@ -466,26 +467,26 @@ namespace Metasia.Editor.ViewModels
 
 
 
-        private void OnFramePerDIPChanged()
+        private void OnFramePerDIPChanged(object? sender, FramePerDipChangedEventArgs e)
         {
             _isUpdatingFramePerDIP = true;
             Frame_Per_DIP = _timelineViewState.Frame_Per_DIP;
             _isUpdatingFramePerDIP = false;
         }
 
-        private void OnCurrentFrameChanged()
+        private void OnCurrentFrameChanged(object? sender, LastPreviewFrameChangedEventArgs e)
         {
             Frame = playbackState.CurrentFrame;
             CursorLeft = Frame * _timelineViewState.Frame_Per_DIP;
         }
 
-        private void OnHorizontalScrollPositionChanged()
+        private void OnHorizontalScrollPositionChanged(object? sender, HorizontalScrollPositionChangedEventArgs e)
         {
             _horizontalScrollPosition = _timelineViewState.HorizontalScrollPosition;
             this.RaisePropertyChanged(nameof(HorizontalScrollPosition));
         }
 
-        private void OnPlaybackFrameChanged()
+        private void OnPlaybackFrameChanged(object? sender, PlaybackEventArgs e)
         {
             Frame = playbackState.CurrentFrame;
             CursorLeft = Frame * _timelineViewState.Frame_Per_DIP;
@@ -527,7 +528,7 @@ namespace Metasia.Editor.ViewModels
             UpdateTimelineWidth();
         }
 
-        private void OnEditAppliedForControl() { UpdateControlLayerHighlights(); UpdateTimelineWidth(); }
+        private void OnEditAppliedForControl(object? sender, EditEventArgs e) { UpdateControlLayerHighlights(); UpdateTimelineWidth(); }
 
         /// <summary>
         /// 制御系オブジェクト(GroupControl/CameraControl)の影響範囲を計算し、

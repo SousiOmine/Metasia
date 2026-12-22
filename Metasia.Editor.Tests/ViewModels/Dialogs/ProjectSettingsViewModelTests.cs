@@ -8,6 +8,7 @@ using Metasia.Core.Render.Cache;
 using Metasia.Core.Sounds;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Events;
 using Metasia.Editor.Models.FileSystem;
 using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Models.States;
@@ -179,31 +180,31 @@ public class ProjectSettingsViewModelTests
         public IRenderImageCache? ImageCache => null;
         public int PauseCallCount { get; private set; }
 
-        public event Action? PlaybackStarted;
-        public event Action? PlaybackPaused;
-        public event Action? PlaybackSeeked;
-        public event Action? PlaybackFrameChanged;
-        public event Action? ReRenderingRequested;
+        public event EventHandler<PlaybackEventArgs>? PlaybackStarted;
+        public event EventHandler<PlaybackEventArgs>? PlaybackPaused;
+        public event EventHandler<PlaybackEventArgs>? PlaybackSeeked;
+        public event EventHandler<PlaybackEventArgs>? PlaybackFrameChanged;
+        public event EventHandler<PlaybackEventArgs>? ReRenderingRequested;
 
         public void Play()
         {
-            PlaybackStarted?.Invoke();
+            PlaybackStarted?.Invoke(this, new PlaybackEventArgs(CurrentFrame));
         }
 
         public void Pause()
         {
             PauseCallCount++;
-            PlaybackPaused?.Invoke();
+            PlaybackPaused?.Invoke(this, new PlaybackEventArgs(CurrentFrame));
         }
 
         public void Seek(int frame)
         {
-            PlaybackSeeked?.Invoke();
+            PlaybackSeeked?.Invoke(this, new PlaybackEventArgs(CurrentFrame));
         }
 
         public void RequestReRendering()
         {
-            ReRenderingRequested?.Invoke();
+            ReRenderingRequested?.Invoke(this, new PlaybackEventArgs(CurrentFrame));
         }
 
         public void Dispose()

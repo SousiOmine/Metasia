@@ -1,4 +1,5 @@
 using Metasia.Core.Render.Cache;
+using Metasia.Editor.Abstractions.Events;
 
 namespace Metasia.Editor.Abstractions.States;
 
@@ -48,27 +49,27 @@ public interface IPlaybackState : IDisposable
     /// <summary>
     /// 再生が開始された時に発生するイベント
     /// </summary>
-    event Action? PlaybackStarted;
+    event EventHandler<PlaybackEventArgs>? PlaybackStarted;
 
     /// <summary>
     /// 再生が停止された時に発生するイベント
     /// </summary>
-    event Action? PlaybackPaused;
+    event EventHandler<PlaybackEventArgs>? PlaybackPaused;
 
     /// <summary>
     /// シークされた時に発生するイベント
     /// </summary>
-    event Action? PlaybackSeeked;
+    event EventHandler<PlaybackEventArgs>? PlaybackSeeked;
 
     /// <summary>
     /// 再生フレームが変更された時に発生するイベント
     /// </summary>
-    event Action? PlaybackFrameChanged;
+    event EventHandler<PlaybackEventArgs>? PlaybackFrameChanged;
 
     /// <summary>
     /// 再描写が要求された時に発生するイベント
     /// </summary>
-    event Action? ReRenderingRequested;
+    event EventHandler<PlaybackEventArgs>? ReRenderingRequested;
 
     /// <summary>
     /// 再描写を要求する

@@ -13,6 +13,7 @@ using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Interactor;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Events;
 using Metasia.Editor.Services;
 using ReactiveUI;
 
@@ -394,7 +395,7 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
         return item;
     }
 
-    private void OnSelectionChanged()
+    private void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         RefreshFromSelection();
     }

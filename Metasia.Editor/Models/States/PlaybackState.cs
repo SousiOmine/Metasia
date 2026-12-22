@@ -2,6 +2,7 @@ using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Events;
 using System;
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
@@ -26,7 +27,10 @@ public class PlaybackState : IPlaybackState
             if (_currentFrame != value)
             {
                 _currentFrame = value;
-                PlaybackFrameChanged?.Invoke();
+                if (PlaybackFrameChanged is { } frameChanged)
+                {
+                    frameChanged(this, new PlaybackEventArgs(_currentFrame));
+                }
             }
         }
     }
@@ -69,12 +73,12 @@ public class PlaybackState : IPlaybackState
 
     public IRenderImageCache? ImageCache { get; private set; }
 
-    public event Action? PlaybackStarted;
-    public event Action? PlaybackPaused;
-    public event Action? PlaybackSeeked;
+    public event EventHandler<PlaybackEventArgs>? PlaybackStarted;
+    public event EventHandler<PlaybackEventArgs>? PlaybackPaused;
+    public event EventHandler<PlaybackEventArgs>? PlaybackSeeked;
 
-    public event Action? PlaybackFrameChanged;
-    public event Action? ReRenderingRequested;
+    public event EventHandler<PlaybackEventArgs>? PlaybackFrameChanged;
+    public event EventHandler<PlaybackEventArgs>? ReRenderingRequested;
     private readonly IProjectState _projectState;
     private readonly IAudioPlaybackService _audioPlaybackService;
     private readonly MediaAccessorRouter _mediaAccessorRouter;
@@ -108,7 +112,10 @@ public class PlaybackState : IPlaybackState
         IsPlaying = false;
         _audioPlaybackService.Pause();
         _playbackStopwatch.Reset();
-        PlaybackPaused?.Invoke();
+        if (PlaybackPaused is { } paused)
+        {
+            paused(this, new PlaybackEventArgs(CurrentFrame));
+        }
     }
 
     public void Play()
@@ -134,7 +141,10 @@ public class PlaybackState : IPlaybackState
             timer.Start();
 
             IsPlaying = true;
-            PlaybackStarted?.Invoke();
+            if (PlaybackStarted is { } started)
+            {
+                started(this, new PlaybackEventArgs(CurrentFrame));
+            }
 
             int samplingRate = SamplingRate;
             int audioChannels = AudioChannels;
@@ -162,7 +172,10 @@ public class PlaybackState : IPlaybackState
         _playbackStopwatch.Reset();
         _frameAtPlaybackStart = CurrentFrame;
 
-        PlaybackSeeked?.Invoke();
+        if (PlaybackSeeked is { } seeked)
+        {
+            seeked(this, new PlaybackEventArgs(CurrentFrame));
+        }
 
         // シーク時は強制的に再生停止
         if (IsPlaying)
@@ -192,7 +205,10 @@ public class PlaybackState : IPlaybackState
 
     public void RequestReRendering()
     {
-        ReRenderingRequested?.Invoke();
+        if (ReRenderingRequested is { } reRenderingRequested)
+        {
+            reRenderingRequested(this, new PlaybackEventArgs(CurrentFrame));
+        }
     }
 
     public void Dispose()

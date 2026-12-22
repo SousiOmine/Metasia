@@ -15,6 +15,7 @@ using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Events;
 using Metasia.Editor.Services;
 using ReactiveUI;
 
@@ -204,7 +205,7 @@ namespace Metasia.Editor.ViewModels
             projectState.TimelineChanged += UpdateSlider;
             projectState.ProjectSettingsChanged += OnProjectSettingsChanged;
 
-            OnPlaybackFrameChanged();
+            SyncFrameFromPlayback();
             NotifyProjectChanged();
         }
 
@@ -259,7 +260,9 @@ namespace Metasia.Editor.ViewModels
             SliderMaximum = Math.Max(TargetTimeline.SelectionEnd, TargetTimeline.GetLastFrameOfClips());
         }
 
-        private void OnPlaybackFrameChanged()
+        private void OnPlaybackFrameChanged(object? sender, PlaybackEventArgs e) => SyncFrameFromPlayback();
+
+        private void SyncFrameFromPlayback()
         {
             _isUpdatingFrameFromPlayback = true;
             Frame = playbackState.CurrentFrame;
@@ -286,41 +289,41 @@ namespace Metasia.Editor.ViewModels
             base.Dispose(disposing);
         }
 
-        private void OnSelectionChanged()
+        private void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
             SelectingObjects.Clear();
             SelectingObjects.AddRange(selectionState.SelectedClips);
         }
 
-        private void OnCommandExecuted()
+        private void OnCommandExecuted(object? sender, EditEventArgs e)
         {
             playbackState.RequestReRendering();
             projectState.NotifyTimelineChanged();
         }
 
-        private void OnCommandPreviewExecuted()
+        private void OnCommandPreviewExecuted(object? sender, EditEventArgs e)
         {
             playbackState.RequestReRendering();
         }
 
-        private void OnCommandUndone()
-        {
-            playbackState.RequestReRendering();
-            projectState.NotifyTimelineChanged();
-        }
-
-        private void OnCommandRedone()
+        private void OnCommandUndone(object? sender, EditEventArgs e)
         {
             playbackState.RequestReRendering();
             projectState.NotifyTimelineChanged();
         }
 
-        private void OnPlaybackStarted()
+        private void OnCommandRedone(object? sender, EditEventArgs e)
+        {
+            playbackState.RequestReRendering();
+            projectState.NotifyTimelineChanged();
+        }
+
+        private void OnPlaybackStarted(object? sender, PlaybackEventArgs e)
         {
             IsPlaying = true;
         }
 
-        private void OnPlaybackPaused()
+        private void OnPlaybackPaused(object? sender, PlaybackEventArgs e)
         {
             IsPlaying = false;
         }

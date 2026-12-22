@@ -13,6 +13,7 @@ using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Interactor;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Events;
 using Metasia.Editor.Services;
 using Metasia.Editor.ViewModels.Dialogs;
 using Metasia.Editor.Views.Dialogs;
@@ -519,12 +520,12 @@ namespace Metasia.Editor.ViewModels.Timeline
             base.Dispose(disposing);
         }
 
-        private void OnFramePerDipChanged()
+        private void OnFramePerDipChanged(object? sender, FramePerDipChangedEventArgs e)
         {
             Frame_Per_DIP = _timelineViewState.Frame_Per_DIP;
         }
 
-        private void OnTimelineStructureOrPreviewChanged()
+        private void OnTimelineStructureOrPreviewChanged(object? sender, EditEventArgs e)
         {
             RefreshMidpointMarkers();
         }

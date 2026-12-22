@@ -2,6 +2,7 @@ using Metasia.Core.Objects;
 using Metasia.Core.Project;
 using Metasia.Editor.Models.Media;
 using Metasia.Editor.Models.Settings;
+using Metasia.Editor.Abstractions.Events;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Services;
 using Metasia.Editor.Services.Audio;
@@ -56,6 +57,42 @@ public class PlaybackStateTests
         var state = CreatePlaybackState(new ProjectInfo(60, new SKSize(1920, 1080), 0, 2));
 
         Assert.That(state.SamplingRate, Is.EqualTo(PlaybackState.DefaultSamplingRate));
+    }
+
+    [Test]
+    public void Pause_RaisesPlaybackPausedWithCurrentFrame()
+    {
+        using var state = CreatePlaybackState(new ProjectInfo(60, new SKSize(1920, 1080), 48000, 2));
+        PlaybackEventArgs? pausedArgs = null;
+        state.PlaybackPaused += (_, e) => pausedArgs = e;
+
+        state.Seek(12);
+        state.Pause();
+
+        Assert.That(pausedArgs, Is.Not.Null);
+        Assert.That(pausedArgs!.CurrentFrame, Is.EqualTo(12));
+    }
+
+    [Test]
+    public void SeekAndReRender_RaiseEventsWithCurrentFrame()
+    {
+        using var state = CreatePlaybackState(new ProjectInfo(60, new SKSize(1920, 1080), 48000, 2));
+        PlaybackEventArgs? seekedArgs = null;
+        PlaybackEventArgs? frameArgs = null;
+        PlaybackEventArgs? reRenderArgs = null;
+        state.PlaybackSeeked += (_, e) => seekedArgs = e;
+        state.PlaybackFrameChanged += (_, e) => frameArgs = e;
+        state.ReRenderingRequested += (_, e) => reRenderArgs = e;
+
+        state.Seek(30);
+        state.RequestReRendering();
+
+        Assert.That(seekedArgs, Is.Not.Null);
+        Assert.That(seekedArgs!.CurrentFrame, Is.EqualTo(30));
+        Assert.That(frameArgs, Is.Not.Null);
+        Assert.That(frameArgs!.CurrentFrame, Is.EqualTo(30));
+        Assert.That(reRenderArgs, Is.Not.Null);
+        Assert.That(reRenderArgs!.CurrentFrame, Is.EqualTo(30));
     }
 
     private sealed class FakeAudioPlaybackService : IAudioPlaybackService

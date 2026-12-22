@@ -9,6 +9,7 @@ using Metasia.Core.Project;
 using Metasia.Editor.Models;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Events;
 using Metasia.Editor.Services;
 using Metasia.Editor.ViewModels;
 using Metasia.Editor.ViewModels.Timeline;
@@ -210,11 +211,11 @@ public class ClipMidpointMarkerViewModelTests
             {
                 if (_framePerDip == value) return;
                 _framePerDip = value;
-                Frame_Per_DIP_Changed?.Invoke();
+                Frame_Per_DIP_Changed?.Invoke(this, new FramePerDipChangedEventArgs(_framePerDip));
             }
         }
 
-        public event Action? Frame_Per_DIP_Changed;
+        public event EventHandler<FramePerDipChangedEventArgs>? Frame_Per_DIP_Changed;
 
         public int HorizontalScrollPosition
         {
@@ -223,11 +224,11 @@ public class ClipMidpointMarkerViewModelTests
             {
                 if (_horizontalScrollPosition == value) return;
                 _horizontalScrollPosition = value;
-                HorizontalScrollPosition_Changed?.Invoke();
+                HorizontalScrollPosition_Changed?.Invoke(this, new HorizontalScrollPositionChangedEventArgs(_horizontalScrollPosition));
             }
         }
 
-        public event Action? HorizontalScrollPosition_Changed;
+        public event EventHandler<HorizontalScrollPositionChangedEventArgs>? HorizontalScrollPosition_Changed;
 
         public int LastPreviewFrame
         {
@@ -236,11 +237,11 @@ public class ClipMidpointMarkerViewModelTests
             {
                 if (_lastPreviewFrame == value) return;
                 _lastPreviewFrame = value;
-                LastPreviewFrame_Changed?.Invoke();
+                LastPreviewFrame_Changed?.Invoke(this, new LastPreviewFrameChangedEventArgs(_lastPreviewFrame));
             }
         }
 
-        public event Action? LastPreviewFrame_Changed;
+        public event EventHandler<LastPreviewFrameChangedEventArgs>? LastPreviewFrame_Changed;
 
         public void Dispose()
         {

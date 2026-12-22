@@ -9,6 +9,7 @@ using Metasia.Core.Project;
 using Metasia.Core.Render.Cache;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Events;
 using Metasia.Editor.Models.Plugins;
 using Metasia.Editor.Models.ProjectGenerate;
 using Metasia.Editor.Plugin;
@@ -278,11 +279,11 @@ public class MenuViewModelTests
         public int AudioChannels => 2;
         public IRenderImageCache? ImageCache => null;
 
-        public event Action? PlaybackStarted;
-        public event Action? PlaybackPaused;
-        public event Action? PlaybackSeeked;
-        public event Action? PlaybackFrameChanged;
-        public event Action? ReRenderingRequested;
+        public event EventHandler<PlaybackEventArgs>? PlaybackStarted;
+        public event EventHandler<PlaybackEventArgs>? PlaybackPaused;
+        public event EventHandler<PlaybackEventArgs>? PlaybackSeeked;
+        public event EventHandler<PlaybackEventArgs>? PlaybackFrameChanged;
+        public event EventHandler<PlaybackEventArgs>? ReRenderingRequested;
 
         public void Play()
         {

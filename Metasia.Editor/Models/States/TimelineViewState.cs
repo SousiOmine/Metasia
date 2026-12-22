@@ -1,4 +1,5 @@
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Events;
 using System;
 
 namespace Metasia.Editor.Models.States;
@@ -15,11 +16,14 @@ public class TimelineViewState : ITimelineViewState
             if (_isDisposed) return;
             if (_frame_per_DIP == value) return;
             _frame_per_DIP = value;
-            Frame_Per_DIP_Changed?.Invoke();
+            if (Frame_Per_DIP_Changed is { } handler)
+            {
+                handler(this, new FramePerDipChangedEventArgs(_frame_per_DIP));
+            }
         }
     }
 
-    public event Action? Frame_Per_DIP_Changed;
+    public event EventHandler<FramePerDipChangedEventArgs>? Frame_Per_DIP_Changed;
 
     private double _frame_per_DIP;
 
@@ -31,11 +35,14 @@ public class TimelineViewState : ITimelineViewState
             if (_isDisposed) return;
             if (_horizontalScrollPosition == value) return;
             _horizontalScrollPosition = value;
-            HorizontalScrollPosition_Changed?.Invoke();
+            if (HorizontalScrollPosition_Changed is { } handler)
+            {
+                handler(this, new HorizontalScrollPositionChangedEventArgs(_horizontalScrollPosition));
+            }
         }
     }
 
-    public event Action? HorizontalScrollPosition_Changed;
+    public event EventHandler<HorizontalScrollPositionChangedEventArgs>? HorizontalScrollPosition_Changed;
 
     private int _horizontalScrollPosition;
 
@@ -47,11 +54,14 @@ public class TimelineViewState : ITimelineViewState
             if (_isDisposed) return;
             if (_lastPreviewFrame == value) return;
             _lastPreviewFrame = value;
-            LastPreviewFrame_Changed?.Invoke();
+            if (LastPreviewFrame_Changed is { } handler)
+            {
+                handler(this, new LastPreviewFrameChangedEventArgs(_lastPreviewFrame));
+            }
         }
     }
 
-    public event Action? LastPreviewFrame_Changed;
+    public event EventHandler<LastPreviewFrameChangedEventArgs>? LastPreviewFrame_Changed;
 
     private int _lastPreviewFrame;
 

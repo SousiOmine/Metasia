@@ -15,6 +15,7 @@ using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Models.FileSystem;
 using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Events;
 using Metasia.Editor.Models.Tools.ProjectTool;
 using Metasia.Editor.Services;
 using Metasia.Editor.Services.Editing;
@@ -196,34 +197,34 @@ public class ProjectToolViewModelTests
         public int AudioChannels => 2;
         public IRenderImageCache? ImageCache => null;
 
-        public event Action? PlaybackStarted;
-        public event Action? PlaybackPaused;
-        public event Action? PlaybackSeeked;
-        public event Action? PlaybackFrameChanged;
-        public event Action? ReRenderingRequested;
+        public event EventHandler<PlaybackEventArgs>? PlaybackStarted;
+        public event EventHandler<PlaybackEventArgs>? PlaybackPaused;
+        public event EventHandler<PlaybackEventArgs>? PlaybackSeeked;
+        public event EventHandler<PlaybackEventArgs>? PlaybackFrameChanged;
+        public event EventHandler<PlaybackEventArgs>? ReRenderingRequested;
 
         public void Play()
         {
             IsPlaying = true;
-            PlaybackStarted?.Invoke();
+            PlaybackStarted?.Invoke(this, new PlaybackEventArgs(CurrentFrame));
         }
 
         public void Pause()
         {
             IsPlaying = false;
-            PlaybackPaused?.Invoke();
+            PlaybackPaused?.Invoke(this, new PlaybackEventArgs(CurrentFrame));
         }
 
         public void Seek(int frame)
         {
             CurrentFrame = frame;
-            PlaybackSeeked?.Invoke();
-            PlaybackFrameChanged?.Invoke();
+            PlaybackSeeked?.Invoke(this, new PlaybackEventArgs(CurrentFrame));
+            PlaybackFrameChanged?.Invoke(this, new PlaybackEventArgs(CurrentFrame));
         }
 
         public void RequestReRendering()
         {
-            ReRenderingRequested?.Invoke();
+            ReRenderingRequested?.Invoke(this, new PlaybackEventArgs(CurrentFrame));
         }
 
         public void Dispose()

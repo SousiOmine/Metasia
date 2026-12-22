@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Metasia.Core.Objects;
 using Metasia.Core.Project;
+using Metasia.Editor.Abstractions.Events;
 using Metasia.Editor.Abstractions.Projects;
 using Metasia.Editor.Models.States;
 
@@ -10,7 +11,7 @@ namespace Metasia.Editor.Services;
 
 /// <summary>
 /// プラグインへプロジェクト情報とタイムラインを読み取り専用で提供する。
-/// 状態は<see cref="IProjectState"/>から都度取得する。
+/// 状態は<see cref="IProjectState"/>から都度取得し、IProjectStateのイベントをイベント引数付きで中継する。
 /// </summary>
 public sealed class ProjectService : IProjectService
 {
@@ -19,6 +20,11 @@ public sealed class ProjectService : IProjectService
     public ProjectService(IProjectState projectState)
     {
         _projectState = projectState;
+        _projectState.ProjectLoaded += OnProjectLoaded;
+        _projectState.ProjectClosed += OnProjectClosed;
+        _projectState.ProjectSettingsChanged += OnProjectSettingsChanged;
+        _projectState.TimelineChanged += OnTimelineChanged;
+        _projectState.CurrentTimelineChanged += OnCurrentTimelineChanged;
     }
 
     public ProjectInfo? ProjectInfo
@@ -46,33 +52,38 @@ public sealed class ProjectService : IProjectService
 
     public TimelineObject? CurrentTimeline => _projectState.CurrentTimeline;
 
-    public event Action? ProjectLoaded
+    public event EventHandler<ProjectLoadedEventArgs>? ProjectLoaded;
+
+    public event EventHandler<ProjectClosedEventArgs>? ProjectClosed;
+
+    public event EventHandler<ProjectSettingsChangedEventArgs>? ProjectSettingsChanged;
+
+    public event EventHandler<TimelineChangedEventArgs>? TimelineChanged;
+
+    public event EventHandler<CurrentTimelineChangedEventArgs>? CurrentTimelineChanged;
+
+    private void OnProjectLoaded()
     {
-        add => _projectState.ProjectLoaded += value;
-        remove => _projectState.ProjectLoaded -= value;
+        ProjectLoaded?.Invoke(this, new ProjectLoadedEventArgs(ProjectInfo));
     }
 
-    public event Action? ProjectClosed
+    private void OnProjectClosed()
     {
-        add => _projectState.ProjectClosed += value;
-        remove => _projectState.ProjectClosed -= value;
+        ProjectClosed?.Invoke(this, new ProjectClosedEventArgs());
     }
 
-    public event Action? ProjectSettingsChanged
+    private void OnProjectSettingsChanged()
     {
-        add => _projectState.ProjectSettingsChanged += value;
-        remove => _projectState.ProjectSettingsChanged -= value;
+        ProjectSettingsChanged?.Invoke(this, new ProjectSettingsChangedEventArgs(ProjectInfo));
     }
 
-    public event Action? TimelineChanged
+    private void OnTimelineChanged()
     {
-        add => _projectState.TimelineChanged += value;
-        remove => _projectState.TimelineChanged -= value;
+        TimelineChanged?.Invoke(this, new TimelineChangedEventArgs(CurrentTimeline));
     }
 
-    public event Action? CurrentTimelineChanged
+    private void OnCurrentTimelineChanged()
     {
-        add => _projectState.CurrentTimelineChanged += value;
-        remove => _projectState.CurrentTimelineChanged -= value;
+        CurrentTimelineChanged?.Invoke(this, new CurrentTimelineChangedEventArgs(CurrentTimeline));
     }
 }

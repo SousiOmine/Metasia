@@ -4,6 +4,7 @@ using Metasia.Core.Coordinate;
 using Metasia.Core.Coordinate.InterpolationLogic;
 using Metasia.Core.Media;
 using Metasia.Core.Objects;
+using Metasia.Editor.Abstractions.Events;
 using Metasia.Core.Objects.AudioEffects;
 using Metasia.Core.Objects.Parameters;
 using Metasia.Core.Objects.Parameters.Color;
@@ -934,33 +935,74 @@ public class EditingServiceTests
     {
         var clip = new TextClip { Contents = "start" };
         int editApplied = 0, previewApplied = 0, undone = 0, redone = 0;
-        _editingService.EditApplied += () => editApplied++;
-        _editingService.PreviewApplied += () => previewApplied++;
-        _editingService.Undone += () => undone++;
-        _editingService.Redone += () => redone++;
+        string? editDescription = null, previewDescription = null, undoneDescription = null, redoneDescription = null;
+        _editingService.EditApplied += (_, e) => { editApplied++; editDescription = e.Description; };
+        _editingService.PreviewApplied += (_, e) => { previewApplied++; previewDescription = e.Description; };
+        _editingService.Undone += (_, e) => { undone++; undoneDescription = e.Description; };
+        _editingService.Redone += (_, e) => { redone++; redoneDescription = e.Description; };
 
         _editingService.PreviewEdit("preview", session => session.SetString(clip, "TextContents", "p"));
         Assert.That(previewApplied, Is.EqualTo(1));
         Assert.That(editApplied, Is.EqualTo(0));
+        Assert.That(previewDescription, Is.EqualTo("preview"));
 
         _editingService.Edit("edit", session => session.SetString(clip, "TextContents", "final"));
         Assert.That(editApplied, Is.EqualTo(1));
+        Assert.That(editDescription, Is.EqualTo("edit"));
 
         _editingService.Undo();
         Assert.That(undone, Is.EqualTo(1));
+        Assert.That(undoneDescription, Is.EqualTo("edit"));
 
         _editingService.Redo();
         Assert.That(redone, Is.EqualTo(1));
+        Assert.That(redoneDescription, Is.EqualTo("edit"));
+    }
+
+    [Test]
+    public void UndoneAndRedone_DescriptionsFollowHistoryOrder()
+    {
+        var clip = new TextClip { Contents = "start" };
+        var undone = new List<string>();
+        var redone = new List<string>();
+        _editingService.Undone += (_, e) => undone.Add(e.Description);
+        _editingService.Redone += (_, e) => redone.Add(e.Description);
+
+        _editingService.Edit("first", session => session.SetString(clip, "TextContents", "one"));
+        _editingService.Edit("second", session => session.SetString(clip, "TextContents", "two"));
+
+        _editingService.Undo();
+        _editingService.Undo();
+        _editingService.Redo();
+        _editingService.Redo();
+
+        Assert.That(undone, Is.EqualTo(new[] { "second", "first" }));
+        Assert.That(redone, Is.EqualTo(new[] { "first", "second" }));
+    }
+
+    [Test]
+    public void Undo_WithActivePreview_CancelsPreviewAndReportsHistoryDescription()
+    {
+        var clip = new TextClip { Contents = "start" };
+        string? undoneDescription = null;
+        _editingService.Undone += (_, e) => undoneDescription = e.Description;
+
+        _editingService.Edit("commit", session => session.SetString(clip, "TextContents", "committed"));
+        _editingService.PreviewEdit("preview", session => session.SetString(clip, "TextContents", "previewed"));
+        _editingService.Undo();
+
+        Assert.That(clip.Contents, Is.EqualTo("start"));
+        Assert.That(undoneDescription, Is.EqualTo("commit"));
     }
 
     [Test]
     public void Events_DoNotFireWithoutChanges()
     {
         int editApplied = 0, previewApplied = 0, undone = 0, redone = 0;
-        _editingService.EditApplied += () => editApplied++;
-        _editingService.PreviewApplied += () => previewApplied++;
-        _editingService.Undone += () => undone++;
-        _editingService.Redone += () => redone++;
+        _editingService.EditApplied += (_, _) => editApplied++;
+        _editingService.PreviewApplied += (_, _) => previewApplied++;
+        _editingService.Undone += (_, _) => undone++;
+        _editingService.Redone += (_, _) => redone++;
 
         _editingService.Undo();
         _editingService.Redo();
