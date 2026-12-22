@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Metasia.Core.Attributes;
+using Metasia.Core.Objects.Clips;
 
 namespace Metasia.Editor.Models;
 
@@ -16,6 +17,27 @@ public static partial class DisplayTextResolver
         ArgumentNullException.ThrowIfNull(clipType);
         var attribute = clipType.GetCustomAttribute<ClipTypeIdentifierAttribute>();
         return Resolve(attribute?.DisplayKey, attribute?.FallbackText, attribute?.Identifier, clipType.Name);
+    }
+
+    /// <summary>
+    /// クリップの表示名を解決する。
+    /// テキストクリップに内容が設定されている場合は、種類名の代わりに内容を1行へ整形して返す。
+    /// </summary>
+    public static string ResolveClipDisplayName(ClipObject clip)
+    {
+        ArgumentNullException.ThrowIfNull(clip);
+
+        if (clip is Text text && !string.IsNullOrWhiteSpace(text.Contents))
+        {
+            return NormalizeTextClipContents(text.Contents);
+        }
+
+        return ResolveClipDisplayName(clip.GetType());
+    }
+
+    private static string NormalizeTextClipContents(string contents)
+    {
+        return contents.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ').Trim();
     }
 
     public static string ResolveVisualEffectDisplayName(Type effectType)
