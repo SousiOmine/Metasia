@@ -480,6 +480,7 @@ TYPE|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|base=none|interfaces
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Editing.IEditingService|EditingService|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Logging.IPluginLogger|Logger|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Notification.INotificationService|NotificationService|get|none
+PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Projects.IProjectLifecycleService|ProjectLifecycleService|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Projects.IProjectService|ProjectService|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Properties.IPropertyService|PropertyService|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Rendering.IRenderService|RenderService|get|none
@@ -518,6 +519,13 @@ FIELD|Metasia.Editor.Abstractions.Notification.NotificationSeverity|public|Metas
 FIELD|Metasia.Editor.Abstractions.Notification.NotificationSeverity|public|Metasia.Editor.Abstractions.Notification.NotificationSeverity|Success
 FIELD|Metasia.Editor.Abstractions.Notification.NotificationSeverity|public|Metasia.Editor.Abstractions.Notification.NotificationSeverity|Warning
 FIELD|Metasia.Editor.Abstractions.Notification.NotificationSeverity|public|System.Int32|value__
+TYPE|Metasia.Editor.Abstractions.Projects.IProjectLifecycleService|base=none|interfaces=
+METHOD|Metasia.Editor.Abstractions.Projects.IProjectLifecycleService|public|System.Threading.Tasks.Task`1<System.Collections.Generic.IReadOnlyList`1<System.String>>|OpenProjectAsync(System.String filePath,System.Boolean discardUnsavedChanges,System.Threading.CancellationToken cancellationToken)
+METHOD|Metasia.Editor.Abstractions.Projects.IProjectLifecycleService|public|System.Threading.Tasks.Task|CreateNewProjectAsync(Metasia.Editor.Abstractions.Projects.NewProjectOptions options,System.Boolean discardUnsavedChanges,System.Threading.CancellationToken cancellationToken)
+METHOD|Metasia.Editor.Abstractions.Projects.IProjectLifecycleService|public|System.Threading.Tasks.Task|SaveProjectAsAsync(System.String filePath,System.Boolean overwrite,System.Threading.CancellationToken cancellationToken)
+METHOD|Metasia.Editor.Abstractions.Projects.IProjectLifecycleService|public|System.Threading.Tasks.Task|SaveProjectAsync(System.Threading.CancellationToken cancellationToken)
+PROPERTY|Metasia.Editor.Abstractions.Projects.IProjectLifecycleService|System.Boolean|IsDirty|get|none
+PROPERTY|Metasia.Editor.Abstractions.Projects.IProjectLifecycleService|System.String|CurrentProjectFilePath|get|none
 TYPE|Metasia.Editor.Abstractions.Projects.IProjectService|base=none|interfaces=
 EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.EventHandler`1<Metasia.Editor.Abstractions.Events.CurrentTimelineChangedEventArgs>|CurrentTimelineChanged
 EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.EventHandler`1<Metasia.Editor.Abstractions.Events.ProjectClosedEventArgs>|ProjectClosed
@@ -527,6 +535,20 @@ EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.EventHandler`1
 PROPERTY|Metasia.Editor.Abstractions.Projects.IProjectService|Metasia.Core.Objects.TimelineObject|CurrentTimeline|get|none
 PROPERTY|Metasia.Editor.Abstractions.Projects.IProjectService|Metasia.Core.Project.ProjectInfo|ProjectInfo|get|none
 PROPERTY|Metasia.Editor.Abstractions.Projects.IProjectService|System.Collections.Generic.IReadOnlyList`1<Metasia.Core.Objects.TimelineObject>|Timelines|get|none
+TYPE|Metasia.Editor.Abstractions.Projects.NewProjectOptions|base=System.Object|interfaces=
+CTOR|Metasia.Editor.Abstractions.Projects.NewProjectOptions|public()
+FIELD|Metasia.Editor.Abstractions.Projects.NewProjectOptions|public|System.Int32|MaxAudioSamplingRate
+FIELD|Metasia.Editor.Abstractions.Projects.NewProjectOptions|public|System.Int32|MaxDimension
+FIELD|Metasia.Editor.Abstractions.Projects.NewProjectOptions|public|System.Int32|MaxFramerate
+FIELD|Metasia.Editor.Abstractions.Projects.NewProjectOptions|public|System.Int32|MinAudioSamplingRate
+FIELD|Metasia.Editor.Abstractions.Projects.NewProjectOptions|public|System.Int32|MinDimension
+FIELD|Metasia.Editor.Abstractions.Projects.NewProjectOptions|public|System.Int32|MinFramerate
+PROPERTY|Metasia.Editor.Abstractions.Projects.NewProjectOptions|Metasia.Core.Sounds.AudioChannelLayout|AudioChannelLayout|get|set
+PROPERTY|Metasia.Editor.Abstractions.Projects.NewProjectOptions|System.Int32|AudioSamplingRate|get|set
+PROPERTY|Metasia.Editor.Abstractions.Projects.NewProjectOptions|System.Int32|Framerate|get|set
+PROPERTY|Metasia.Editor.Abstractions.Projects.NewProjectOptions|System.Int32|Height|get|set
+PROPERTY|Metasia.Editor.Abstractions.Projects.NewProjectOptions|System.Int32|Width|get|set
+PROPERTY|Metasia.Editor.Abstractions.Projects.NewProjectOptions|System.String|FilePath|get|set
 TYPE|Metasia.Editor.Abstractions.Properties.EditablePropertySnapshot|base=System.Object|interfaces=
 CTOR|Metasia.Editor.Abstractions.Properties.EditablePropertySnapshot|public(System.String identifier,Metasia.Editor.Abstractions.Properties.PropertyValueKind kind,System.String displayName,System.String displayKey,System.String fallbackText,System.Object value,System.Nullable`1<System.Double> min,System.Nullable`1<System.Double> max,System.Nullable`1<System.Double> recommendedMin,System.Nullable`1<System.Double> recommendedMax)
 PROPERTY|Metasia.Editor.Abstractions.Properties.EditablePropertySnapshot|Metasia.Editor.Abstractions.Properties.PropertyValueKind|Kind|get|none

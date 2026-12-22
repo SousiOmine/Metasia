@@ -29,6 +29,8 @@ public interface IEditorHostContext
 
     IProjectService ProjectService { get; }
 
+    IProjectLifecycleService ProjectLifecycleService { get; }
+
     IEditingService EditingService { get; }
 
     ITimelineService TimelineService { get; }

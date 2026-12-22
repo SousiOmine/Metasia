@@ -34,6 +34,7 @@ using Metasia.Editor.Abstractions.Types;
 using Metasia.Editor.Services.PluginService;
 using Metasia.Editor.Services.Editing;
 using Metasia.Editor.Services.Properties;
+using Metasia.Editor.Services.Projects;
 using Metasia.Editor.Services.Timelines;
 using Metasia.Editor.Services.Logging;
 using Metasia.Editor.Services.Rendering;
@@ -170,6 +171,7 @@ namespace Metasia.Editor
 
             services.AddSingleton<IProjectState, ProjectState>();
             services.AddSingleton<IProjectService, ProjectService>();
+            services.AddSingleton<IProjectLifecycleService, ProjectLifecycleService>();
             services.AddSingleton<ITimelineService, TimelineService>();
             services.AddSingleton<IPropertyService, PropertyService>();
             services.AddSingleton<ISelectionState, SelectionState>();

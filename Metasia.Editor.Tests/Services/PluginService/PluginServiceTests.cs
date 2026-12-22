@@ -23,6 +23,7 @@ using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Services.Editing;
 using Metasia.Editor.Services.Properties;
 using Metasia.Editor.Services.PluginService;
+using Metasia.Editor.Services.Projects;
 using Metasia.Editor.Services.Rendering;
 using Metasia.Editor.Services.Timelines;
 using EditorPluginService = Metasia.Editor.Services.PluginService.PluginService;
@@ -205,6 +206,7 @@ public class PluginServiceTests
         Assert.That(plugin.HostContext.NotificationService, Is.Not.Null);
         Assert.That(plugin.HostContext.Logger, Is.Not.Null);
         Assert.That(plugin.HostContext.ProjectService, Is.Not.Null);
+        Assert.That(plugin.HostContext.ProjectLifecycleService, Is.Not.Null);
         Assert.That(plugin.HostContext.EditingService, Is.Not.Null);
         Assert.That(plugin.HostContext.TimelineService, Is.Not.Null);
         Assert.That(plugin.HostContext.PropertyService, Is.Not.Null);
@@ -306,14 +308,18 @@ public class PluginServiceTests
     {
         projectState ??= new ProjectState();
         var editCommandManager = new EditCommandManager(projectState);
+        var selectionState = new SelectionState();
+        var playbackState = new FakePlaybackState();
+        var editingService = new EditingService(editCommandManager, projectState, registry);
         return new EditorPluginService(
             router,
             registry,
-            new SelectionState(),
+            selectionState,
             new TimelineViewStateStore(),
-            new FakePlaybackState(),
+            playbackState,
             new ProjectService(projectState),
-            new EditingService(editCommandManager, projectState, registry),
+            new ProjectLifecycleService(projectState, editingService, playbackState, selectionState),
+            editingService,
             new TimelineService(projectState),
             new PropertyService(),
             new TypeCatalogService(registry),
