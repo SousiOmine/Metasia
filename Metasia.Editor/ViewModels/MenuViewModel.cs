@@ -23,6 +23,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Services.PluginService;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Core.Objects;
@@ -80,7 +81,7 @@ namespace Metasia.Editor.ViewModels
         private readonly IProjectState _projectState;
         private readonly IPlaybackState _playbackState;
         private readonly INewProjectViewModelFactory _newProjectViewModelFactory;
-        private readonly IEditCommandManager _editCommandManager;
+        private readonly IEditingService _editingService;
         private readonly IOutputViewModelFactory _outputViewModelFactory;
         private readonly IProjectSettingsViewModelFactory _projectSettingsViewModelFactory;
         private readonly PlayerParentViewModel _playerParentViewModel;
@@ -97,7 +98,7 @@ namespace Metasia.Editor.ViewModels
             IFileDialogService fileDialogService,
             IPlaybackState playbackState,
             IProjectState projectState,
-            IEditCommandManager editCommandManager,
+            IEditingService editingService,
             INewProjectViewModelFactory newProjectViewModelFactory,
             IOutputViewModelFactory outputViewModelFactory,
             IProjectSettingsViewModelFactory projectSettingsViewModelFactory,
@@ -114,7 +115,7 @@ namespace Metasia.Editor.ViewModels
             _newProjectViewModelFactory = newProjectViewModelFactory;
             _outputViewModelFactory = outputViewModelFactory;
             _projectSettingsViewModelFactory = projectSettingsViewModelFactory;
-            _editCommandManager = editCommandManager;
+            _editingService = editingService;
             _pluginService = pluginService;
             _notificationService = notificationService;
             _notificationCenterViewModel = notificationCenterViewModel;
@@ -360,8 +361,8 @@ namespace Metasia.Editor.ViewModels
         {
             if (_projectState.CurrentTimeline is not null)
             {
-                var command = new TimelineSelectionRangeChangeCommand(_projectState.CurrentTimeline, _playbackState.CurrentFrame, _projectState.CurrentTimeline.SelectionEnd);
-                _editCommandManager.Execute(command);
+                _editingService.Edit("選択範囲を変更", session =>
+                    session.SetTimelineSelectionRange(_projectState.CurrentTimeline, _playbackState.CurrentFrame, _projectState.CurrentTimeline.SelectionEnd));
             }
         }
 
@@ -369,8 +370,8 @@ namespace Metasia.Editor.ViewModels
         {
             if (_projectState.CurrentTimeline is not null)
             {
-                var command = new TimelineSelectionRangeChangeCommand(_projectState.CurrentTimeline, _projectState.CurrentTimeline.SelectionStart, _playbackState.CurrentFrame);
-                _editCommandManager.Execute(command);
+                _editingService.Edit("選択範囲を変更", session =>
+                    session.SetTimelineSelectionRange(_projectState.CurrentTimeline, _projectState.CurrentTimeline.SelectionStart, _playbackState.CurrentFrame));
             }
         }
 
@@ -378,8 +379,8 @@ namespace Metasia.Editor.ViewModels
         {
             if (_projectState.CurrentTimeline is not null)
             {
-                var command = new TimelineSelectionRangeChangeCommand(_projectState.CurrentTimeline, 0, TimelineObject.MAX_LENGTH);
-                _editCommandManager.Execute(command);
+                _editingService.Edit("選択範囲を変更", session =>
+                    session.SetTimelineSelectionRange(_projectState.CurrentTimeline, 0, TimelineObject.MAX_LENGTH));
             }
         }
 

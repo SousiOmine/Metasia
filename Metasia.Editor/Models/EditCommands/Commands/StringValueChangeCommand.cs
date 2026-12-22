@@ -14,7 +14,7 @@ namespace Metasia.Editor.Models.EditCommands.Commands;
 
 public class StringValueChangeCommand : IEditCommand
 {
-    public record StringValueChangeInfo(IMetasiaObject targetObject, string propertyIdentifier, string oldValue, string newValue);
+    public record StringValueChangeInfo(IMetasiaObject targetObject, string propertyIdentifier, string? oldValue, string newValue);
 
     public string Description => "文字列プロパティを変更";
 

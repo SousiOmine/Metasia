@@ -3,7 +3,6 @@ using Avalonia.Platform.Storage;
 using Metasia.Core.Media;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Models.EditCommands;
 using Metasia.Editor.Models.EditCommands.Commands;
@@ -64,7 +63,7 @@ public class ExternalFileDropHandler : IDropHandler
         return DropPreviewResult.Copy();
     }
 
-    public async Task<IEditCommand?> HandleDropAsync(IDataTransfer data, DropTargetContext context)
+    public async Task<DropOperation?> HandleDropAsync(IDataTransfer data, DropTargetContext context)
     {
         var files = data.TryGetFiles();
         if (files == null) return null;
@@ -75,22 +74,27 @@ public class ExternalFileDropHandler : IDropHandler
         var projectDir = _projectState.CurrentProject?.ProjectPath.Path;
         if (string.IsNullOrEmpty(projectDir)) return null;
 
-        var commands = new List<IEditCommand>();
+        var clips = new List<ClipObject>();
         int currentStartFrame = context.TargetFrame;
         foreach (var file in supportedFiles)
         {
             var clip = await CreateClipFromFileAsync(file, currentStartFrame, projectDir);
             if (clip != null)
             {
-                commands.Add(new AddClipCommand(context.TargetLayer, clip));
+                clips.Add(clip);
                 currentStartFrame = clip.EndFrame + 1;
             }
         }
 
-        if (commands.Count == 0) return null;
-        if (commands.Count == 1) return commands[0];
-
-        return new CompositeEditCommand(commands, "複数ファイルの追加");
+        if (clips.Count == 0) return null;
+        string description = clips.Count == 1 ? "クリップの追加" : "複数ファイルの追加";
+        return new DropOperation(description, session =>
+        {
+            foreach (var clip in clips)
+            {
+                session.AddClip(context.TargetLayer, clip);
+            }
+        });
     }
 
     private bool IsSupportedFile(IStorageItem item)

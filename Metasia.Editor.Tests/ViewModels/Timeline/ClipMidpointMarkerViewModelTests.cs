@@ -12,6 +12,7 @@ using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Services;
 using Metasia.Editor.ViewModels;
 using Metasia.Editor.ViewModels.Timeline;
+using Metasia.Editor.Services.Editing;
 using Moq;
 using SkiaSharp;
 
@@ -176,6 +177,7 @@ public class ClipMidpointMarkerViewModelTests
         var fileDialogServiceMock = new Mock<IFileDialogService>();
 
         editCommandManager = new EditCommandManager(projectStateMock.Object);
+        var editingService = new EditingService(editCommandManager, projectStateMock.Object, new Metasia.Core.Xml.TypeRegistry());
 
         var timelineViewModel = new TimelineViewModel(
             timeline,
@@ -184,14 +186,14 @@ public class ClipMidpointMarkerViewModelTests
             selectionStateMock.Object,
             playbackStateMock.Object,
             projectStateMock.Object,
-            editCommandManager,
+            editingService,
             timelineViewState,
             clipboardServiceMock.Object);
 
         return new ClipViewModel(
             clip,
             timelineViewModel,
-            editCommandManager,
+            editingService,
             timelineViewState,
             clipColorProviderMock.Object,
             selectionStateMock.Object,

@@ -2,11 +2,14 @@ using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Timers;
+using Avalonia.Threading;
 using Metasia.Core.Objects;
 using Metasia.Editor.Models;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Interactor;
 using Metasia.Editor.Abstractions.States;
@@ -50,7 +53,7 @@ public class StringPropertyViewModel : ViewModelBase
     private string _propertyValue = string.Empty;
     private string _propertyIdentifier = string.Empty;
     private ISelectionState _selectionState;
-    private IEditCommandManager _editCommandManager;
+    private IEditingService _editingService;
     private IProjectState _projectState;
     private bool _allowMultiClipApply;
     private IMetasiaObject? _owner;
@@ -64,7 +67,7 @@ public class StringPropertyViewModel : ViewModelBase
     public StringPropertyViewModel(
         ISelectionState selectionState,
         string propertyIdentifier,
-        IEditCommandManager editCommandManager,
+        IEditingService editingService,
         IProjectState projectState,
         string target,
         bool allowMultiClipApply = true,
@@ -74,7 +77,7 @@ public class StringPropertyViewModel : ViewModelBase
         _propertyValue = target;
         _propertyIdentifier = propertyIdentifier;
         _selectionState = selectionState;
-        _editCommandManager = editCommandManager;
+        _editingService = editingService;
         _projectState = projectState;
         _allowMultiClipApply = allowMultiClipApply;
         _owner = owner;
@@ -122,12 +125,15 @@ public class StringPropertyViewModel : ViewModelBase
         };
         _valueEnterTimer.Elapsed += (_, _) =>
         {
-            if (PropertyValue != _beforeValue)
+            Dispatcher.UIThread.Post(() =>
             {
-                UpdateStringValue(_beforeValue, PropertyValue);
-            }
+                if (PropertyValue != _beforeValue)
+                {
+                    UpdateStringValue(_beforeValue, PropertyValue);
+                }
 
-            _isValueEnteringFlag = false;
+                _isValueEnteringFlag = false;
+            });
         };
     }
 
@@ -138,36 +144,45 @@ public class StringPropertyViewModel : ViewModelBase
 
     private void UpdateStringValue(string beforeValue, string value)
     {
-        var command = CreateStringValueChangeCommand(beforeValue, value);
-        if (command is not null)
-        {
-            _editCommandManager.Execute(command);
-        }
+        ApplyStringValue(value, preview: false);
     }
 
     private void PreviewUpdateStringValue(string beforeValue, string value)
     {
-        var command = CreateStringValueChangeCommand(beforeValue, value);
-        if (command is not null)
+        ApplyStringValue(value, preview: true);
+    }
+
+    private void ApplyStringValue(string value, bool preview)
+    {
+        var owners = ResolveTargetOwners();
+        if (owners.Count == 0)
         {
-            _editCommandManager.PreviewExecute(command);
+            return;
+        }
+
+        void Apply(IEditSession session)
+        {
+            foreach (var owner in owners)
+            {
+                session.SetString(owner, _propertyIdentifier, value);
+            }
+        }
+
+        if (preview)
+        {
+            _editingService.PreviewEdit("文字列プロパティを変更", Apply);
+        }
+        else
+        {
+            _editingService.Edit("文字列プロパティを変更", Apply);
         }
     }
 
-    private IEditCommand? CreateStringValueChangeCommand(string beforeValue, string value)
+    private List<IMetasiaObject> ResolveTargetOwners()
     {
-        if (_allowMultiClipApply)
-        {
-            return TimelineInteractor.CreateStringValueChangeCommand(
-                _propertyIdentifier,
-                beforeValue,
-                value,
-                _selectionState.SelectedClips);
-        }
-
-        var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
-        if (owner is null) return null;
-
-        return new StringValueChangeCommand([new StringValueChangeCommand.StringValueChangeInfo(owner, _propertyIdentifier, beforeValue, value)]);
+        return TimelineInteractor
+            .ResolveEditablePropertyTargets(_selectionState, _owner, _propertyIdentifier, typeof(string), _allowMultiClipApply)
+            .Select(target => target.Owner)
+            .ToList();
     }
 }

@@ -8,7 +8,6 @@ using Avalonia.Input;
 using Metasia.Core.Media;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Models.DragDropData;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Abstractions.States;
@@ -48,7 +47,7 @@ public class ProjectFileDropHandler : IDropHandler
         return DropPreviewResult.Copy();
     }
 
-    public async Task<IEditCommand?> HandleDropAsync(IDataTransfer data, DropTargetContext context)
+    public async Task<DropOperation?> HandleDropAsync(IDataTransfer data, DropTargetContext context)
     {
         var id = data.TryGetValue(DragDropFormats.ProjectFile);
         var dropData = DragDropFormats.RetrieveData<ProjectFileDropData>(id);
@@ -79,7 +78,7 @@ public class ProjectFileDropHandler : IDropHandler
             clip.EndFrame = clip.StartFrame + DefaultClipLength - 1;
         }
 
-        return new AddClipCommand(context.TargetLayer, clip);
+        return new DropOperation("クリップの追加", session => session.AddClip(context.TargetLayer, clip));
     }
 
     private bool TryCalculateMediaFrameCount(MediaInfoResult? mediaInfo, out int frameCount)

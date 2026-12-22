@@ -2,6 +2,7 @@ using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Timers;
 using Avalonia.Media;
@@ -10,6 +11,7 @@ using Metasia.Core.Objects;
 using Metasia.Core.Objects.Parameters.Color;
 using Metasia.Editor.Models;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Interactor;
 using Metasia.Editor.Abstractions.States;
@@ -54,7 +56,7 @@ public class ColorPropertyViewModel : ViewModelBase
     private Color _selectedColor;
     private ColorRgb8 _propertyValue;
     private readonly ISelectionState _selectionState;
-    private readonly IEditCommandManager _editCommandManager;
+    private readonly IEditingService _editingService;
     private readonly IProjectState _projectState;
     private readonly bool _allowMultiClipApply;
     private readonly IMetasiaObject? _owner;
@@ -68,7 +70,7 @@ public class ColorPropertyViewModel : ViewModelBase
     public ColorPropertyViewModel(
         ISelectionState selectionState,
         string propertyIdentifier,
-        IEditCommandManager editCommandManager,
+        IEditingService editingService,
         IProjectState projectState,
         ColorRgb8 target,
         bool allowMultiClipApply = true,
@@ -79,7 +81,7 @@ public class ColorPropertyViewModel : ViewModelBase
         _propertyValue = target;
         _selectedColor = ToAvaloniaColor(target);
         _selectionState = selectionState;
-        _editCommandManager = editCommandManager;
+        _editingService = editingService;
         _projectState = projectState;
         _allowMultiClipApply = allowMultiClipApply;
         _owner = owner;
@@ -146,44 +148,48 @@ public class ColorPropertyViewModel : ViewModelBase
 
     private void UpdateColorValue(Color beforeValue, Color value)
     {
-        var beforeColor = ToColorRgb8(beforeValue);
         var afterColor = ToColorRgb8(value);
         _propertyValue = afterColor;
-
-        var command = CreateColorValueChangeCommand(beforeColor, afterColor);
-        if (command is not null)
-        {
-            _editCommandManager.Execute(command);
-        }
+        ApplyColorValue(afterColor, preview: false);
     }
 
     private void PreviewUpdateColorValue(Color beforeValue, Color value)
     {
-        var beforeColor = ToColorRgb8(beforeValue);
-        var afterColor = ToColorRgb8(value);
+        ApplyColorValue(ToColorRgb8(value), preview: true);
+    }
 
-        var command = CreateColorValueChangeCommand(beforeColor, afterColor);
-        if (command is not null)
+    private void ApplyColorValue(ColorRgb8 value, bool preview)
+    {
+        var owners = ResolveTargetOwners();
+        if (owners.Count == 0)
         {
-            _editCommandManager.PreviewExecute(command);
+            return;
+        }
+
+        void Apply(IEditSession session)
+        {
+            foreach (var owner in owners)
+            {
+                session.SetColor(owner, _propertyIdentifier, value);
+            }
+        }
+
+        if (preview)
+        {
+            _editingService.PreviewEdit("色プロパティを変更", Apply);
+        }
+        else
+        {
+            _editingService.Edit("色プロパティを変更", Apply);
         }
     }
 
-    private IEditCommand? CreateColorValueChangeCommand(ColorRgb8 beforeValue, ColorRgb8 value)
+    private List<IMetasiaObject> ResolveTargetOwners()
     {
-        if (_allowMultiClipApply)
-        {
-            return TimelineInteractor.CreateColorValueChangeCommand(
-                _propertyIdentifier,
-                beforeValue,
-                value,
-                _selectionState.SelectedClips);
-        }
-
-        var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
-        if (owner is null) return null;
-
-        return new ColorValueChangeCommand([new ColorValueChangeCommand.ColorValueChangeInfo(owner, _propertyIdentifier, beforeValue.Clone(), value.Clone())]);
+        return TimelineInteractor
+            .ResolveEditablePropertyTargets(_selectionState, _owner, _propertyIdentifier, typeof(ColorRgb8), _allowMultiClipApply)
+            .Select(target => target.Owner)
+            .ToList();
     }
 
     private static Color ToAvaloniaColor(ColorRgb8 value)

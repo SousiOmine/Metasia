@@ -1,6 +1,9 @@
 using System;
 using System.IO;
+using System.Linq;
 using Metasia.Core.Objects;
+using Metasia.Core.Objects.Clips;
+using Metasia.Core.Xml;
 using Metasia.Core.Render.Cache;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.States;
@@ -9,6 +12,7 @@ using Metasia.Editor.Models.FileSystem;
 using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Services;
+using Metasia.Editor.Services.Editing;
 using Metasia.Editor.ViewModels;
 using Metasia.Editor.ViewModels.Timeline;
 using NUnit.Framework;
@@ -26,6 +30,7 @@ public class TimelineViewModelTests
         projectState.LoadProjectAsync(CreateProject(timeline)).GetAwaiter().GetResult();
 
         var viewState = new TimelineViewState();
+        var editCommandManager = new EditCommandManager(projectState);
         using var viewModel = new TimelineViewModel(
             timeline,
             new DummyLayerButtonViewModelFactory(),
@@ -33,7 +38,7 @@ public class TimelineViewModelTests
             new SelectionState(),
             new FakePlaybackState(),
             projectState,
-            new EditCommandManager(projectState),
+            new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()),
             viewState,
             new FakeClipboardService());
 
@@ -57,6 +62,7 @@ public class TimelineViewModelTests
         var playbackState = new FakePlaybackState();
         playbackState.Seek(42);
 
+        var editCommandManager = new EditCommandManager(projectState);
         using var viewModel = new TimelineViewModel(
             timeline,
             new DummyLayerButtonViewModelFactory(),
@@ -64,7 +70,7 @@ public class TimelineViewModelTests
             new SelectionState(),
             playbackState,
             projectState,
-            new EditCommandManager(projectState),
+            new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()),
             viewState,
             new FakeClipboardService());
 
@@ -73,6 +79,49 @@ public class TimelineViewModelTests
             Assert.That(viewModel.Frame, Is.EqualTo(42));
             Assert.That(viewModel.CursorLeft, Is.EqualTo(147.0));
         });
+    }
+
+    [Test]
+    public void PasteClips_PlacesClipsCreatesLayerAndUndoRestores()
+    {
+        var sourceTimeline = new TimelineObject("source");
+        var sourceLayer = new LayerObject("source-layer", "Source");
+        sourceTimeline.Layers.Add(sourceLayer);
+        var sourceClip = new Text { Id = "clip-source", StartFrame = 10, EndFrame = 20 };
+        sourceLayer.Objects.Add(sourceClip);
+        var template = ClipTemplateSerializer.CreateFromClips([sourceClip], sourceTimeline);
+        var xml = ClipTemplateSerializer.Serialize(template);
+
+        var timeline = new TimelineObject("RootTimeline");
+        var projectState = new ProjectState();
+        projectState.LoadProjectAsync(CreateProject(timeline)).GetAwaiter().GetResult();
+        var selectionState = new SelectionState();
+        var editCommandManager = new EditCommandManager(projectState);
+        var editingService = new EditingService(editCommandManager, projectState, new TypeRegistry());
+        using var viewModel = new TimelineViewModel(
+            timeline,
+            new DummyLayerButtonViewModelFactory(),
+            new DummyLayerCanvasViewModelFactory(),
+            selectionState,
+            new FakePlaybackState(),
+            projectState,
+            editingService,
+            new TimelineViewState(),
+            new FakeClipboardService(xml));
+
+        viewModel.SeekFrame(50);
+        viewModel.PasteClips();
+
+        Assert.That(timeline.Layers, Has.Count.EqualTo(1));
+        Assert.That(timeline.Layers[0].Objects, Has.Count.EqualTo(1));
+        var pasted = timeline.Layers[0].Objects[0];
+        Assert.That(pasted.StartFrame, Is.EqualTo(50));
+        Assert.That(pasted.EndFrame, Is.EqualTo(60));
+        Assert.That(selectionState.SelectedClips, Is.EqualTo(new[] { pasted }));
+
+        editingService.Undo();
+
+        Assert.That(timeline.Layers, Is.Empty);
     }
 
     private static MetasiaEditorProject CreateProject(params TimelineObject[] timelines)
@@ -111,19 +160,28 @@ public class TimelineViewModelTests
 
     private sealed class FakeClipboardService : IClipboardService
     {
-        public bool HasClips => false;
+        private string? _clips;
+
+        public FakeClipboardService(string? clips = null)
+        {
+            _clips = clips;
+        }
+
+        public bool HasClips => !string.IsNullOrEmpty(_clips);
 
         public void StoreClips(string clipTemplateXml)
         {
+            _clips = clipTemplateXml;
         }
 
         public string? GetStoredClips()
         {
-            return null;
+            return _clips;
         }
 
         public void Clear()
         {
+            _clips = null;
         }
     }
 

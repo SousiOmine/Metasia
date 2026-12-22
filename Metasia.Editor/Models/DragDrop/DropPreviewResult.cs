@@ -1,8 +1,3 @@
-using Metasia.Editor.Services.Notification;
-using Metasia.Editor.Models.States;
-using Metasia.Editor.Models.EditCommands;
-using Metasia.Editor.Abstractions.EditCommands;
-
 namespace Metasia.Editor.Models.DragDrop;
 
 /// <summary>
@@ -16,9 +11,9 @@ public record DropPreviewResult
     public bool CanDrop { get; init; }
 
     /// <summary>
-    /// プレビュー用のコマンド（nullの場合はプレビューなし）
+    /// プレビュー用の操作（nullの場合はプレビューなし）
     /// </summary>
-    public IEditCommand? PreviewCommand { get; init; }
+    public DropOperation? PreviewOperation { get; init; }
 
     /// <summary>
     /// ドラッグエフェクトの種類（Copy, Move, None等）
@@ -27,17 +22,17 @@ public record DropPreviewResult
 
     public static DropPreviewResult None => new() { CanDrop = false, Effect = DropEffect.None };
 
-    public static DropPreviewResult Move(IEditCommand? previewCommand = null) => new()
+    public static DropPreviewResult Move(DropOperation? previewOperation = null) => new()
     {
         CanDrop = true,
-        PreviewCommand = previewCommand,
+        PreviewOperation = previewOperation,
         Effect = DropEffect.Move
     };
 
-    public static DropPreviewResult Copy(IEditCommand? previewCommand = null) => new()
+    public static DropPreviewResult Copy(DropOperation? previewOperation = null) => new()
     {
         CanDrop = true,
-        PreviewCommand = previewCommand,
+        PreviewOperation = previewOperation,
         Effect = DropEffect.Copy
     };
 }

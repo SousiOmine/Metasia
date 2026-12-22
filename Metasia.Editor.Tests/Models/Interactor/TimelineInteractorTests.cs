@@ -11,6 +11,7 @@ using Metasia.Core.Objects.VisualEffects;
 using Metasia.Core.Render;
 using Metasia.Core.Sounds;
 using Metasia.Editor.Models.Interactor;
+using Metasia.Editor.Models.States;
 using SkiaSharp;
 
 namespace Metasia.Editor.Tests.Models.Interactor;
@@ -64,6 +65,51 @@ public class TimelineInteractorTests
         {
             "ClipValue"
         }));
+    }
+
+    [Test]
+    public void ResolveEditablePropertyTargets_WithMultiClipApply_ReturnsTargetsFromEachSelectedClip()
+    {
+        var clip1 = new FakeTimelineClip();
+        var effect = new FakeVisualEffect();
+        clip1.VisualEffects.Add(effect);
+        var clip2 = new FakeTimelineClip();
+        var selection = new SelectionState();
+        try
+        {
+            selection.SelectClips([clip1, clip2]);
+
+            var targets = TimelineInteractor.ResolveEditablePropertyTargets(
+                selection, null, "VisualValue", typeof(MetaNumberParam<double>), allowMultiClipApply: true);
+
+            Assert.That(targets, Has.Count.EqualTo(1));
+            Assert.That(targets[0].Owner, Is.SameAs(effect));
+            Assert.That(targets[0].PropertyValue, Is.SameAs(effect.VisualValue));
+        }
+        finally
+        {
+            selection.Dispose();
+        }
+    }
+
+    [Test]
+    public void ResolveEditablePropertyTargets_WithoutMultiClipApply_UsesOwner()
+    {
+        var clip = new FakeTimelineClip();
+        var selection = new SelectionState();
+        try
+        {
+            var targets = TimelineInteractor.ResolveEditablePropertyTargets(
+                selection, clip, "ClipValue", typeof(MetaNumberParam<double>), allowMultiClipApply: false);
+
+            Assert.That(targets, Has.Count.EqualTo(1));
+            Assert.That(targets[0].Owner, Is.SameAs(clip));
+            Assert.That(targets[0].PropertyValue, Is.SameAs(clip.ClipValue));
+        }
+        finally
+        {
+            selection.Dispose();
+        }
     }
 
     public sealed class FakeTimelineClip : ClipObject, IRenderable, IAudible

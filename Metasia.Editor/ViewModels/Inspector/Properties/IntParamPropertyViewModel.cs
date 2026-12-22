@@ -1,6 +1,7 @@
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Parameters;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Models;
 using Metasia.Editor.Models.EditCommands;
@@ -10,6 +11,7 @@ using Metasia.Editor.Models.States;
 using Metasia.Editor.Services.Notification;
 using ReactiveUI;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Windows.Input;
@@ -139,7 +141,7 @@ public class IntParamPropertyViewModel : ViewModelBase, IDisposable
     private int _recommendMax = int.MaxValue;
     private MetaIntParam _targetParam;
     private ISelectionState _selectionState;
-    private IEditCommandManager _editCommandManager;
+    private IEditingService _editingService;
     private IProjectState _projectState;
     private bool _allowMultiClipApply;
     private IMetasiaObject? _owner;
@@ -151,7 +153,7 @@ public class IntParamPropertyViewModel : ViewModelBase, IDisposable
     public IntParamPropertyViewModel(
         ISelectionState selectionState,
         string propertyIdentifier,
-        IEditCommandManager editCommandManager,
+        IEditingService editingService,
         IProjectState projectState,
         MetaIntParam target,
         int min = int.MinValue,
@@ -172,7 +174,7 @@ public class IntParamPropertyViewModel : ViewModelBase, IDisposable
         _recommendMin = recommendMin;
         _recommendMax = recommendMax;
         _selectionState = selectionState;
-        _editCommandManager = editCommandManager;
+        _editingService = editingService;
         _projectState = projectState;
         _allowMultiClipApply = allowMultiClipApply;
         _owner = owner;
@@ -279,38 +281,48 @@ public class IntParamPropertyViewModel : ViewModelBase, IDisposable
 
     private void UpdateIntValue(int beforeValue, int value)
     {
-        var command = CreateIntValueChangeCommand(beforeValue, value);
-        if (command is not null)
-        {
-            _editCommandManager.Execute(command);
-        }
+        ApplyIntValue(beforeValue, value, preview: false);
     }
 
     private void PreviewUpdateIntValue(int beforeValue, int value)
     {
-        var command = CreateIntValueChangeCommand(beforeValue, value);
-        if (command is not null)
+        ApplyIntValue(beforeValue, value, preview: true);
+    }
+
+    private void ApplyIntValue(int beforeValue, int value, bool preview)
+    {
+        var targets = ResolveTargets();
+        if (targets.Count == 0)
         {
-            _editCommandManager.PreviewExecute(command);
+            return;
+        }
+
+        var difference = value - beforeValue;
+        void Apply(IEditSession session)
+        {
+            foreach (var target in targets)
+            {
+                if (target.PropertyValue is MetaIntParam param)
+                {
+                    session.SetIntParamValue(param, param.Value + difference);
+                }
+            }
+        }
+
+        if (preview)
+        {
+            _editingService.PreviewEdit("整数プロパティを変更", Apply);
+        }
+        else
+        {
+            _editingService.Edit("整数プロパティを変更", Apply);
         }
     }
 
-    private IEditCommand? CreateIntValueChangeCommand(int beforeValue, int value)
+    private List<TimelineInteractor.EditablePropertyTarget> ResolveTargets()
     {
-        if (_allowMultiClipApply)
-        {
-            return TimelineInteractor.CreateIntValueChangeCommand(
-                _propertyIdentifier,
-                beforeValue,
-                value,
-                _selectionState.SelectedClips);
-        }
-
-        var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
-        if (owner is null) return null;
-
-        var valueDifference = value - beforeValue;
-        return new IntValueChangeCommand([new IntValueChangeCommand.IntValueChangeInfo(owner, _propertyIdentifier, valueDifference)]);
+        return TimelineInteractor.ResolveEditablePropertyTargets(
+            _selectionState, _owner, _propertyIdentifier, typeof(MetaIntParam), _allowMultiClipApply);
     }
 
     public void Dispose()

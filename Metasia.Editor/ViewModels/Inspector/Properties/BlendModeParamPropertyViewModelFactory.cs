@@ -4,6 +4,7 @@ using Metasia.Editor.Models.EditCommands;
 using Metasia.Core.Objects;
 using Metasia.Core.Render;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.States;
 
 namespace Metasia.Editor.ViewModels.Inspector.Properties;
@@ -11,16 +12,16 @@ namespace Metasia.Editor.ViewModels.Inspector.Properties;
 public class BlendModeParamPropertyViewModelFactory : IBlendModeParamPropertyViewModelFactory
 {
     private readonly ISelectionState _selectionState;
-    private readonly IEditCommandManager _editCommandManager;
+    private readonly IEditingService _editingService;
     private readonly IProjectState _projectState;
 
     public BlendModeParamPropertyViewModelFactory(
         ISelectionState selectionState,
-        IEditCommandManager editCommandManager,
+        IEditingService editingService,
         IProjectState projectState)
     {
         _selectionState = selectionState;
-        _editCommandManager = editCommandManager;
+        _editingService = editingService;
         _projectState = projectState;
     }
 
@@ -29,7 +30,7 @@ public class BlendModeParamPropertyViewModelFactory : IBlendModeParamPropertyVie
         return new BlendModeParamPropertyViewModel(
             _selectionState,
             propertyIdentifier,
-            _editCommandManager,
+            _editingService,
             _projectState,
             target,
             allowMultiClipApply,

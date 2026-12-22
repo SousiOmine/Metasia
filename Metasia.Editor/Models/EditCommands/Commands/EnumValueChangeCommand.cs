@@ -19,7 +19,7 @@ public class EnumValueChangeCommand : IEditCommand
     private readonly int _oldIndex;
     private readonly int _newIndex;
 
-    public string Description => $"Change {_propertyIdentifier} from {_oldIndex} to {_newIndex}";
+    public string Description => $"列挙値パラメータを変更: {_oldIndex} → {_newIndex}";
 
     public EnumValueChangeCommand(
         string propertyIdentifier,

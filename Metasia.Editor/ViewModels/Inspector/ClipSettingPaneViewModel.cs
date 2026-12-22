@@ -9,6 +9,7 @@ using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
 using Metasia.Editor.Models;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using ReactiveUI;
 
@@ -69,22 +70,26 @@ public class ClipSettingPaneViewModel : ViewModelBase
     private readonly IPropertyRouterViewModelFactory _propertyRouterViewModelFactory;
     private readonly IAudioEffectsViewModelFactory _audioEffectsViewModelFactory;
     private readonly IVisualEffectsViewModelFactory _visualEffectsViewModelFactory;
-    private readonly IEditCommandManager _editCommandManager;
+    private readonly IEditingService _editingService;
+    private readonly IProjectState _projectState;
     public ClipSettingPaneViewModel(
         IPropertyRouterViewModelFactory propertyRouterViewModelFactory,
         IAudioEffectsViewModelFactory audioEffectsViewModelFactory,
         IVisualEffectsViewModelFactory visualEffectsViewModelFactory,
-        IEditCommandManager editCommandManager)
+        IEditingService editingService,
+        IProjectState projectState)
     {
         ArgumentNullException.ThrowIfNull(propertyRouterViewModelFactory);
         ArgumentNullException.ThrowIfNull(audioEffectsViewModelFactory);
         ArgumentNullException.ThrowIfNull(visualEffectsViewModelFactory);
-        ArgumentNullException.ThrowIfNull(editCommandManager);
+        ArgumentNullException.ThrowIfNull(editingService);
+        ArgumentNullException.ThrowIfNull(projectState);
         IsActiveCheckCommand = ReactiveCommand.Create(() => { isActiveCheck_Click(); });
         _propertyRouterViewModelFactory = propertyRouterViewModelFactory;
         _audioEffectsViewModelFactory = audioEffectsViewModelFactory;
         _visualEffectsViewModelFactory = visualEffectsViewModelFactory;
-        _editCommandManager = editCommandManager;
+        _editingService = editingService;
+        _projectState = projectState;
     }
 
     private void buildSettingUI()
@@ -116,8 +121,13 @@ public class ClipSettingPaneViewModel : ViewModelBase
     {
         if (TargetObject is null) return;
 
-        var command = new ClipsIsActiveChangeCommand([TargetObject], IsActiveCheck);
-        _editCommandManager.Execute(command);
+        var timeline = _projectState.CurrentTimeline;
+        if (timeline is null || !timeline.Layers.Any(layer => layer.Objects.Contains(TargetObject)))
+        {
+            return;
+        }
+
+        _editingService.Edit("クリップの有効状態を変更", session => session.SetClipsActive([TargetObject], IsActiveCheck));
     }
 
 

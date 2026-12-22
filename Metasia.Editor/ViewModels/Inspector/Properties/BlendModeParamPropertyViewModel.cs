@@ -2,11 +2,13 @@ using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using Metasia.Core.Objects;
 using Metasia.Core.Render;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Interactor;
 using Metasia.Editor.Abstractions.States;
@@ -55,7 +57,7 @@ public class BlendModeParamPropertyViewModel : ViewModelBase
     private string _propertyIdentifier = string.Empty;
     private BlendModeParam? _propertyValue;
     private readonly ISelectionState _selectionState;
-    private readonly IEditCommandManager _editCommandManager;
+    private readonly IEditingService _editingService;
     private readonly IProjectState _projectState;
     private readonly bool _allowMultiClipApply;
     private readonly IMetasiaObject? _owner;
@@ -65,7 +67,7 @@ public class BlendModeParamPropertyViewModel : ViewModelBase
     public BlendModeParamPropertyViewModel(
         ISelectionState selectionState,
         string propertyIdentifier,
-        IEditCommandManager editCommandManager,
+        IEditingService editingService,
         IProjectState projectState,
         BlendModeParam target,
         bool allowMultiClipApply = true,
@@ -75,7 +77,7 @@ public class BlendModeParamPropertyViewModel : ViewModelBase
         _propertyIdentifier = propertyIdentifier;
         _propertyValue = target;
         _selectionState = selectionState;
-        _editCommandManager = editCommandManager;
+        _editingService = editingService;
         _projectState = projectState;
         _allowMultiClipApply = allowMultiClipApply;
         _owner = owner;
@@ -100,31 +102,34 @@ public class BlendModeParamPropertyViewModel : ViewModelBase
 
     private void UpdateSelectedIndex(int oldIndex, int newIndex)
     {
-        if (_propertyValue is not null && oldIndex != newIndex && newIndex >= 0 && newIndex < BlendModeParam.AllOptions.Count)
+        if (_propertyValue is null || oldIndex == newIndex || newIndex < 0 || newIndex >= BlendModeParam.AllOptions.Count)
         {
-            var oldValue = BlendModeParam.AllOptions[oldIndex];
-            var newValue = BlendModeParam.AllOptions[newIndex];
-            IEditCommand? command;
-            if (_allowMultiClipApply)
-            {
-                command = TimelineInteractor.CreateBlendModeValueChangeCommand(
-                    _propertyIdentifier,
-                    oldValue,
-                    newValue,
-                    _selectionState.SelectedClips);
-            }
-            else
-            {
-                var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
-                if (owner is null) return;
-                command = new BlendModeValueChangeCommand([new BlendModeValueChangeCommand.BlendModeValueChangeInfo(
-                    owner, _propertyIdentifier, oldValue, newValue)]);
-            }
-            if (command is not null)
-            {
-                _editCommandManager.Execute(command);
-            }
+            return;
         }
+
+        var newValue = BlendModeParam.AllOptions[newIndex];
+        var targets = ResolveTargets();
+        if (targets.Count == 0)
+        {
+            return;
+        }
+
+        _editingService.Edit("合成モードを変更", session =>
+        {
+            foreach (var target in targets)
+            {
+                if (target.PropertyValue is BlendModeParam param)
+                {
+                    session.SetBlendMode(param, newValue);
+                }
+            }
+        });
+    }
+
+    private List<TimelineInteractor.EditablePropertyTarget> ResolveTargets()
+    {
+        return TimelineInteractor.ResolveEditablePropertyTargets(
+            _selectionState, _owner, _propertyIdentifier, typeof(BlendModeParam), _allowMultiClipApply);
     }
 
     private void UpdateSelectedIndexFromValue()

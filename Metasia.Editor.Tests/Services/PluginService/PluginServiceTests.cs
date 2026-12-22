@@ -19,6 +19,7 @@ using Metasia.Editor.Models.States;
 using Metasia.Editor.Plugin;
 using Metasia.Editor.Services;
 using Metasia.Editor.Services.Notification;
+using Metasia.Editor.Services.Editing;
 using Metasia.Editor.Services.PluginService;
 using EditorPluginService = Metasia.Editor.Services.PluginService.PluginService;
 
@@ -194,17 +195,15 @@ public class PluginServiceTests
         await service.LoadPluginsAsync();
 
         Assert.That(plugin.HostContext, Is.Not.Null);
-        Assert.That(plugin.HostContext!.EditCommandManager, Is.Not.Null);
         Assert.That(plugin.HostContext.SelectionState, Is.Not.Null);
         Assert.That(plugin.HostContext.TimelineViewStateStore, Is.Not.Null);
         Assert.That(plugin.HostContext.PlaybackState, Is.Not.Null);
         Assert.That(plugin.HostContext.NotificationService, Is.Not.Null);
         Assert.That(plugin.HostContext.Logger, Is.Not.Null);
         Assert.That(plugin.HostContext.ProjectService, Is.Not.Null);
+        Assert.That(plugin.HostContext.EditingService, Is.Not.Null);
 
-        var command = new TestEditCommand();
-        plugin.HostContext.EditCommandManager.Execute(command);
-        Assert.That(command.ExecuteCallCount, Is.EqualTo(1));
+        Assert.That(plugin.HostContext.EditingService.CanUndo, Is.False);
     }
 
     [Test]
@@ -295,14 +294,15 @@ public class PluginServiceTests
         IProjectState? projectState = null)
     {
         projectState ??= new ProjectState();
+        var editCommandManager = new EditCommandManager(projectState);
         return new EditorPluginService(
             router,
             registry,
-            new EditCommandManager(projectState),
             new SelectionState(),
             new TimelineViewStateStore(),
             new FakePlaybackState(),
             new ProjectService(projectState),
+            new EditingService(editCommandManager, projectState, registry),
             new NotificationService(),
             pluginLoader,
             pluginInitializationTimeout: pluginInitializationTimeout);
@@ -569,21 +569,6 @@ public class PluginServiceTests
         public IEnumerable<Type> GetClipTypes()
         {
             yield return typeof(ClipWithoutPublicParameterlessConstructor);
-        }
-    }
-
-    private sealed class TestEditCommand : IEditCommand
-    {
-        public string Description => "test";
-        public int ExecuteCallCount { get; private set; }
-
-        public void Execute()
-        {
-            ExecuteCallCount++;
-        }
-
-        public void Undo()
-        {
         }
     }
 

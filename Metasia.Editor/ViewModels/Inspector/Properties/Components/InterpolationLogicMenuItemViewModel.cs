@@ -3,7 +3,9 @@ using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using Metasia.Core.Coordinate;
 using Metasia.Core.Coordinate.InterpolationLogic;
+using Metasia.Core.Objects.Parameters;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.States;
 using ReactiveUI;
@@ -21,17 +23,19 @@ public class InterpolationLogicMenuItemViewModel : ViewModelBase
     public ICommand Command { get; }
     private string _header = string.Empty;
 
+    private MetaNumberParam<double> _propertyParam;
     private CoordPoint _targetCoordPoint;
     private Type _interpolationLogicType;
 
     private readonly IProjectState _projectState;
-    private readonly IEditCommandManager _editCommandManager;
+    private readonly IEditingService _editingService;
 
     public InterpolationLogicMenuItemViewModel(
+        MetaNumberParam<double> param,
         CoordPoint coordPoint,
         Type interpolationLogicType,
         IProjectState projectState,
-        IEditCommandManager editCommandManager
+        IEditingService editingService
         )
     {
         if (!typeof(InterpolationLogicBase).IsAssignableFrom(interpolationLogicType))
@@ -39,10 +43,11 @@ public class InterpolationLogicMenuItemViewModel : ViewModelBase
             throw new ArgumentException("interpolationLogicType must implement InterpolationLogicBase");
         }
 
+        _propertyParam = param;
         _targetCoordPoint = coordPoint;
         _interpolationLogicType = interpolationLogicType;
         _projectState = projectState;
-        _editCommandManager = editCommandManager;
+        _editingService = editingService;
 
         Header = GetHeader(interpolationLogicType);
 
@@ -64,12 +69,8 @@ public class InterpolationLogicMenuItemViewModel : ViewModelBase
 
     private void OnSelected()
     {
-        var command = new InterpolationLogicChangeCommand(
-            (InterpolationLogicBase)Activator.CreateInstance(_interpolationLogicType)!,
-            _targetCoordPoint
-        );
-
-        _editCommandManager.Execute(command);
+        var logic = (InterpolationLogicBase)Activator.CreateInstance(_interpolationLogicType)!;
+        _editingService.Edit("補間ロジックを変更", session => session.SetNumberPointInterpolation(_propertyParam, _targetCoordPoint, logic));
     }
 
     private void OnTimelineChanged()

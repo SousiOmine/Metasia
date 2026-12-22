@@ -11,6 +11,7 @@ using Metasia.Core.Objects.AudioEffects;
 using Metasia.Core.Sounds;
 using Metasia.Editor.Models;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.ViewModels.Dialogs;
@@ -42,20 +43,20 @@ public class AudioEffectsViewModel : ViewModelBase
     private AudioEffectItemViewModel? _selectedAudioEffectItem;
     private readonly IAudible _target;
     private readonly IProjectState _projectState;
-    private readonly IEditCommandManager _editCommandManager;
+    private readonly IEditingService _editingService;
     private readonly IPropertyRouterViewModelFactory _propertyRouterViewModelFactory;
     private readonly INewObjectSelectViewModelFactory _newObjectSelectViewModelFactory;
 
     public AudioEffectsViewModel(
         IAudible target,
         IProjectState projectState,
-        IEditCommandManager editCommandManager,
+        IEditingService editingService,
         IPropertyRouterViewModelFactory propertyRouterViewModelFactory,
         INewObjectSelectViewModelFactory newObjectSelectViewModelFactory)
     {
         _target = target;
         _projectState = projectState;
-        _editCommandManager = editCommandManager;
+        _editingService = editingService;
         _propertyRouterViewModelFactory = propertyRouterViewModelFactory;
         _newObjectSelectViewModelFactory = newObjectSelectViewModelFactory;
 
@@ -65,8 +66,7 @@ public class AudioEffectsViewModel : ViewModelBase
             var result = await NewObjectSelectInteraction.Handle(selectVm);
             if (result is AudioEffectBase effect)
             {
-                var command = new AudioEffectAddCommand(_target, effect);
-                _editCommandManager.Execute(command);
+                _editingService.Edit("音声エフェクトを追加", session => session.AddAudioEffect(_target, effect));
             }
         });
 
@@ -121,8 +121,7 @@ public class AudioEffectsViewModel : ViewModelBase
         var selectedEffect = _target.AudioEffects.Find(x => x.Id == SelectedAudioEffectItem.EffectId);
         if (selectedEffect is null) return;
 
-        var command = new AudioEffectRemoveCommand(_target, selectedEffect);
-        _editCommandManager.Execute(command);
+        _editingService.Edit("音声エフェクトを削除", session => session.RemoveAudioEffect(_target, selectedEffect));
     }
 
     private void TryMoveEffect(string effectId, int delta)
@@ -136,8 +135,7 @@ public class AudioEffectsViewModel : ViewModelBase
         int newIndex = currentIndex + delta;
         if (newIndex < 0 || newIndex >= _target.AudioEffects.Count) return;
 
-        var command = new AudioEffectMoveCommand(_target, effect, newIndex);
-        _editCommandManager.Execute(command);
+        _editingService.Edit("音声エフェクトを移動", session => session.MoveAudioEffect(_target, effect, newIndex));
     }
 
     private void TryChangeEffectIsActive(string effectId, bool isActive)
@@ -145,8 +143,7 @@ public class AudioEffectsViewModel : ViewModelBase
         var effect = _target.AudioEffects.FirstOrDefault(x => x.Id == effectId);
         if (effect is null || effect.IsActive == isActive) return;
 
-        var command = new AudioEffectIsActiveChangeCommand(_target, effect, isActive);
-        _editCommandManager.Execute(command);
+        _editingService.Edit("音声エフェクトの有効状態を変更", session => session.SetAudioEffectActive(_target, effect, isActive));
     }
 
     protected override void Dispose(bool disposing)

@@ -9,6 +9,7 @@ using System.Windows.Input;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Models.Tools.ProjectTool;
@@ -49,14 +50,14 @@ namespace Metasia.Editor.ViewModels.Tools
         private readonly PlayerParentViewModel _playerParentViewModel;
         private readonly IProjectState _projectState;
         private readonly ISelectionState _selectionState;
-        private readonly IEditCommandManager _editCommandManager;
+        private readonly IEditingService _editingService;
 
-        public ProjectToolViewModel(PlayerParentViewModel playerParentViewModel, IProjectState projectState, ISelectionState selectionState, IEditCommandManager editCommandManager)
+        public ProjectToolViewModel(PlayerParentViewModel playerParentViewModel, IProjectState projectState, ISelectionState selectionState, IEditingService editingService)
         {
             _playerParentViewModel = playerParentViewModel;
             _projectState = projectState;
             _selectionState = selectionState;
-            _editCommandManager = editCommandManager;
+            _editingService = editingService;
             CreateTimelineCommand = ReactiveCommand.Create(CreateTimeline);
             DeleteTimelineCommand = ReactiveCommand.Create(DeleteTimeline, CanDeleteTimeline());
 
@@ -70,6 +71,14 @@ namespace Metasia.Editor.ViewModels.Tools
         private void BuildObjectTree()
         {
             Nodes = ProjectObjectTreeNode.BuildFromProject(_projectState.CurrentProject);
+
+            if (SelectedNode?.NodeType == ProjectObjectNodeType.Timeline
+                && SelectedNode.SourceObject is TimelineObject selectedTimeline
+                && _projectState.CurrentProject?.Timelines.Contains(selectedTimeline) != true)
+            {
+                SelectedNode = null;
+            }
+
             this.RaisePropertyChanged(nameof(IsProjectLoaded));
         }
 
@@ -109,6 +118,7 @@ namespace Metasia.Editor.ViewModels.Tools
             if (node.NodeType != ProjectObjectNodeType.Timeline) return false;
             if (node.SourceObject is not TimelineObject timeline) return false;
             if (_projectState.CurrentProject is null) return false;
+            if (!_projectState.CurrentProject.Timelines.Contains(timeline)) return false;
 
             return timeline.Id != _projectState.CurrentProject.ProjectFile.RootTimelineId;
         }
@@ -117,9 +127,9 @@ namespace Metasia.Editor.ViewModels.Tools
         {
             if (SelectedNode?.SourceObject is not TimelineObject timeline) return;
             if (_projectState.CurrentProject is null) return;
+            if (!_projectState.CurrentProject.Timelines.Contains(timeline)) return;
 
-            var command = new TimelineRemoveCommand(_projectState.CurrentProject, timeline);
-            _editCommandManager.Execute(command);
+            _editingService.Edit("タイムラインを削除", session => session.RemoveTimeline(timeline));
 
             _projectState.NotifyTimelineChanged();
             SelectedNode = null;
@@ -138,8 +148,7 @@ namespace Metasia.Editor.ViewModels.Tools
                 timeline.Layers.Add(new LayerObject($"layer{i}", $"Layer {i}"));
             }
 
-            var command = new TimelineAddCommand(_projectState.CurrentProject, timeline);
-            _editCommandManager.Execute(command);
+            _editingService.Edit("タイムラインを追加", session => session.AddTimeline(timeline));
 
             _projectState.NotifyTimelineChanged();
 

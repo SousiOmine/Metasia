@@ -73,6 +73,10 @@ namespace Metasia.Editor.Models.EditCommands.Commands
 
         public void Execute()
         {
+            // Redoで再実行されたときに前回の分割結果が残らないようにする
+            _firstClips.Clear();
+            _secondClips.Clear();
+
             // すべてのクリップが分割可能か検証
             for (int i = 0; i < _targetClips.Count; i++)
             {

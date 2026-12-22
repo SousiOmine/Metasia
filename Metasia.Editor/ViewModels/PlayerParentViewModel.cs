@@ -7,6 +7,7 @@ using System.Linq;
 using Metasia.Editor.Services;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Core.Objects;
 
 namespace Metasia.Editor.ViewModels;
@@ -66,7 +67,7 @@ public class PlayerParentViewModel : ViewModelBase, IDisposable
     private readonly IProjectState _projectState;
     private readonly IPlaybackState _playbackState;
     private readonly ITimelineViewStateStore _timelineViewStateStore;
-    private readonly IEditCommandManager _editCommandManager;
+    private readonly IEditingService _editingService;
     private readonly ISelectionState _selectionState;
     public PlayerParentViewModel(
         IKeyBindingService keyBindingService,
@@ -74,7 +75,7 @@ public class PlayerParentViewModel : ViewModelBase, IDisposable
         IProjectState projectState,
         IPlaybackState playbackState,
         ITimelineViewStateStore timelineViewStateStore,
-        IEditCommandManager editCommandManager,
+        IEditingService editingService,
         ISelectionState selectionState)
     {
         // キーバインディングサービスを設定
@@ -87,13 +88,13 @@ public class PlayerParentViewModel : ViewModelBase, IDisposable
         _projectState = projectState;
         _playbackState = playbackState;
         _timelineViewStateStore = timelineViewStateStore;
-        _editCommandManager = editCommandManager;
+        _editingService = editingService;
         _selectionState = selectionState;
         _projectState.ProjectLoaded += OnProjectLoaded;
         _projectState.ProjectClosed += OnProjectClosed;
-        _editCommandManager.CommandExecuted += ValidateCurrentTimeline;
-        _editCommandManager.CommandUndone += ValidateCurrentTimeline;
-        _editCommandManager.CommandRedone += ValidateCurrentTimeline;
+        _editingService.EditApplied += ValidateCurrentTimeline;
+        _editingService.Undone += ValidateCurrentTimeline;
+        _editingService.Redone += ValidateCurrentTimeline;
     }
 
     /// <summary>
@@ -130,9 +131,9 @@ public class PlayerParentViewModel : ViewModelBase, IDisposable
 
     public bool TryUndo()
     {
-        if (_editCommandManager.CanUndo)
+        if (_editingService.CanUndo)
         {
-            _editCommandManager.Undo();
+            _editingService.Undo();
             return true;
         }
         return false;
@@ -140,9 +141,9 @@ public class PlayerParentViewModel : ViewModelBase, IDisposable
 
     public bool TryRedo()
     {
-        if (_editCommandManager.CanRedo)
+        if (_editingService.CanRedo)
         {
-            _editCommandManager.Redo();
+            _editingService.Redo();
             return true;
         }
         return false;
@@ -152,7 +153,7 @@ public class PlayerParentViewModel : ViewModelBase, IDisposable
     {
         IsPlayerShow = false;
 
-        _editCommandManager.Clear();
+        _editingService.ClearHistory();
         TargetPlayerViewModel = null;
 
         if (_projectState.CurrentProjectInfo is null || _projectState.CurrentProject is null)
@@ -202,9 +203,9 @@ public class PlayerParentViewModel : ViewModelBase, IDisposable
         {
             _projectState.ProjectLoaded -= OnProjectLoaded;
             _projectState.ProjectClosed -= OnProjectClosed;
-            _editCommandManager.CommandExecuted -= ValidateCurrentTimeline;
-            _editCommandManager.CommandUndone -= ValidateCurrentTimeline;
-            _editCommandManager.CommandRedone -= ValidateCurrentTimeline;
+            _editingService.EditApplied -= ValidateCurrentTimeline;
+            _editingService.Undone -= ValidateCurrentTimeline;
+            _editingService.Redone -= ValidateCurrentTimeline;
             UnregisterPlayerCommands();
             TargetPlayerViewModel = null;
         }
@@ -230,7 +231,7 @@ public class PlayerParentViewModel : ViewModelBase, IDisposable
         _playbackState.Seek(targetFrame);
     }
 
-    private void ValidateCurrentTimeline(object? sender, IEditCommand e)
+    private void ValidateCurrentTimeline()
     {
         if (_projectState.CurrentProject is null) return;
         if (TargetPlayerViewModel is null) return;

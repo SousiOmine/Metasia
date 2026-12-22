@@ -5,6 +5,7 @@ using Metasia.Core.Objects;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.ViewModels.Timeline;
+using Metasia.Editor.Services.Editing;
 using Moq;
 using NUnit.Framework;
 
@@ -20,13 +21,17 @@ public class LayerButtonViewModelTests
         {
             IsActive = true
         };
+        var timeline = new TimelineObject("timeline");
+        timeline.Layers.Add(layer);
         var projectStateMock = new Mock<IProjectState>();
+        projectStateMock.SetupGet(x => x.CurrentTimeline).Returns(timeline);
         var editCommandManager = new EditCommandManager(projectStateMock.Object);
+        var editingService = new EditingService(editCommandManager, projectStateMock.Object, new Metasia.Core.Xml.TypeRegistry());
         var selectionState = new SelectionState();
 
         using var viewModel = new LayerButtonViewModel(
             layer,
-            editCommandManager,
+            editingService,
             projectStateMock.Object,
             selectionState);
 

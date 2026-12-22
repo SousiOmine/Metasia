@@ -164,14 +164,14 @@ public class MetaNumberCoordPointViewModel : ViewModelBase
         FrameInteractionStartedCommand = ReactiveCommand.Create(StartFrameInteraction);
         FrameInteractionCompletedCommand = ReactiveCommand.Create(EndFrameInteraction);
 
-        InterpolationMenuItems.Add(_interpolationLogicMenuItemFactory.Create(target, typeof(LinearLogic)));
-        InterpolationMenuItems.Add(_interpolationLogicMenuItemFactory.Create(target, typeof(EaseInLogic)));
-        InterpolationMenuItems.Add(_interpolationLogicMenuItemFactory.Create(target, typeof(EaseOutLogic)));
-        InterpolationMenuItems.Add(_interpolationLogicMenuItemFactory.Create(target, typeof(EaseInOutLogic)));
-        InterpolationMenuItems.Add(_interpolationLogicMenuItemFactory.Create(target, typeof(EaseInStrongLogic)));
-        InterpolationMenuItems.Add(_interpolationLogicMenuItemFactory.Create(target, typeof(EaseOutStrongLogic)));
-        InterpolationMenuItems.Add(_interpolationLogicMenuItemFactory.Create(target, typeof(EaseInOutStrongLogic)));
-        InterpolationMenuItems.Add(_interpolationLogicMenuItemFactory.Create(target, typeof(TeleportLogic)));
+        InterpolationMenuItems.Add(_interpolationLogicMenuItemFactory.Create(_parentViewModel.PropertyValue, target, typeof(LinearLogic)));
+        InterpolationMenuItems.Add(_interpolationLogicMenuItemFactory.Create(_parentViewModel.PropertyValue, target, typeof(EaseInLogic)));
+        InterpolationMenuItems.Add(_interpolationLogicMenuItemFactory.Create(_parentViewModel.PropertyValue, target, typeof(EaseOutLogic)));
+        InterpolationMenuItems.Add(_interpolationLogicMenuItemFactory.Create(_parentViewModel.PropertyValue, target, typeof(EaseInOutLogic)));
+        InterpolationMenuItems.Add(_interpolationLogicMenuItemFactory.Create(_parentViewModel.PropertyValue, target, typeof(EaseInStrongLogic)));
+        InterpolationMenuItems.Add(_interpolationLogicMenuItemFactory.Create(_parentViewModel.PropertyValue, target, typeof(EaseOutStrongLogic)));
+        InterpolationMenuItems.Add(_interpolationLogicMenuItemFactory.Create(_parentViewModel.PropertyValue, target, typeof(EaseInOutStrongLogic)));
+        InterpolationMenuItems.Add(_interpolationLogicMenuItemFactory.Create(_parentViewModel.PropertyValue, target, typeof(TeleportLogic)));
     }
 
     public ICommand InteractionStartedCommand { get; }

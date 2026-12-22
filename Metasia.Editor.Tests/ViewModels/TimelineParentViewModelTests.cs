@@ -10,6 +10,7 @@ using Metasia.Editor.Models.FileSystem;
 using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Services;
+using Metasia.Editor.Services.Editing;
 using Metasia.Editor.ViewModels;
 using Metasia.Editor.ViewModels.Timeline;
 using NUnit.Framework;
@@ -26,7 +27,7 @@ public class TimelineParentViewModelTests
         var selectionState = new SelectionState();
         var editCommandManager = new EditCommandManager(projectState);
         var playbackState = new FakePlaybackState();
-        var factory = new TrackingTimelineViewModelFactory(projectState, selectionState, playbackState, editCommandManager);
+        var factory = new TrackingTimelineViewModelFactory(projectState, selectionState, playbackState, editCommandManager, new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()));
 
         using var viewModel = new TimelineParentViewModel(factory, projectState);
 
@@ -72,6 +73,7 @@ public class TimelineParentViewModelTests
         private readonly ISelectionState _selectionState;
         private readonly IPlaybackState _playbackState;
         private readonly IEditCommandManager _editCommandManager;
+        private readonly Metasia.Editor.Abstractions.Editing.IEditingService _editingService;
         private readonly ITimelineViewStateStore _timelineViewStateStore = new TimelineViewStateStore();
         private readonly IClipboardService _clipboardService = new FakeClipboardService();
         private readonly ILayerButtonViewModelFactory _layerButtonFactory = new DummyLayerButtonViewModelFactory();
@@ -81,12 +83,14 @@ public class TimelineParentViewModelTests
             IProjectState projectState,
             ISelectionState selectionState,
             IPlaybackState playbackState,
-            IEditCommandManager editCommandManager)
+            IEditCommandManager editCommandManager,
+            Metasia.Editor.Abstractions.Editing.IEditingService editingService)
         {
             _projectState = projectState;
             _selectionState = selectionState;
             _playbackState = playbackState;
             _editCommandManager = editCommandManager;
+            _editingService = editingService;
         }
 
         public TimelineViewModel Create(TimelineObject timeline)
@@ -98,7 +102,7 @@ public class TimelineParentViewModelTests
                 _selectionState,
                 _playbackState,
                 _projectState,
-                _editCommandManager,
+                _editingService,
                 _timelineViewStateStore.GetViewState(timeline.Id),
                 _clipboardService);
         }
@@ -115,7 +119,7 @@ public class TimelineParentViewModelTests
             ISelectionState selectionState,
             IPlaybackState playbackState,
             IProjectState projectState,
-            IEditCommandManager editCommandManager,
+            Metasia.Editor.Abstractions.Editing.IEditingService editingService,
             ITimelineViewState timelineViewState,
             IClipboardService clipboardService)
             : base(
@@ -125,7 +129,7 @@ public class TimelineParentViewModelTests
                 selectionState,
                 playbackState,
                 projectState,
-                editCommandManager,
+                editingService,
                 timelineViewState,
                 clipboardService)
         {

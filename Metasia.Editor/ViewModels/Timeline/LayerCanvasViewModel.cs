@@ -14,6 +14,7 @@ using System.Windows.Input;
 using Metasia.Editor.Models.Interactor;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.ViewModels.Dialogs;
 using Metasia.Editor.Models.DragDrop;
@@ -66,7 +67,7 @@ namespace Metasia.Editor.ViewModels.Timeline
         private readonly IClipViewModelFactory _clipViewModelFactory;
         private readonly IProjectState _projectState;
         private readonly ISelectionState selectionState;
-        private readonly IEditCommandManager editCommandManager;
+        private readonly IEditingService _editingService;
         private readonly ITimelineViewState _timelineViewState;
         private readonly IDropHandlerRegistry _dropHandlerRegistry;
         private readonly INewObjectSelectViewModelFactory _newObjectSelectViewModelFactory;
@@ -82,7 +83,7 @@ namespace Metasia.Editor.ViewModels.Timeline
             IClipViewModelFactory clipViewModelFactory,
             IProjectState projectState,
             ISelectionState selectionState,
-            IEditCommandManager editCommandManager,
+            IEditingService editingService,
             ITimelineViewState timelineViewState,
             IDropHandlerRegistry dropHandlerRegistry,
             INewObjectSelectViewModelFactory newObjectSelectViewModelFactory)
@@ -92,7 +93,7 @@ namespace Metasia.Editor.ViewModels.Timeline
             _clipViewModelFactory = clipViewModelFactory;
             _projectState = projectState;
             this.selectionState = selectionState;
-            this.editCommandManager = editCommandManager;
+            _editingService = editingService;
             this._timelineViewState = timelineViewState;
             this._dropHandlerRegistry = dropHandlerRegistry;
             this._newObjectSelectViewModelFactory = newObjectSelectViewModelFactory;
@@ -132,10 +133,10 @@ namespace Metasia.Editor.ViewModels.Timeline
             UpdateIsSelected();
             IsActive = TargetLayer.IsActive;
 
-            editCommandManager.CommandExecuted += OnCommandExecuted;
-            editCommandManager.CommandPreviewExecuted += OnCommandPreviewExecuted;
-            editCommandManager.CommandUndone += OnCommandUndone;
-            editCommandManager.CommandRedone += OnCommandRedone;
+            _editingService.EditApplied += RelocateClips;
+            _editingService.PreviewApplied += RelocateClips;
+            _editingService.Undone += RelocateClips;
+            _editingService.Redone += RelocateClips;
         }
 
         public void ResetSelectedClip()
@@ -167,15 +168,14 @@ namespace Metasia.Editor.ViewModels.Timeline
             clipObject.StartFrame = startFrame;
             clipObject.EndFrame = startFrame + 100;
 
-            var addCommand = new AddClipCommand(TargetLayer, clipObject);
-            editCommandManager.Execute(addCommand);
+            _editingService.Edit("クリップの追加", session => session.AddClip(TargetLayer, clipObject));
 
             RelocateClips();
         }
 
         private async Task ExecuteHandleDropAsync(DropEventData dropEventData)
         {
-            editCommandManager.CancelPreview();
+            _editingService.CancelPreview();
 
             var context = new DropTargetContext(
                 dropEventData.TargetLayer,
@@ -187,16 +187,16 @@ namespace Metasia.Editor.ViewModels.Timeline
             var handler = _dropHandlerRegistry.FindHandler(dropEventData.Data, context);
             if (handler is null) return;
 
-            var command = await handler.HandleDropAsync(dropEventData.Data, context);
-            if (command is not null)
+            var operation = await handler.HandleDropAsync(dropEventData.Data, context);
+            if (operation is not null)
             {
-                editCommandManager.Execute(command);
+                _editingService.Edit(operation.Description, operation.Apply);
             }
         }
 
         private void ExecuteHandleDragOver(DropEventData dropEventData)
         {
-            editCommandManager.CancelPreview();
+            _editingService.CancelPreview();
 
             var context = new DropTargetContext(
                 dropEventData.TargetLayer,
@@ -209,15 +209,15 @@ namespace Metasia.Editor.ViewModels.Timeline
             if (handler is null) return;
 
             var result = handler.HandleDragOver(dropEventData.Data, context);
-            if (result?.PreviewCommand is not null)
+            if (result?.PreviewOperation is not null)
             {
-                editCommandManager.PreviewExecute(result.PreviewCommand);
+                _editingService.PreviewEdit(result.PreviewOperation.Description, result.PreviewOperation.Apply);
             }
         }
 
         private void ExecuteHandleDragLeave()
         {
-            editCommandManager.CancelPreview();
+            _editingService.CancelPreview();
         }
 
         private void RelocateClips()
@@ -262,24 +262,16 @@ namespace Metasia.Editor.ViewModels.Timeline
             Width = parentTimeline.TimelineWidth;
         }
 
-        private void OnCommandExecuted(object? sender, IEditCommand e) => RelocateClips();
-        private void OnCommandPreviewExecuted(object? sender, IEditCommand e) => RelocateClips();
-        private void OnCommandUndone(object? sender, IEditCommand e) => RelocateClips();
-        private void OnCommandRedone(object? sender, IEditCommand e) => RelocateClips();
-
         protected override void Dispose(bool disposing)
         {
             if (!_disposed)
             {
                 if (disposing)
                 {
-                    if (editCommandManager != null)
-                    {
-                        editCommandManager.CommandExecuted -= OnCommandExecuted;
-                        editCommandManager.CommandPreviewExecuted -= OnCommandPreviewExecuted;
-                        editCommandManager.CommandUndone -= OnCommandUndone;
-                        editCommandManager.CommandRedone -= OnCommandRedone;
-                    }
+                    _editingService.EditApplied -= RelocateClips;
+                    _editingService.PreviewApplied -= RelocateClips;
+                    _editingService.Undone -= RelocateClips;
+                    _editingService.Redone -= RelocateClips;
 
                     if (_timelineViewState != null)
                     {

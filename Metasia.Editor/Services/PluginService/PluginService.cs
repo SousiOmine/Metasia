@@ -1,6 +1,5 @@
 using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
-using Metasia.Editor.Models.EditCommands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,7 +17,7 @@ using Metasia.Core.Objects.VisualEffects;
 using Metasia.Core.Render;
 using Metasia.Core.Sounds;
 using Metasia.Core.Xml;
-using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Abstractions.Projects;
 using Metasia.Editor.Abstractions.States;
@@ -51,11 +50,11 @@ namespace Metasia.Editor.Services.PluginService
         private readonly Func<Task<IEnumerable<IEditorPlugin>>> _pluginLoader;
         private readonly ILogger<PluginService> _logger;
         private readonly ILoggerFactory _loggerFactory;
-        private readonly IEditCommandManager _editCommandManager;
         private readonly ISelectionState _selectionState;
         private readonly ITimelineViewStateStore _timelineViewStateStore;
         private readonly IPlaybackState _playbackState;
         private readonly IProjectService _projectService;
+        private readonly IEditingService _editingService;
         private readonly List<PluginLoadError> _pluginLoadErrors = [];
         private readonly TimeSpan _pluginInitializationTimeout;
         private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
@@ -69,11 +68,11 @@ namespace Metasia.Editor.Services.PluginService
         public PluginService(
             MediaAccessorRouter mediaAccessorRouter,
             TypeRegistry typeRegistry,
-            IEditCommandManager editCommandManager,
             ISelectionState selectionState,
             ITimelineViewStateStore timelineViewStateStore,
             IPlaybackState playbackState,
             IProjectService projectService,
+            IEditingService editingService,
             INotificationService notificationService,
             Func<Task<IEnumerable<IEditorPlugin>>>? pluginLoader = null,
             ILogger<PluginService>? logger = null,
@@ -85,11 +84,11 @@ namespace Metasia.Editor.Services.PluginService
             _notificationService = notificationService;
             _logger = logger ?? NullLogger<PluginService>.Instance;
             _loggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
-            _editCommandManager = editCommandManager;
             _selectionState = selectionState;
             _timelineViewStateStore = timelineViewStateStore;
             _playbackState = playbackState;
             _projectService = projectService;
+            _editingService = editingService;
             _pluginInitializationTimeout = pluginInitializationTimeout ?? TimeSpan.FromSeconds(30);
             _pluginLoader = pluginLoader ?? (() => PluginLoader.LoadEditorPluginsAsync(error => _pluginLoadErrors.Add(error)));
         }
@@ -175,13 +174,13 @@ namespace Metasia.Editor.Services.PluginService
 
                     var pluginLogger = _loggerFactory.CreateLogger($"Metasia.Plugin.{identity.Identifier}");
                     var hostContext = new EditorHostContext(
-                        _editCommandManager,
                         _selectionState,
                         _timelineViewStateStore,
                         _playbackState,
                         _notificationService,
                         new PluginLoggerAdapter(pluginLogger),
-                        _projectService);
+                        _projectService,
+                        _editingService);
 
                     using var initializationCts = new CancellationTokenSource(_pluginInitializationTimeout);
                     await plugin.InitializeAsync(hostContext, initializationCts.Token)

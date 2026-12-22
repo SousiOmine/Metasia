@@ -1,14 +1,11 @@
-using Metasia.Editor.Services.Notification;
-using Metasia.Editor.Models.States;
-using Metasia.Editor.Models.EditCommands;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Input;
 using Metasia.Editor.Models.DragDropData;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Models.Interactor;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.ViewModels.Timeline;
 
 namespace Metasia.Editor.Models.DragDrop.Handlers;
@@ -19,19 +16,15 @@ namespace Metasia.Editor.Models.DragDrop.Handlers;
 public class ClipsMoveDropHandler : IDropHandler
 {
     private readonly ISelectionState _selectionState;
-    private readonly IEditCommandManager _editCommandManager;
     private readonly ITimelineViewStateStore _timelineViewStateStore;
-    private IEditCommand? _lastPreviewCommand;
 
     public int Priority => 10;
 
     public ClipsMoveDropHandler(
         ISelectionState selectionState,
-        IEditCommandManager editCommandManager,
         ITimelineViewStateStore timelineViewStateStore)
     {
         _selectionState = selectionState;
-        _editCommandManager = editCommandManager;
         _timelineViewStateStore = timelineViewStateStore;
     }
 
@@ -50,8 +43,6 @@ public class ClipsMoveDropHandler : IDropHandler
             return DropPreviewResult.None;
         }
 
-        _editCommandManager.CancelPreview();
-
         var dropInfo = CreateDropTargetContext(dragData, context);
         if (!dropInfo.CanDrop)
         {
@@ -66,38 +57,34 @@ public class ClipsMoveDropHandler : IDropHandler
             context.Timeline,
             viewState.Frame_Per_DIP);
 
-        var command = ClipInteractor.CreateMoveClipsCommand(
+        var moves = ClipInteractor.CreateMoveClips(
             dropInfo,
             context.Timeline,
             context.TargetLayer,
             _selectionState.SelectedClips);
 
-        if (command is null)
+        if (moves is null)
         {
             return DropPreviewResult.None;
         }
 
-        _lastPreviewCommand = command;
-        _editCommandManager.PreviewExecute(command);
-
-        return DropPreviewResult.Move(command);
+        var operation = new DropOperation("クリップの移動", session => session.MoveClips(moves));
+        return DropPreviewResult.Move(operation);
     }
 
-    public Task<IEditCommand?> HandleDropAsync(IDataTransfer data, DropTargetContext context)
+    public Task<DropOperation?> HandleDropAsync(IDataTransfer data, DropTargetContext context)
     {
         var id = data.TryGetValue(DragDropFormats.ClipsMove);
         var dragData = DragDropFormats.RetrieveData<ClipsMoveDragData>(id);
         if (dragData is null || _selectionState.SelectedClips.Count() == 0)
         {
-            return Task.FromResult<IEditCommand?>(null);
+            return Task.FromResult<DropOperation?>(null);
         }
-
-        _editCommandManager.CancelPreview();
 
         var dropInfo = CreateDropTargetContext(dragData, context);
         if (!dropInfo.CanDrop)
         {
-            return Task.FromResult<IEditCommand?>(null);
+            return Task.FromResult<DropOperation?>(null);
         }
 
         var viewState = _timelineViewStateStore.GetViewState(context.Timeline.Id);
@@ -108,11 +95,18 @@ public class ClipsMoveDropHandler : IDropHandler
             context.Timeline,
             viewState.Frame_Per_DIP);
 
-        return Task.FromResult<IEditCommand?>(ClipInteractor.CreateMoveClipsCommand(
+        var moves = ClipInteractor.CreateMoveClips(
             dropInfo,
             context.Timeline,
             context.TargetLayer,
-            _selectionState.SelectedClips));
+            _selectionState.SelectedClips);
+
+        if (moves is null)
+        {
+            return Task.FromResult<DropOperation?>(null);
+        }
+
+        return Task.FromResult<DropOperation?>(new DropOperation("クリップの移動", session => session.MoveClips(moves)));
     }
 
     private ClipsDropTargetContext CreateDropTargetContext(ClipsMoveDragData dragData, DropTargetContext context)

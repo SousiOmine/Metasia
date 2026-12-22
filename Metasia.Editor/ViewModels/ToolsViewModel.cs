@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Plugin;
 using Metasia.Editor.Services.PluginService;
@@ -33,10 +34,10 @@ namespace Metasia.Editor.ViewModels
             PlayerParentViewModel playerParentViewModel,
             IProjectState projectState,
             ISelectionState selectionState,
-            IEditCommandManager editCommandManager,
+            IEditingService editingService,
             IPluginService pluginService)
         {
-            ProjectToolVM = new ProjectToolViewModel(playerParentViewModel, projectState, selectionState, editCommandManager);
+            ProjectToolVM = new ProjectToolViewModel(playerParentViewModel, projectState, selectionState, editingService);
 
             Panels.Add(new LeftPanePanelItemViewModel(
                 "builtin.project",
