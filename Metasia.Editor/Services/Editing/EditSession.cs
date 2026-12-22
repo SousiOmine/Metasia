@@ -1,0 +1,263 @@
+using System;
+using System.Collections.Generic;
+using Metasia.Core.Objects;
+using Metasia.Core.Objects.Clips;
+using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
+using Metasia.Editor.Models.EditCommands.Commands;
+using Metasia.Editor.Models.Projects;
+using Metasia.Editor.Models.States;
+
+namespace Metasia.Editor.Services.Editing;
+
+/// <summary>
+/// <see cref="IEditingService.Edit"/>のコールバック中に操作を受け付けるセッション。
+/// 受け付けた操作はその場で実行し、EditCommandとして記録する。
+/// 実行に失敗した場合は、呼び出し元のEditingServiceが記録済みの操作を巻き戻す。
+/// </summary>
+internal sealed class EditSession : IEditSession
+{
+    private readonly IProjectState _projectState;
+    private readonly List<IEditCommand> _commands = new();
+    private bool _isClosed;
+
+    public EditSession(IProjectState projectState)
+    {
+        _projectState = projectState;
+    }
+
+    public IReadOnlyList<IEditCommand> Commands => _commands;
+
+    public int CommandCount => _commands.Count;
+
+    public void RollbackTo(int count)
+    {
+        for (int i = _commands.Count - 1; i >= count; i--)
+        {
+            _commands[i].Undo();
+        }
+        _commands.RemoveRange(count, _commands.Count - count);
+    }
+
+    public void Close()
+    {
+        _isClosed = true;
+    }
+
+    public ClipObject AddClip(LayerObject layer, ClipObject clip)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(layer);
+        ArgumentNullException.ThrowIfNull(clip);
+
+        TimelineObject timeline = GetCurrentTimeline();
+        if (!timeline.Layers.Contains(layer))
+        {
+            throw new ArgumentException("指定したレイヤーは現在のタイムラインに含まれていません。", nameof(layer));
+        }
+
+        if (string.IsNullOrWhiteSpace(clip.Id))
+        {
+            clip.Id = Guid.NewGuid().ToString();
+        }
+
+        ExecuteCommand(new AddClipCommand(layer, clip));
+        return clip;
+    }
+
+    public void RemoveClips(IEnumerable<ClipObject> clips)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(clips);
+
+        List<ClipObject> targets = DeduplicateClips(clips, nameof(clips));
+        List<LayerObject> ownerLayers = FindOwnerLayers(targets, nameof(clips));
+        for (int i = 0; i < targets.Count; i++)
+        {
+            ExecuteCommand(new ClipRemoveCommand(targets[i], ownerLayers[i]));
+        }
+    }
+
+    public void MoveClips(IEnumerable<ClipMove> moves)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(moves);
+
+        List<ClipMoveInfo> moveInfos = new();
+        foreach (ClipMove move in moves)
+        {
+            ArgumentNullException.ThrowIfNull(move, nameof(moves));
+            LayerObject sourceLayer = FindOwnerLayer(move.Clip, nameof(moves));
+            if (!GetCurrentTimeline().Layers.Contains(move.TargetLayer))
+            {
+                throw new ArgumentException("指定した移動先レイヤーは現在のタイムラインに含まれていません。", nameof(moves));
+            }
+
+            moveInfos.Add(new ClipMoveInfo(
+                move.Clip,
+                sourceLayer,
+                move.TargetLayer,
+                move.Clip.StartFrame,
+                move.Clip.EndFrame,
+                move.NewStartFrame,
+                move.NewEndFrame));
+        }
+
+        if (moveInfos.Count > 0)
+        {
+            ExecuteCommand(new MoveClipsCommand(moveInfos));
+        }
+    }
+
+    public void ResizeClip(ClipObject clip, int newStartFrame, int newEndFrame)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(clip);
+
+        FindOwnerLayer(clip, nameof(clip));
+        if (newStartFrame < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(newStartFrame), "開始フレームは0以上である必要があります。");
+        }
+        if (newEndFrame < newStartFrame)
+        {
+            throw new ArgumentOutOfRangeException(nameof(newEndFrame), "終了フレームは開始フレーム以上である必要があります。");
+        }
+
+        ExecuteCommand(new ClipResizeCommand(clip, clip.StartFrame, newStartFrame, clip.EndFrame, newEndFrame));
+    }
+
+    public void SplitClips(IEnumerable<ClipObject> clips, int splitFrame)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(clips);
+
+        List<ClipObject> targets = DeduplicateClips(clips, nameof(clips));
+        List<LayerObject> ownerLayers = FindOwnerLayers(targets, nameof(clips));
+        foreach (ClipObject clip in targets)
+        {
+            if (splitFrame <= clip.StartFrame || splitFrame >= clip.EndFrame)
+            {
+                throw new ArgumentOutOfRangeException(nameof(splitFrame), $"クリップ '{clip.Id}' はフレーム {splitFrame} で分割できません。");
+            }
+        }
+
+        SplitContext? splitContext = null;
+        if (_projectState.CurrentProjectInfo is { } projectInfo)
+        {
+            splitContext = new SplitContext { FrameRate = projectInfo.Framerate };
+        }
+
+        // 1クリップずつ別のコマンドにすることで、途中で失敗してもクリップ単位で巻き戻せるようにする
+        for (int i = 0; i < targets.Count; i++)
+        {
+            ExecuteCommand(new ClipsSplitCommand([targets[i]], [ownerLayers[i]], splitFrame, splitContext));
+        }
+    }
+
+    public void SetClipsActive(IEnumerable<ClipObject> clips, bool isActive)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(clips);
+
+        List<ClipObject> targets = DeduplicateClips(clips, nameof(clips));
+        FindOwnerLayers(targets, nameof(clips));
+        if (targets.Count > 0)
+        {
+            ExecuteCommand(new ClipsIsActiveChangeCommand(targets, isActive));
+        }
+    }
+
+    public void AddTimeline(TimelineObject timeline)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(timeline);
+
+        MetasiaEditorProject project = GetCurrentProject();
+        if (project.Timelines.Contains(timeline))
+        {
+            throw new ArgumentException("指定したタイムラインはすでにプロジェクトに含まれています。", nameof(timeline));
+        }
+
+        ExecuteCommand(new TimelineAddCommand(project, timeline));
+    }
+
+    public void RemoveTimeline(TimelineObject timeline)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(timeline);
+
+        MetasiaEditorProject project = GetCurrentProject();
+        if (!project.Timelines.Contains(timeline))
+        {
+            throw new ArgumentException("指定したタイムラインはプロジェクトに含まれていません。", nameof(timeline));
+        }
+
+        ExecuteCommand(new TimelineRemoveCommand(project, timeline));
+    }
+
+    private void ExecuteCommand(IEditCommand command)
+    {
+        command.Execute();
+        _commands.Add(command);
+    }
+
+    private void EnsureActive()
+    {
+        if (_isClosed)
+        {
+            throw new InvalidOperationException("EditSessionはEditのコールバックの外では使用できません。");
+        }
+    }
+
+    private TimelineObject GetCurrentTimeline()
+    {
+        return _projectState.CurrentTimeline
+            ?? throw new InvalidOperationException("タイムラインが開かれていません。");
+    }
+
+    private MetasiaEditorProject GetCurrentProject()
+    {
+        return _projectState.CurrentProject
+            ?? throw new InvalidOperationException("プロジェクトが開かれていません。");
+    }
+
+    private LayerObject FindOwnerLayer(ClipObject clip, string paramName)
+    {
+        TimelineObject timeline = GetCurrentTimeline();
+        foreach (LayerObject layer in timeline.Layers)
+        {
+            if (layer.Objects.Contains(clip))
+            {
+                return layer;
+            }
+        }
+
+        throw new ArgumentException($"クリップ '{clip.Id}' は現在のタイムラインに含まれていません。", paramName);
+    }
+
+    private List<LayerObject> FindOwnerLayers(List<ClipObject> clips, string paramName)
+    {
+        List<LayerObject> ownerLayers = new(clips.Count);
+        foreach (ClipObject clip in clips)
+        {
+            ownerLayers.Add(FindOwnerLayer(clip, paramName));
+        }
+        return ownerLayers;
+    }
+
+    private static List<ClipObject> DeduplicateClips(IEnumerable<ClipObject> clips, string paramName)
+    {
+        List<ClipObject> result = new();
+        HashSet<ClipObject> seen = new(ReferenceEqualityComparer.Instance);
+        foreach (ClipObject clip in clips)
+        {
+            ArgumentNullException.ThrowIfNull(clip, paramName);
+            if (seen.Add(clip))
+            {
+                result.Add(clip);
+            }
+        }
+        return result;
+    }
+}

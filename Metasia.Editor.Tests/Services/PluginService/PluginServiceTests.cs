@@ -19,6 +19,7 @@ using Metasia.Editor.Models.States;
 using Metasia.Editor.Plugin;
 using Metasia.Editor.Services;
 using Metasia.Editor.Services.Notification;
+using Metasia.Editor.Services.Editing;
 using Metasia.Editor.Services.PluginService;
 using EditorPluginService = Metasia.Editor.Services.PluginService.PluginService;
 
@@ -201,6 +202,7 @@ public class PluginServiceTests
         Assert.That(plugin.HostContext.NotificationService, Is.Not.Null);
         Assert.That(plugin.HostContext.Logger, Is.Not.Null);
         Assert.That(plugin.HostContext.ProjectService, Is.Not.Null);
+        Assert.That(plugin.HostContext.EditingService, Is.Not.Null);
 
         var command = new TestEditCommand();
         plugin.HostContext.EditCommandManager.Execute(command);
@@ -295,14 +297,16 @@ public class PluginServiceTests
         IProjectState? projectState = null)
     {
         projectState ??= new ProjectState();
+        var editCommandManager = new EditCommandManager(projectState);
         return new EditorPluginService(
             router,
             registry,
-            new EditCommandManager(projectState),
+            editCommandManager,
             new SelectionState(),
             new TimelineViewStateStore(),
             new FakePlaybackState(),
             new ProjectService(projectState),
+            new EditingService(editCommandManager, projectState),
             new NotificationService(),
             pluginLoader,
             pluginInitializationTimeout: pluginInitializationTimeout);

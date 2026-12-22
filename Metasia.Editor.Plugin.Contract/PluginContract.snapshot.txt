@@ -250,8 +250,30 @@ METHOD|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|public|Syste
 METHOD|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|public|System.Void|Undo()
 PROPERTY|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|System.Boolean|CanRedo|get|none
 PROPERTY|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|System.Boolean|CanUndo|get|none
+TYPE|Metasia.Editor.Abstractions.Editing.ClipMove|base=System.Object|interfaces=
+CTOR|Metasia.Editor.Abstractions.Editing.ClipMove|public(Metasia.Core.Objects.Clips.ClipObject clip,Metasia.Core.Objects.LayerObject targetLayer,System.Int32 newStartFrame,System.Int32 newEndFrame)
+PROPERTY|Metasia.Editor.Abstractions.Editing.ClipMove|Metasia.Core.Objects.Clips.ClipObject|Clip|get|none
+PROPERTY|Metasia.Editor.Abstractions.Editing.ClipMove|Metasia.Core.Objects.LayerObject|TargetLayer|get|none
+PROPERTY|Metasia.Editor.Abstractions.Editing.ClipMove|System.Int32|NewEndFrame|get|none
+PROPERTY|Metasia.Editor.Abstractions.Editing.ClipMove|System.Int32|NewStartFrame|get|none
+TYPE|Metasia.Editor.Abstractions.Editing.IEditSession|base=none|interfaces=
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|Metasia.Core.Objects.Clips.ClipObject|AddClip(Metasia.Core.Objects.LayerObject layer,Metasia.Core.Objects.Clips.ClipObject clip)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|AddTimeline(Metasia.Core.Objects.TimelineObject timeline)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|MoveClips(System.Collections.Generic.IEnumerable`1<Metasia.Editor.Abstractions.Editing.ClipMove> moves)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|RemoveClips(System.Collections.Generic.IEnumerable`1<Metasia.Core.Objects.Clips.ClipObject> clips)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|RemoveTimeline(Metasia.Core.Objects.TimelineObject timeline)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|ResizeClip(Metasia.Core.Objects.Clips.ClipObject clip,System.Int32 newStartFrame,System.Int32 newEndFrame)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetClipsActive(System.Collections.Generic.IEnumerable`1<Metasia.Core.Objects.Clips.ClipObject> clips,System.Boolean isActive)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SplitClips(System.Collections.Generic.IEnumerable`1<Metasia.Core.Objects.Clips.ClipObject> clips,System.Int32 splitFrame)
+TYPE|Metasia.Editor.Abstractions.Editing.IEditingService|base=none|interfaces=
+METHOD|Metasia.Editor.Abstractions.Editing.IEditingService|public|System.Void|Edit(System.String description,System.Action`1<Metasia.Editor.Abstractions.Editing.IEditSession> edit)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditingService|public|System.Void|Redo()
+METHOD|Metasia.Editor.Abstractions.Editing.IEditingService|public|System.Void|Undo()
+PROPERTY|Metasia.Editor.Abstractions.Editing.IEditingService|System.Boolean|CanRedo|get|none
+PROPERTY|Metasia.Editor.Abstractions.Editing.IEditingService|System.Boolean|CanUndo|get|none
 TYPE|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|base=none|interfaces=
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|EditCommandManager|get|none
+PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Editing.IEditingService|EditingService|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Logging.IPluginLogger|Logger|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Notification.INotificationService|NotificationService|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Projects.IProjectService|ProjectService|get|none

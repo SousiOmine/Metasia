@@ -20,6 +20,7 @@ using Metasia.Editor.Models;
 using Metasia.Editor.Models.DragDrop;
 using Metasia.Editor.Models.DragDrop.Handlers;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.Media;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Services;
@@ -27,6 +28,7 @@ using Metasia.Editor.Services.Audio;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Abstractions.Projects;
 using Metasia.Editor.Services.PluginService;
+using Metasia.Editor.Services.Editing;
 using Metasia.Editor.Services.Logging;
 using Metasia.Editor.Services.Rendering;
 using Metasia.Editor.ViewModels;
@@ -145,6 +147,7 @@ namespace Metasia.Editor
             services.AddSingleton<SettingsWindowViewModel>();
 
             services.AddSingleton<IEditCommandManager, EditCommandManager>();
+            services.AddSingleton<IEditingService, EditingService>();
             services.AddSingleton<IAudioService>(sp =>
             {
                 try
