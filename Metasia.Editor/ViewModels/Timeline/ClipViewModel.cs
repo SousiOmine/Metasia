@@ -73,6 +73,7 @@ namespace Metasia.Editor.ViewModels.Timeline
             set => this.RaiseAndSetIfChanged(ref startFrame, value);
         }
 
+        private string _displayName = string.Empty;
         private double width;
         private double _frame_per_DIP;
         private double startFrame;
@@ -121,7 +122,11 @@ namespace Metasia.Editor.ViewModels.Timeline
 
         public IBrush ClipColor => _clipColorProvider.GetBrush(TargetObject);
 
-        public string DisplayName => DisplayTextResolver.ResolveClipDisplayName(TargetObject.GetType());
+        public string DisplayName
+        {
+            get => _displayName;
+            private set => this.RaiseAndSetIfChanged(ref _displayName, value);
+        }
 
         public ClipViewModel(
             ClipObject targetObject,
@@ -135,6 +140,7 @@ namespace Metasia.Editor.ViewModels.Timeline
             ILogger<ClipViewModel>? logger = null)
         {
             TargetObject = targetObject;
+            _displayName = DisplayTextResolver.ResolveClipDisplayName(TargetObject);
             this.parentTimeline = parentTimeline;
             IsSelecting = false;
             _editingService = editingService;
@@ -162,7 +168,7 @@ namespace Metasia.Editor.ViewModels.Timeline
             _editingService.PreviewApplied += OnTimelineStructureOrPreviewChanged;
             _editingService.Undone += OnTimelineStructureOrPreviewChanged;
             _editingService.Redone += OnTimelineStructureOrPreviewChanged;
-            _projectState.TimelineChanged += RefreshMidpointMarkers;
+            _projectState.TimelineChanged += OnProjectTimelineChanged;
         }
 
         private async Task ChangeLengthAsync()
@@ -513,7 +519,7 @@ namespace Metasia.Editor.ViewModels.Timeline
                 _editingService.PreviewApplied -= OnTimelineStructureOrPreviewChanged;
                 _editingService.Undone -= OnTimelineStructureOrPreviewChanged;
                 _editingService.Redone -= OnTimelineStructureOrPreviewChanged;
-                _projectState.TimelineChanged -= RefreshMidpointMarkers;
+                _projectState.TimelineChanged -= OnProjectTimelineChanged;
                 _timelineViewState.Frame_Per_DIP_Changed -= OnFramePerDipChanged;
             }
 
@@ -528,6 +534,23 @@ namespace Metasia.Editor.ViewModels.Timeline
         private void OnTimelineStructureOrPreviewChanged(object? sender, EditEventArgs e)
         {
             RefreshMidpointMarkers();
+            RefreshDisplayName();
+        }
+
+        private void OnProjectTimelineChanged()
+        {
+            RefreshMidpointMarkers();
+            RefreshDisplayName();
+        }
+
+        private void RefreshDisplayName()
+        {
+            if (TargetObject is not Text)
+            {
+                return;
+            }
+
+            DisplayName = DisplayTextResolver.ResolveClipDisplayName(TargetObject);
         }
     }
 }
