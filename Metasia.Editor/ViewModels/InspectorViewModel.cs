@@ -9,6 +9,7 @@ using Metasia.Core.Objects;
 using Metasia.Editor.Models;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Events;
 
 namespace Metasia.Editor.ViewModels
 {
@@ -28,32 +29,21 @@ namespace Metasia.Editor.ViewModels
             _selectionState = selectionState;
             _projectState = projectState;
             _clipSettingPaneViewModelFactory = clipSettingPaneViewModelFactory;
-            PlayerChanged();
-
-            _projectState.ProjectLoaded += () =>
-            {
-                PlayerChanged();
-            };
+            _selectionState.SelectionChanged += OnSelectionChanged;
         }
 
-        public void PlayerChanged()
+        private void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
-            if (_projectState.CurrentProject is not null)
+            if (e.SelectedClips.Count > 0)
             {
-                _selectionState.SelectionChanged += () =>
-                {
-                    if (_selectionState.SelectedClips.Count > 0)
-                    {
-                        ClipSettingPanes.Clear();
-                        var clipSettingPaneViewModel = _clipSettingPaneViewModelFactory.Create();
-                        clipSettingPaneViewModel.TargetObject = _selectionState.SelectedClips.FirstOrDefault();
-                        ClipSettingPanes.Add(clipSettingPaneViewModel);
-                    }
-                    else
-                    {
-                        ClipSettingPanes.Clear();
-                    }
-                };
+                ClipSettingPanes.Clear();
+                var clipSettingPaneViewModel = _clipSettingPaneViewModelFactory.Create();
+                clipSettingPaneViewModel.TargetObject = e.SelectedClips.FirstOrDefault();
+                ClipSettingPanes.Add(clipSettingPaneViewModel);
+            }
+            else
+            {
+                ClipSettingPanes.Clear();
             }
         }
     }

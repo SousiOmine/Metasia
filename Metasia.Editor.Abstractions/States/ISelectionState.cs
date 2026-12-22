@@ -1,5 +1,6 @@
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
+using Metasia.Editor.Abstractions.Events;
 
 namespace Metasia.Editor.Abstractions.States;
 
@@ -47,7 +48,7 @@ public interface ISelectionState
     /// <summary>
     /// 選択されているクリップが変更された時に発生するイベント
     /// </summary>
-    event Action? SelectionChanged;
+    event EventHandler<SelectionChangedEventArgs>? SelectionChanged;
 
     /// <summary>
     /// 選択されているレイヤー
@@ -68,5 +69,5 @@ public interface ISelectionState
     /// <summary>
     /// レイヤーの選択が変更された時に発生するイベント
     /// </summary>
-    event Action? LayerSelectionChanged;
+    event EventHandler<LayerSelectionChangedEventArgs>? LayerSelectionChanged;
 }

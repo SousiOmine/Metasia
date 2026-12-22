@@ -1,3 +1,5 @@
+using Metasia.Editor.Abstractions.Events;
+
 namespace Metasia.Editor.Abstractions.States;
 
 public interface ITimelineViewState : IDisposable
@@ -10,7 +12,7 @@ public interface ITimelineViewState : IDisposable
     /// <summary>
     /// タイムライン描画における、1フレームあたりのディスプレイ表示幅が変更された時に発生するイベント
     /// </summary>
-    event Action? Frame_Per_DIP_Changed;
+    event EventHandler<FramePerDipChangedEventArgs>? Frame_Per_DIP_Changed;
 
     /// <summary>
     /// タイムラインの水平スクロール位置（フレーム単位）
@@ -20,7 +22,7 @@ public interface ITimelineViewState : IDisposable
     /// <summary>
     /// 水平スクロール位置が変更された時に発生するイベント
     /// </summary>
-    event Action? HorizontalScrollPosition_Changed;
+    event EventHandler<HorizontalScrollPositionChangedEventArgs>? HorizontalScrollPosition_Changed;
 
     /// <summary>
     /// 最後にプレビューしたフレーム位置
@@ -30,5 +32,5 @@ public interface ITimelineViewState : IDisposable
     /// <summary>
     /// 最後にプレビューしたフレーム位置が変更された時に発生するイベント
     /// </summary>
-    event Action? LastPreviewFrame_Changed;
+    event EventHandler<LastPreviewFrameChangedEventArgs>? LastPreviewFrame_Changed;
 }

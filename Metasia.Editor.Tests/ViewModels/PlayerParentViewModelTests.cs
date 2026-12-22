@@ -13,6 +13,7 @@ using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Models.FileSystem;
 using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Events;
 using Metasia.Editor.Services;
 using Metasia.Editor.Services.Editing;
 using Metasia.Editor.ViewModels;
@@ -287,11 +288,11 @@ public class PlayerParentViewModelTests
 
     private sealed class CountingPlaybackState : IPlaybackState
     {
-        private Action? _playbackStarted;
-        private Action? _playbackPaused;
-        private Action? _playbackSeeked;
-        private Action? _playbackFrameChanged;
-        private Action? _reRenderingRequested;
+        private EventHandler<PlaybackEventArgs>? _playbackStarted;
+        private EventHandler<PlaybackEventArgs>? _playbackPaused;
+        private EventHandler<PlaybackEventArgs>? _playbackSeeked;
+        private EventHandler<PlaybackEventArgs>? _playbackFrameChanged;
+        private EventHandler<PlaybackEventArgs>? _reRenderingRequested;
 
         public int CurrentFrame { get; private set; }
         public bool IsPlaying { get; private set; }
@@ -313,7 +314,7 @@ public class PlayerParentViewModelTests
         public int PlaybackFrameChangedSubscriberCount { get; private set; }
         public int ReRenderingRequestedSubscriberCount { get; private set; }
 
-        public event Action? PlaybackStarted
+        public event EventHandler<PlaybackEventArgs>? PlaybackStarted
         {
             add
             {
@@ -327,7 +328,7 @@ public class PlayerParentViewModelTests
             }
         }
 
-        public event Action? PlaybackPaused
+        public event EventHandler<PlaybackEventArgs>? PlaybackPaused
         {
             add
             {
@@ -341,7 +342,7 @@ public class PlayerParentViewModelTests
             }
         }
 
-        public event Action? PlaybackSeeked
+        public event EventHandler<PlaybackEventArgs>? PlaybackSeeked
         {
             add
             {
@@ -355,7 +356,7 @@ public class PlayerParentViewModelTests
             }
         }
 
-        public event Action? PlaybackFrameChanged
+        public event EventHandler<PlaybackEventArgs>? PlaybackFrameChanged
         {
             add
             {
@@ -369,7 +370,7 @@ public class PlayerParentViewModelTests
             }
         }
 
-        public event Action? ReRenderingRequested
+        public event EventHandler<PlaybackEventArgs>? ReRenderingRequested
         {
             add
             {
@@ -386,27 +387,27 @@ public class PlayerParentViewModelTests
         public void Play()
         {
             IsPlaying = true;
-            _playbackStarted?.Invoke();
+            _playbackStarted?.Invoke(this, new PlaybackEventArgs(CurrentFrame));
         }
 
         public void Pause()
         {
             PauseCallCount++;
             IsPlaying = false;
-            _playbackPaused?.Invoke();
+            _playbackPaused?.Invoke(this, new PlaybackEventArgs(CurrentFrame));
         }
 
         public void Seek(int frame)
         {
             SeekCallCount++;
             CurrentFrame = frame;
-            _playbackSeeked?.Invoke();
-            _playbackFrameChanged?.Invoke();
+            _playbackSeeked?.Invoke(this, new PlaybackEventArgs(CurrentFrame));
+            _playbackFrameChanged?.Invoke(this, new PlaybackEventArgs(CurrentFrame));
         }
 
         public void RequestReRendering()
         {
-            _reRenderingRequested?.Invoke();
+            _reRenderingRequested?.Invoke(this, new PlaybackEventArgs(CurrentFrame));
         }
 
         public void Dispose()

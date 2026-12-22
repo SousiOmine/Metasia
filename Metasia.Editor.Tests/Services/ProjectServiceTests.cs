@@ -2,6 +2,7 @@ using System.IO;
 using Metasia.Core.Objects;
 using Metasia.Core.Project;
 using Metasia.Core.Sounds;
+using Metasia.Editor.Abstractions.Events;
 using Metasia.Editor.Models.FileSystem;
 using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Models.States;
@@ -112,11 +113,16 @@ public class ProjectServiceTests
         int settingsChanged = 0;
         int timelineChanged = 0;
         int currentTimelineChanged = 0;
-        service.ProjectLoaded += () => projectLoaded++;
-        service.ProjectClosed += () => projectClosed++;
-        service.ProjectSettingsChanged += () => settingsChanged++;
-        service.TimelineChanged += () => timelineChanged++;
-        service.CurrentTimelineChanged += () => currentTimelineChanged++;
+        ProjectLoadedEventArgs? loadedArgs = null;
+        ProjectClosedEventArgs? closedArgs = null;
+        ProjectSettingsChangedEventArgs? settingsArgs = null;
+        TimelineChangedEventArgs? timelineArgs = null;
+        CurrentTimelineChangedEventArgs? currentTimelineArgs = null;
+        service.ProjectLoaded += (_, e) => { projectLoaded++; loadedArgs = e; };
+        service.ProjectClosed += (_, e) => { projectClosed++; closedArgs = e; };
+        service.ProjectSettingsChanged += (_, e) => { settingsChanged++; settingsArgs = e; };
+        service.TimelineChanged += (_, e) => { timelineChanged++; timelineArgs = e; };
+        service.CurrentTimelineChanged += (_, e) => { currentTimelineChanged++; currentTimelineArgs = e; };
 
         TimelineObject rootTimeline = new("RootTimeline");
         TimelineObject secondTimeline = new("Timeline2");
@@ -126,11 +132,11 @@ public class ProjectServiceTests
 
         state.LoadProjectAsync(project).GetAwaiter().GetResult();
         state.ApplyProjectSettings(new ProjectSettings(
-            1280,
-            720,
-            24,
+            1920,
+            1080,
+            30,
             48000,
-            AudioChannelLayout.Stereo));
+            AudioChannelLayout.Surround5_1));
         state.SetCurrentTimeline(secondTimeline);
         state.NotifyTimelineChanged();
         state.CloseProject();
@@ -140,6 +146,20 @@ public class ProjectServiceTests
         Assert.That(settingsChanged, Is.EqualTo(1));
         Assert.That(timelineChanged, Is.EqualTo(1));
         Assert.That(currentTimelineChanged, Is.EqualTo(1));
+        Assert.That(loadedArgs, Is.Not.Null);
+        Assert.That(loadedArgs!.ProjectInfo, Is.Not.Null);
+        Assert.That(loadedArgs.ProjectInfo!.Framerate, Is.EqualTo(24));
+        Assert.That(loadedArgs.ProjectInfo.Size.Width, Is.EqualTo(1280));
+        Assert.That(closedArgs, Is.Not.Null);
+        Assert.That(settingsArgs, Is.Not.Null);
+        Assert.That(settingsArgs!.ProjectInfo, Is.Not.Null);
+        Assert.That(settingsArgs.ProjectInfo!.Framerate, Is.EqualTo(30));
+        Assert.That(settingsArgs.ProjectInfo.Size.Width, Is.EqualTo(1920));
+        Assert.That(settingsArgs.ProjectInfo.AudioChannels, Is.EqualTo(6));
+        Assert.That(timelineArgs, Is.Not.Null);
+        Assert.That(timelineArgs!.CurrentTimeline, Is.SameAs(secondTimeline));
+        Assert.That(currentTimelineArgs, Is.Not.Null);
+        Assert.That(currentTimelineArgs!.CurrentTimeline, Is.SameAs(secondTimeline));
     }
 
     private MetasiaEditorProject CreateProject(string rootTimelineId)

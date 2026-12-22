@@ -13,6 +13,7 @@ using Metasia.Core.Render;
 using Metasia.Core.Media;
 using Metasia.Editor.Models.Media;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Events;
 using Metasia.Editor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using SkiaSharp;
@@ -50,12 +51,12 @@ public partial class PlayerView : UserControl, IDisposable
                 {
                     if (_currentPlaybackState is not null)
                     {
-                        _currentPlaybackState.ReRenderingRequested -= RequestRender;
-                        _currentPlaybackState.PlaybackFrameChanged -= RequestRender;
+                        _currentPlaybackState.ReRenderingRequested -= OnPlaybackChanged;
+                        _currentPlaybackState.PlaybackFrameChanged -= OnPlaybackChanged;
                     }
 
-                    playbackState.ReRenderingRequested += RequestRender;
-                    playbackState.PlaybackFrameChanged += RequestRender;
+                    playbackState.ReRenderingRequested += OnPlaybackChanged;
+                    playbackState.PlaybackFrameChanged += OnPlaybackChanged;
                     _currentPlaybackState = playbackState;
                 }
                 mediaAccessorRouter = App.Current?.Services?.GetRequiredService<MediaAccessorRouter>();
@@ -69,6 +70,8 @@ public partial class PlayerView : UserControl, IDisposable
             RequestRender();
         };
     }
+
+    private void OnPlaybackChanged(object? sender, PlaybackEventArgs e) => RequestRender();
 
     private void RequestRender()
     {
@@ -233,8 +236,8 @@ public partial class PlayerView : UserControl, IDisposable
 
         if (_currentPlaybackState is not null)
         {
-            _currentPlaybackState.ReRenderingRequested -= RequestRender;
-            _currentPlaybackState.PlaybackFrameChanged -= RequestRender;
+            _currentPlaybackState.ReRenderingRequested -= OnPlaybackChanged;
+            _currentPlaybackState.PlaybackFrameChanged -= OnPlaybackChanged;
             _currentPlaybackState = null;
         }
 

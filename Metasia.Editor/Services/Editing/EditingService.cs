@@ -4,6 +4,7 @@ using Avalonia.Threading;
 using Metasia.Core.Xml;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
+using Metasia.Editor.Abstractions.Events;
 using Metasia.Editor.Models.States;
 
 namespace Metasia.Editor.Services.Editing;
@@ -37,13 +38,13 @@ public sealed class EditingService : IEditingService
 
     public bool CanRedo => _editCommandManager.CanRedo;
 
-    public event Action? EditApplied;
+    public event EventHandler<EditEventArgs>? EditApplied;
 
-    public event Action? PreviewApplied;
+    public event EventHandler<EditEventArgs>? PreviewApplied;
 
-    public event Action? Undone;
+    public event EventHandler<EditEventArgs>? Undone;
 
-    public event Action? Redone;
+    public event EventHandler<EditEventArgs>? Redone;
 
     public void Edit(string description, Action<IEditSession> edit)
     {
@@ -92,7 +93,7 @@ public sealed class EditingService : IEditingService
         }
 
         _editCommandManager.Execute(new TransactionEditCommand(session.Commands, description));
-        EditApplied?.Invoke();
+        EditApplied?.Invoke(this, new EditEventArgs(description));
     }
 
     public void PreviewEdit(string description, Action<IEditSession> edit)
@@ -125,7 +126,7 @@ public sealed class EditingService : IEditingService
         }
 
         _editCommandManager.PreviewExecute(new TransactionEditCommand(session.Commands, description));
-        PreviewApplied?.Invoke();
+        PreviewApplied?.Invoke(this, new EditEventArgs(description));
     }
 
     public void CancelPreview()
@@ -143,8 +144,18 @@ public sealed class EditingService : IEditingService
         {
             return;
         }
-        _editCommandManager.Undo();
-        Undone?.Invoke();
+        string description = string.Empty;
+        EventHandler<IEditCommand> onUndone = (_, command) => description = command?.Description ?? string.Empty;
+        _editCommandManager.CommandUndone += onUndone;
+        try
+        {
+            _editCommandManager.Undo();
+        }
+        finally
+        {
+            _editCommandManager.CommandUndone -= onUndone;
+        }
+        Undone?.Invoke(this, new EditEventArgs(description));
     }
 
     public void Redo()
@@ -155,8 +166,18 @@ public sealed class EditingService : IEditingService
         {
             return;
         }
-        _editCommandManager.Redo();
-        Redone?.Invoke();
+        string description = string.Empty;
+        EventHandler<IEditCommand> onRedone = (_, command) => description = command?.Description ?? string.Empty;
+        _editCommandManager.CommandRedone += onRedone;
+        try
+        {
+            _editCommandManager.Redo();
+        }
+        finally
+        {
+            _editCommandManager.CommandRedone -= onRedone;
+        }
+        Redone?.Invoke(this, new EditEventArgs(description));
     }
 
     public void ClearHistory()

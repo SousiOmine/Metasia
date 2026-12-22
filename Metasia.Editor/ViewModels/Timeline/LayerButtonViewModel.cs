@@ -13,6 +13,7 @@ using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Events;
 
 namespace Metasia.Editor.ViewModels.Timeline
 {
@@ -75,7 +76,7 @@ namespace Metasia.Editor.ViewModels.Timeline
             IsActive = _targetLayerObject.IsActive;
         }
 
-        private void OnLayerSelectionChanged()
+        private void OnLayerSelectionChanged(object? sender, LayerSelectionChangedEventArgs e)
         {
             UpdateIsSelected();
         }

@@ -13,6 +13,7 @@ using System.Reactive.Linq;
 using System.Windows.Input;
 using Metasia.Editor.Models.Interactor;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Events;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
@@ -133,10 +134,10 @@ namespace Metasia.Editor.ViewModels.Timeline
             UpdateIsSelected();
             IsActive = TargetLayer.IsActive;
 
-            _editingService.EditApplied += RelocateClips;
-            _editingService.PreviewApplied += RelocateClips;
-            _editingService.Undone += RelocateClips;
-            _editingService.Redone += RelocateClips;
+            _editingService.EditApplied += OnEditingChanged;
+            _editingService.PreviewApplied += OnEditingChanged;
+            _editingService.Undone += OnEditingChanged;
+            _editingService.Redone += OnEditingChanged;
         }
 
         public void ResetSelectedClip()
@@ -268,10 +269,10 @@ namespace Metasia.Editor.ViewModels.Timeline
             {
                 if (disposing)
                 {
-                    _editingService.EditApplied -= RelocateClips;
-                    _editingService.PreviewApplied -= RelocateClips;
-                    _editingService.Undone -= RelocateClips;
-                    _editingService.Redone -= RelocateClips;
+                    _editingService.EditApplied -= OnEditingChanged;
+                    _editingService.PreviewApplied -= OnEditingChanged;
+                    _editingService.Undone -= OnEditingChanged;
+                    _editingService.Redone -= OnEditingChanged;
 
                     if (_timelineViewState != null)
                     {
@@ -295,7 +296,9 @@ namespace Metasia.Editor.ViewModels.Timeline
             base.Dispose(disposing);
         }
 
-        private void OnFramePerDIPChangedWithRecalculation()
+        private void OnEditingChanged(object? sender, EditEventArgs e) => RelocateClips();
+
+        private void OnFramePerDIPChangedWithRecalculation(object? sender, FramePerDipChangedEventArgs e)
         {
             Frame_Per_DIP = _timelineViewState.Frame_Per_DIP;
             ChangeFramePerDIP();
@@ -316,7 +319,7 @@ namespace Metasia.Editor.ViewModels.Timeline
             RelocateClips();
             IsActive = TargetLayer.IsActive;
         }
-        private void OnSelectionChangedWithClipSelection()
+        private void OnSelectionChangedWithClipSelection(object? sender, SelectionChangedEventArgs e)
         {
             ResetSelectedClip();
             foreach (var obj in selectionState.SelectedClips)
@@ -328,9 +331,7 @@ namespace Metasia.Editor.ViewModels.Timeline
                 }
             }
         }
-        private void OnSelectionChanged() => ResetSelectedClip();
-
-        private void OnLayerSelectionChanged()
+        private void OnLayerSelectionChanged(object? sender, LayerSelectionChangedEventArgs e)
         {
             UpdateIsSelected();
         }

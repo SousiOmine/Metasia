@@ -8,6 +8,7 @@ using Metasia.Editor.Services;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
+using Metasia.Editor.Abstractions.Events;
 using Metasia.Core.Objects;
 
 namespace Metasia.Editor.ViewModels;
@@ -231,7 +232,7 @@ public class PlayerParentViewModel : ViewModelBase, IDisposable
         _playbackState.Seek(targetFrame);
     }
 
-    private void ValidateCurrentTimeline()
+    private void ValidateCurrentTimeline(object? sender, EditEventArgs e)
     {
         if (_projectState.CurrentProject is null) return;
         if (TargetPlayerViewModel is null) return;

@@ -1,5 +1,6 @@
 using Metasia.Core.Objects;
 using Metasia.Core.Project;
+using Metasia.Editor.Abstractions.Events;
 
 namespace Metasia.Editor.Abstractions.Projects;
 
@@ -29,25 +30,25 @@ public interface IProjectService
     /// <summary>
     /// プロジェクトが読み込まれたときに発生する。
     /// </summary>
-    event Action? ProjectLoaded;
+    event EventHandler<ProjectLoadedEventArgs>? ProjectLoaded;
 
     /// <summary>
     /// プロジェクトが閉じられたときに発生する。
     /// </summary>
-    event Action? ProjectClosed;
+    event EventHandler<ProjectClosedEventArgs>? ProjectClosed;
 
     /// <summary>
     /// プロジェクト設定が変更されたときに発生する。
     /// </summary>
-    event Action? ProjectSettingsChanged;
+    event EventHandler<ProjectSettingsChangedEventArgs>? ProjectSettingsChanged;
 
     /// <summary>
     /// タイムラインに変更が加えられたときに発生する。
     /// </summary>
-    event Action? TimelineChanged;
+    event EventHandler<TimelineChangedEventArgs>? TimelineChanged;
 
     /// <summary>
     /// 現在表示しているタイムラインが切り替わったときに発生する。
     /// </summary>
-    event Action? CurrentTimelineChanged;
+    event EventHandler<CurrentTimelineChangedEventArgs>? CurrentTimelineChanged;
 }

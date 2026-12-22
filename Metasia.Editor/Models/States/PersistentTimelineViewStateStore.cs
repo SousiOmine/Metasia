@@ -1,4 +1,5 @@
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Events;
 using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Services;
 using System;
@@ -209,17 +210,23 @@ public sealed class PersistentTimelineViewStateStore : ITimelineViewStateStore, 
 
     private void Subscribe(ITimelineViewState state)
     {
-        state.Frame_Per_DIP_Changed += OnViewStateChanged;
-        state.HorizontalScrollPosition_Changed += OnViewStateChanged;
-        state.LastPreviewFrame_Changed += OnViewStateChanged;
+        state.Frame_Per_DIP_Changed += OnFramePerDipChanged;
+        state.HorizontalScrollPosition_Changed += OnHorizontalScrollPositionChanged;
+        state.LastPreviewFrame_Changed += OnLastPreviewFrameChanged;
     }
 
     private void Unsubscribe(ITimelineViewState state)
     {
-        state.Frame_Per_DIP_Changed -= OnViewStateChanged;
-        state.HorizontalScrollPosition_Changed -= OnViewStateChanged;
-        state.LastPreviewFrame_Changed -= OnViewStateChanged;
+        state.Frame_Per_DIP_Changed -= OnFramePerDipChanged;
+        state.HorizontalScrollPosition_Changed -= OnHorizontalScrollPositionChanged;
+        state.LastPreviewFrame_Changed -= OnLastPreviewFrameChanged;
     }
+
+    private void OnFramePerDipChanged(object? sender, FramePerDipChangedEventArgs e) => OnViewStateChanged();
+
+    private void OnHorizontalScrollPositionChanged(object? sender, HorizontalScrollPositionChangedEventArgs e) => OnViewStateChanged();
+
+    private void OnLastPreviewFrameChanged(object? sender, LastPreviewFrameChangedEventArgs e) => OnViewStateChanged();
 
     private void OnViewStateChanged()
     {

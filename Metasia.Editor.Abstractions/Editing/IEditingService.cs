@@ -1,3 +1,5 @@
+using Metasia.Editor.Abstractions.Events;
+
 namespace Metasia.Editor.Abstractions.Editing;
 
 /// <summary>
@@ -36,24 +38,24 @@ public interface IEditingService
     void CancelPreview();
 
     /// <summary>
-    /// 編集が確定したときに発生する。
+    /// 編集が確定したときに発生する。<see cref="EditEventArgs.Description"/>に編集の説明を渡す。
     /// </summary>
-    event Action? EditApplied;
+    event EventHandler<EditEventArgs>? EditApplied;
 
     /// <summary>
-    /// プレビューの編集が適用されたときに発生する。
+    /// プレビューの編集が適用されたときに発生する。<see cref="EditEventArgs.Description"/>にプレビューの説明を渡す。
     /// </summary>
-    event Action? PreviewApplied;
+    event EventHandler<EditEventArgs>? PreviewApplied;
 
     /// <summary>
-    /// Undoされたときに発生する。
+    /// Undoされたときに発生する。<see cref="EditEventArgs.Description"/>にUndoした編集の説明を渡す。
     /// </summary>
-    event Action? Undone;
+    event EventHandler<EditEventArgs>? Undone;
 
     /// <summary>
-    /// Redoされたときに発生する。
+    /// Redoされたときに発生する。<see cref="EditEventArgs.Description"/>にRedoした編集の説明を渡す。
     /// </summary>
-    event Action? Redone;
+    event EventHandler<EditEventArgs>? Redone;
 
     /// <summary>
     /// UndoとRedoの履歴を消し、未保存の変更状態を解除する。

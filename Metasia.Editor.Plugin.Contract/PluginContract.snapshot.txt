@@ -428,10 +428,10 @@ METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetTi
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetVisualEffectActive(Metasia.Core.Objects.IRenderable target,Metasia.Core.Objects.VisualEffects.VisualEffectBase effect,System.Boolean isActive)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SplitClips(System.Collections.Generic.IEnumerable`1<Metasia.Core.Objects.Clips.ClipObject> clips,System.Int32 splitFrame)
 TYPE|Metasia.Editor.Abstractions.Editing.IEditingService|base=none|interfaces=
-EVENT|Metasia.Editor.Abstractions.Editing.IEditingService|System.Action|EditApplied
-EVENT|Metasia.Editor.Abstractions.Editing.IEditingService|System.Action|PreviewApplied
-EVENT|Metasia.Editor.Abstractions.Editing.IEditingService|System.Action|Redone
-EVENT|Metasia.Editor.Abstractions.Editing.IEditingService|System.Action|Undone
+EVENT|Metasia.Editor.Abstractions.Editing.IEditingService|System.EventHandler`1<Metasia.Editor.Abstractions.Events.EditEventArgs>|EditApplied
+EVENT|Metasia.Editor.Abstractions.Editing.IEditingService|System.EventHandler`1<Metasia.Editor.Abstractions.Events.EditEventArgs>|PreviewApplied
+EVENT|Metasia.Editor.Abstractions.Editing.IEditingService|System.EventHandler`1<Metasia.Editor.Abstractions.Events.EditEventArgs>|Redone
+EVENT|Metasia.Editor.Abstractions.Editing.IEditingService|System.EventHandler`1<Metasia.Editor.Abstractions.Events.EditEventArgs>|Undone
 METHOD|Metasia.Editor.Abstractions.Editing.IEditingService|public|System.Void|CancelPreview()
 METHOD|Metasia.Editor.Abstractions.Editing.IEditingService|public|System.Void|ClearHistory()
 METHOD|Metasia.Editor.Abstractions.Editing.IEditingService|public|System.Void|Edit(System.String description,System.Action`1<Metasia.Editor.Abstractions.Editing.IEditSession> edit)
@@ -440,6 +440,42 @@ METHOD|Metasia.Editor.Abstractions.Editing.IEditingService|public|System.Void|Re
 METHOD|Metasia.Editor.Abstractions.Editing.IEditingService|public|System.Void|Undo()
 PROPERTY|Metasia.Editor.Abstractions.Editing.IEditingService|System.Boolean|CanRedo|get|none
 PROPERTY|Metasia.Editor.Abstractions.Editing.IEditingService|System.Boolean|CanUndo|get|none
+TYPE|Metasia.Editor.Abstractions.Events.CurrentTimelineChangedEventArgs|base=System.EventArgs|interfaces=
+CTOR|Metasia.Editor.Abstractions.Events.CurrentTimelineChangedEventArgs|public(Metasia.Core.Objects.TimelineObject currentTimeline)
+PROPERTY|Metasia.Editor.Abstractions.Events.CurrentTimelineChangedEventArgs|Metasia.Core.Objects.TimelineObject|CurrentTimeline|get|none
+TYPE|Metasia.Editor.Abstractions.Events.EditEventArgs|base=System.EventArgs|interfaces=
+CTOR|Metasia.Editor.Abstractions.Events.EditEventArgs|public(System.String description)
+PROPERTY|Metasia.Editor.Abstractions.Events.EditEventArgs|System.String|Description|get|none
+TYPE|Metasia.Editor.Abstractions.Events.FramePerDipChangedEventArgs|base=System.EventArgs|interfaces=
+CTOR|Metasia.Editor.Abstractions.Events.FramePerDipChangedEventArgs|public(System.Double framePerDip)
+PROPERTY|Metasia.Editor.Abstractions.Events.FramePerDipChangedEventArgs|System.Double|FramePerDip|get|none
+TYPE|Metasia.Editor.Abstractions.Events.HorizontalScrollPositionChangedEventArgs|base=System.EventArgs|interfaces=
+CTOR|Metasia.Editor.Abstractions.Events.HorizontalScrollPositionChangedEventArgs|public(System.Int32 horizontalScrollPosition)
+PROPERTY|Metasia.Editor.Abstractions.Events.HorizontalScrollPositionChangedEventArgs|System.Int32|HorizontalScrollPosition|get|none
+TYPE|Metasia.Editor.Abstractions.Events.LastPreviewFrameChangedEventArgs|base=System.EventArgs|interfaces=
+CTOR|Metasia.Editor.Abstractions.Events.LastPreviewFrameChangedEventArgs|public(System.Int32 lastPreviewFrame)
+PROPERTY|Metasia.Editor.Abstractions.Events.LastPreviewFrameChangedEventArgs|System.Int32|LastPreviewFrame|get|none
+TYPE|Metasia.Editor.Abstractions.Events.LayerSelectionChangedEventArgs|base=System.EventArgs|interfaces=
+CTOR|Metasia.Editor.Abstractions.Events.LayerSelectionChangedEventArgs|public(Metasia.Core.Objects.LayerObject selectedLayer)
+PROPERTY|Metasia.Editor.Abstractions.Events.LayerSelectionChangedEventArgs|Metasia.Core.Objects.LayerObject|SelectedLayer|get|none
+TYPE|Metasia.Editor.Abstractions.Events.PlaybackEventArgs|base=System.EventArgs|interfaces=
+CTOR|Metasia.Editor.Abstractions.Events.PlaybackEventArgs|public(System.Int32 currentFrame)
+PROPERTY|Metasia.Editor.Abstractions.Events.PlaybackEventArgs|System.Int32|CurrentFrame|get|none
+TYPE|Metasia.Editor.Abstractions.Events.ProjectClosedEventArgs|base=System.EventArgs|interfaces=
+CTOR|Metasia.Editor.Abstractions.Events.ProjectClosedEventArgs|public()
+TYPE|Metasia.Editor.Abstractions.Events.ProjectLoadedEventArgs|base=System.EventArgs|interfaces=
+CTOR|Metasia.Editor.Abstractions.Events.ProjectLoadedEventArgs|public(Metasia.Core.Project.ProjectInfo projectInfo)
+PROPERTY|Metasia.Editor.Abstractions.Events.ProjectLoadedEventArgs|Metasia.Core.Project.ProjectInfo|ProjectInfo|get|none
+TYPE|Metasia.Editor.Abstractions.Events.ProjectSettingsChangedEventArgs|base=System.EventArgs|interfaces=
+CTOR|Metasia.Editor.Abstractions.Events.ProjectSettingsChangedEventArgs|public(Metasia.Core.Project.ProjectInfo projectInfo)
+PROPERTY|Metasia.Editor.Abstractions.Events.ProjectSettingsChangedEventArgs|Metasia.Core.Project.ProjectInfo|ProjectInfo|get|none
+TYPE|Metasia.Editor.Abstractions.Events.SelectionChangedEventArgs|base=System.EventArgs|interfaces=
+CTOR|Metasia.Editor.Abstractions.Events.SelectionChangedEventArgs|public(System.Collections.Generic.IReadOnlyList`1<Metasia.Core.Objects.Clips.ClipObject> selectedClips,Metasia.Core.Objects.Clips.ClipObject currentSelectedClip)
+PROPERTY|Metasia.Editor.Abstractions.Events.SelectionChangedEventArgs|Metasia.Core.Objects.Clips.ClipObject|CurrentSelectedClip|get|none
+PROPERTY|Metasia.Editor.Abstractions.Events.SelectionChangedEventArgs|System.Collections.Generic.IReadOnlyList`1<Metasia.Core.Objects.Clips.ClipObject>|SelectedClips|get|none
+TYPE|Metasia.Editor.Abstractions.Events.TimelineChangedEventArgs|base=System.EventArgs|interfaces=
+CTOR|Metasia.Editor.Abstractions.Events.TimelineChangedEventArgs|public(Metasia.Core.Objects.TimelineObject currentTimeline)
+PROPERTY|Metasia.Editor.Abstractions.Events.TimelineChangedEventArgs|Metasia.Core.Objects.TimelineObject|CurrentTimeline|get|none
 TYPE|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|base=none|interfaces=
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Editing.IEditingService|EditingService|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Logging.IPluginLogger|Logger|get|none
@@ -480,20 +516,20 @@ FIELD|Metasia.Editor.Abstractions.Notification.NotificationSeverity|public|Metas
 FIELD|Metasia.Editor.Abstractions.Notification.NotificationSeverity|public|Metasia.Editor.Abstractions.Notification.NotificationSeverity|Warning
 FIELD|Metasia.Editor.Abstractions.Notification.NotificationSeverity|public|System.Int32|value__
 TYPE|Metasia.Editor.Abstractions.Projects.IProjectService|base=none|interfaces=
-EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.Action|CurrentTimelineChanged
-EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.Action|ProjectClosed
-EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.Action|ProjectLoaded
-EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.Action|ProjectSettingsChanged
-EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.Action|TimelineChanged
+EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.EventHandler`1<Metasia.Editor.Abstractions.Events.CurrentTimelineChangedEventArgs>|CurrentTimelineChanged
+EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.EventHandler`1<Metasia.Editor.Abstractions.Events.ProjectClosedEventArgs>|ProjectClosed
+EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.EventHandler`1<Metasia.Editor.Abstractions.Events.ProjectLoadedEventArgs>|ProjectLoaded
+EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.EventHandler`1<Metasia.Editor.Abstractions.Events.ProjectSettingsChangedEventArgs>|ProjectSettingsChanged
+EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.EventHandler`1<Metasia.Editor.Abstractions.Events.TimelineChangedEventArgs>|TimelineChanged
 PROPERTY|Metasia.Editor.Abstractions.Projects.IProjectService|Metasia.Core.Objects.TimelineObject|CurrentTimeline|get|none
 PROPERTY|Metasia.Editor.Abstractions.Projects.IProjectService|Metasia.Core.Project.ProjectInfo|ProjectInfo|get|none
 PROPERTY|Metasia.Editor.Abstractions.Projects.IProjectService|System.Collections.Generic.IReadOnlyList`1<Metasia.Core.Objects.TimelineObject>|Timelines|get|none
 TYPE|Metasia.Editor.Abstractions.States.IPlaybackState|base=none|interfaces=System.IDisposable
-EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.Action|PlaybackFrameChanged
-EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.Action|PlaybackPaused
-EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.Action|PlaybackSeeked
-EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.Action|PlaybackStarted
-EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.Action|ReRenderingRequested
+EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.EventHandler`1<Metasia.Editor.Abstractions.Events.PlaybackEventArgs>|PlaybackFrameChanged
+EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.EventHandler`1<Metasia.Editor.Abstractions.Events.PlaybackEventArgs>|PlaybackPaused
+EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.EventHandler`1<Metasia.Editor.Abstractions.Events.PlaybackEventArgs>|PlaybackSeeked
+EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.EventHandler`1<Metasia.Editor.Abstractions.Events.PlaybackEventArgs>|PlaybackStarted
+EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.EventHandler`1<Metasia.Editor.Abstractions.Events.PlaybackEventArgs>|ReRenderingRequested
 METHOD|Metasia.Editor.Abstractions.States.IPlaybackState|public|System.Void|Pause()
 METHOD|Metasia.Editor.Abstractions.States.IPlaybackState|public|System.Void|Play()
 METHOD|Metasia.Editor.Abstractions.States.IPlaybackState|public|System.Void|RequestReRendering()
@@ -504,8 +540,8 @@ PROPERTY|Metasia.Editor.Abstractions.States.IPlaybackState|System.Int32|AudioCha
 PROPERTY|Metasia.Editor.Abstractions.States.IPlaybackState|System.Int32|CurrentFrame|get|none
 PROPERTY|Metasia.Editor.Abstractions.States.IPlaybackState|System.Int32|SamplingRate|get|none
 TYPE|Metasia.Editor.Abstractions.States.ISelectionState|base=none|interfaces=
-EVENT|Metasia.Editor.Abstractions.States.ISelectionState|System.Action|LayerSelectionChanged
-EVENT|Metasia.Editor.Abstractions.States.ISelectionState|System.Action|SelectionChanged
+EVENT|Metasia.Editor.Abstractions.States.ISelectionState|System.EventHandler`1<Metasia.Editor.Abstractions.Events.LayerSelectionChangedEventArgs>|LayerSelectionChanged
+EVENT|Metasia.Editor.Abstractions.States.ISelectionState|System.EventHandler`1<Metasia.Editor.Abstractions.Events.SelectionChangedEventArgs>|SelectionChanged
 METHOD|Metasia.Editor.Abstractions.States.ISelectionState|public|System.Void|ClearSelectedClips()
 METHOD|Metasia.Editor.Abstractions.States.ISelectionState|public|System.Void|ClearSelectedLayer()
 METHOD|Metasia.Editor.Abstractions.States.ISelectionState|public|System.Void|SelectClip(Metasia.Core.Objects.Clips.ClipObject clip)
@@ -517,9 +553,9 @@ PROPERTY|Metasia.Editor.Abstractions.States.ISelectionState|Metasia.Core.Objects
 PROPERTY|Metasia.Editor.Abstractions.States.ISelectionState|Metasia.Core.Objects.LayerObject|SelectedLayer|get|none
 PROPERTY|Metasia.Editor.Abstractions.States.ISelectionState|System.Collections.Generic.IReadOnlyList`1<Metasia.Core.Objects.Clips.ClipObject>|SelectedClips|get|none
 TYPE|Metasia.Editor.Abstractions.States.ITimelineViewState|base=none|interfaces=System.IDisposable
-EVENT|Metasia.Editor.Abstractions.States.ITimelineViewState|System.Action|Frame_Per_DIP_Changed
-EVENT|Metasia.Editor.Abstractions.States.ITimelineViewState|System.Action|HorizontalScrollPosition_Changed
-EVENT|Metasia.Editor.Abstractions.States.ITimelineViewState|System.Action|LastPreviewFrame_Changed
+EVENT|Metasia.Editor.Abstractions.States.ITimelineViewState|System.EventHandler`1<Metasia.Editor.Abstractions.Events.FramePerDipChangedEventArgs>|Frame_Per_DIP_Changed
+EVENT|Metasia.Editor.Abstractions.States.ITimelineViewState|System.EventHandler`1<Metasia.Editor.Abstractions.Events.HorizontalScrollPositionChangedEventArgs>|HorizontalScrollPosition_Changed
+EVENT|Metasia.Editor.Abstractions.States.ITimelineViewState|System.EventHandler`1<Metasia.Editor.Abstractions.Events.LastPreviewFrameChangedEventArgs>|LastPreviewFrame_Changed
 PROPERTY|Metasia.Editor.Abstractions.States.ITimelineViewState|System.Double|Frame_Per_DIP|get|set
 PROPERTY|Metasia.Editor.Abstractions.States.ITimelineViewState|System.Int32|HorizontalScrollPosition|get|set
 PROPERTY|Metasia.Editor.Abstractions.States.ITimelineViewState|System.Int32|LastPreviewFrame|get|set
