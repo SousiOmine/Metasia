@@ -15,11 +15,11 @@ public class SKMatrix44Effect : VisualEffectBase
     [EditableProperty("SKMatrix44 X", DisplayKey = "property.effect.skmatrix44.x", FallbackText = "X")]
     [ValueRange(-99999, 99999, -360, 360)]
     public MetaNumberParam<double> X { get; set; } = new MetaNumberParam<double>(0);
-    
+
     [EditableProperty("SKMatrix44 Y", DisplayKey = "property.effect.skmatrix44.y", FallbackText = "Y")]
     [ValueRange(-99999, 99999, -360, 360)]
     public MetaNumberParam<double> Y { get; set; } = new MetaNumberParam<double>(0);
-    
+
     [EditableProperty("SKMatrix44 Z", DisplayKey = "property.effect.skmatrix44.z", FallbackText = "Z")]
     [ValueRange(1, 99999, 1, 2000)]
     public MetaNumberParam<double> Z { get; set; } = new MetaNumberParam<double>(1000);
@@ -28,7 +28,7 @@ public class SKMatrix44Effect : VisualEffectBase
     // 透視投影とテクスチャ線形補間のミスマッチを緩和する
     private const int GridW = 10;
     private const int GridH = 10;
-    
+
     public override VisualEffectResult Apply(SKImage input, VisualEffectContext context)
     {
         double cameraZ = Z.Get(context.RelativeFrame, context.ClipLength);
