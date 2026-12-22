@@ -108,7 +108,7 @@ public class MenuViewModelTests
             childProjectState,
             new FakePlaybackState(),
             new TimelineViewStateStore(),
-            editCommandManager,
+            new EditingService(editCommandManager, childProjectState, new Metasia.Core.Xml.TypeRegistry()),
             selectionState);
 
         var timelineParentViewModel = new TimelineParentViewModel(new DummyTimelineViewModelFactory(), childProjectState);

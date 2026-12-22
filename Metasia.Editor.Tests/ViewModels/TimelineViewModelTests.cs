@@ -35,7 +35,6 @@ public class TimelineViewModelTests
             new SelectionState(),
             new FakePlaybackState(),
             projectState,
-            editCommandManager,
             new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()),
             viewState,
             new FakeClipboardService());
@@ -68,7 +67,6 @@ public class TimelineViewModelTests
             new SelectionState(),
             playbackState,
             projectState,
-            editCommandManager,
             new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()),
             viewState,
             new FakeClipboardService());

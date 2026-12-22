@@ -14,7 +14,6 @@ public class LayerCanvasViewModelFactory : ILayerCanvasViewModelFactory
 {
     private readonly IClipViewModelFactory _clipViewModelFactory;
     private readonly ISelectionState selectionState;
-    private readonly IEditCommandManager editCommandManager;
     private readonly IEditingService editingService;
     private readonly IProjectState projectState;
     private readonly ITimelineViewStateStore timelineViewStateStore;
@@ -24,7 +23,6 @@ public class LayerCanvasViewModelFactory : ILayerCanvasViewModelFactory
     public LayerCanvasViewModelFactory(
         IClipViewModelFactory clipViewModelFactory,
         ISelectionState selectionState,
-        IEditCommandManager editCommandManager,
         IEditingService editingService,
         IProjectState projectState,
         ITimelineViewStateStore timelineViewStateStore,
@@ -33,7 +31,6 @@ public class LayerCanvasViewModelFactory : ILayerCanvasViewModelFactory
     {
         ArgumentNullException.ThrowIfNull(clipViewModelFactory);
         ArgumentNullException.ThrowIfNull(selectionState);
-        ArgumentNullException.ThrowIfNull(editCommandManager);
         ArgumentNullException.ThrowIfNull(editingService);
         ArgumentNullException.ThrowIfNull(projectState);
         ArgumentNullException.ThrowIfNull(timelineViewStateStore);
@@ -41,7 +38,6 @@ public class LayerCanvasViewModelFactory : ILayerCanvasViewModelFactory
         ArgumentNullException.ThrowIfNull(newObjectSelectViewModelFactory);
         _clipViewModelFactory = clipViewModelFactory;
         this.selectionState = selectionState;
-        this.editCommandManager = editCommandManager;
         this.editingService = editingService;
         this.projectState = projectState;
         this.timelineViewStateStore = timelineViewStateStore;
@@ -60,7 +56,6 @@ public class LayerCanvasViewModelFactory : ILayerCanvasViewModelFactory
             _clipViewModelFactory,
             projectState,
             selectionState,
-            editCommandManager,
             editingService,
             viewState,
             dropHandlerRegistry,

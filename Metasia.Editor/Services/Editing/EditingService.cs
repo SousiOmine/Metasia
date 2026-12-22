@@ -37,6 +37,14 @@ public sealed class EditingService : IEditingService
 
     public bool CanRedo => _editCommandManager.CanRedo;
 
+    public event Action? EditApplied;
+
+    public event Action? PreviewApplied;
+
+    public event Action? Undone;
+
+    public event Action? Redone;
+
     public void Edit(string description, Action<IEditSession> edit)
     {
         EnsureOnUiThread();
@@ -84,6 +92,7 @@ public sealed class EditingService : IEditingService
         }
 
         _editCommandManager.Execute(new TransactionEditCommand(session.Commands, description));
+        EditApplied?.Invoke();
     }
 
     public void PreviewEdit(string description, Action<IEditSession> edit)
@@ -115,6 +124,7 @@ public sealed class EditingService : IEditingService
         }
 
         _editCommandManager.PreviewExecute(new TransactionEditCommand(session.Commands, description));
+        PreviewApplied?.Invoke();
     }
 
     public void CancelPreview()
@@ -126,13 +136,29 @@ public sealed class EditingService : IEditingService
     public void Undo()
     {
         EnsureOnUiThread();
+        if (!_editCommandManager.CanUndo)
+        {
+            return;
+        }
         _editCommandManager.Undo();
+        Undone?.Invoke();
     }
 
     public void Redo()
     {
         EnsureOnUiThread();
+        if (!_editCommandManager.CanRedo)
+        {
+            return;
+        }
         _editCommandManager.Redo();
+        Redone?.Invoke();
+    }
+
+    public void ClearHistory()
+    {
+        EnsureOnUiThread();
+        _editCommandManager.Clear();
     }
 
     private void EnsureOnUiThread()

@@ -44,7 +44,7 @@ public class ProjectToolViewModelTests
             projectState,
             playbackState,
             timelineViewStateStore,
-            editCommandManager,
+            new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()),
             selectionState);
         using var viewModel = new ProjectToolViewModel(playerParent, projectState, selectionState, new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()));
 
@@ -85,7 +85,7 @@ public class ProjectToolViewModelTests
             projectState,
             playbackState,
             timelineViewStateStore,
-            editCommandManager,
+            new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()),
             selectionState);
         using var viewModel = new ProjectToolViewModel(playerParent, projectState, selectionState, new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()));
 
@@ -184,7 +184,7 @@ public class ProjectToolViewModelTests
 
         public PlayerViewModel Create(TimelineObject timeline, ProjectInfo projectInfo)
         {
-            return new PlayerViewModel(timeline, projectInfo, _selectionState, _playbackState, _projectState, _editCommandManager, _editingService);
+            return new PlayerViewModel(timeline, projectInfo, _selectionState, _playbackState, _projectState, _editingService);
         }
     }
 

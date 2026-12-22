@@ -16,7 +16,6 @@ namespace Metasia.Editor.ViewModels.Timeline;
 
 public class ClipViewModelFactory : IClipViewModelFactory
 {
-    private readonly IEditCommandManager editCommandManager;
     private readonly IEditingService editingService;
     private readonly ITimelineViewStateStore timelineViewStateStore;
     private readonly IClipColorProvider clipColorProvider;
@@ -26,7 +25,6 @@ public class ClipViewModelFactory : IClipViewModelFactory
     private readonly ILogger<ClipViewModel> _logger;
 
     public ClipViewModelFactory(
-        IEditCommandManager editCommandManager,
         IEditingService editingService,
         ITimelineViewStateStore timelineViewStateStore,
         IClipColorProvider clipColorProvider,
@@ -35,14 +33,12 @@ public class ClipViewModelFactory : IClipViewModelFactory
         IFileDialogService fileDialogService,
         ILogger<ClipViewModel>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(editCommandManager);
         ArgumentNullException.ThrowIfNull(editingService);
         ArgumentNullException.ThrowIfNull(timelineViewStateStore);
         ArgumentNullException.ThrowIfNull(clipColorProvider);
         ArgumentNullException.ThrowIfNull(selectionState);
         ArgumentNullException.ThrowIfNull(projectState);
         ArgumentNullException.ThrowIfNull(fileDialogService);
-        this.editCommandManager = editCommandManager;
         this.editingService = editingService;
         this.timelineViewStateStore = timelineViewStateStore;
         this.clipColorProvider = clipColorProvider;
@@ -57,6 +53,6 @@ public class ClipViewModelFactory : IClipViewModelFactory
         ArgumentNullException.ThrowIfNull(targetObject);
         ArgumentNullException.ThrowIfNull(parentTimeline);
         var viewState = timelineViewStateStore.GetViewState(parentTimeline.Timeline.Id);
-        return new ClipViewModel(targetObject, parentTimeline, editCommandManager, editingService, viewState, clipColorProvider, selectionState, projectState, fileDialogService, _logger);
+        return new ClipViewModel(targetObject, parentTimeline, editingService, viewState, clipColorProvider, selectionState, projectState, fileDialogService, _logger);
     }
 }

@@ -186,7 +186,6 @@ public class ClipMidpointMarkerViewModelTests
             selectionStateMock.Object,
             playbackStateMock.Object,
             projectStateMock.Object,
-            editCommandManager,
             editingService,
             timelineViewState,
             clipboardServiceMock.Object);
@@ -194,7 +193,6 @@ public class ClipMidpointMarkerViewModelTests
         return new ClipViewModel(
             clip,
             timelineViewModel,
-            editCommandManager,
             editingService,
             timelineViewState,
             clipColorProviderMock.Object,

@@ -103,7 +103,6 @@ namespace Metasia.Editor.ViewModels.Timeline
         private int _adjacentOriginalEndFrame;
 
         private TimelineViewModel parentTimeline;
-        private readonly IEditCommandManager editCommandManager;
         private readonly IEditingService _editingService;
         private readonly ITimelineViewState _timelineViewState;
         private readonly IClipColorProvider _clipColorProvider;
@@ -126,7 +125,6 @@ namespace Metasia.Editor.ViewModels.Timeline
         public ClipViewModel(
             ClipObject targetObject,
             TimelineViewModel parentTimeline,
-            IEditCommandManager editCommandManager,
             IEditingService editingService,
             ITimelineViewState timelineViewState,
             IClipColorProvider clipColorProvider,
@@ -138,7 +136,6 @@ namespace Metasia.Editor.ViewModels.Timeline
             TargetObject = targetObject;
             this.parentTimeline = parentTimeline;
             IsSelecting = false;
-            this.editCommandManager = editCommandManager;
             _editingService = editingService;
             this._timelineViewState = timelineViewState;
             this._clipColorProvider = clipColorProvider;
@@ -160,10 +157,10 @@ namespace Metasia.Editor.ViewModels.Timeline
             _timelineViewState.Frame_Per_DIP_Changed += OnFramePerDipChanged;
             Frame_Per_DIP = _timelineViewState.Frame_Per_DIP;
 
-            editCommandManager.CommandExecuted += OnTimelineStructureOrPreviewChanged;
-            editCommandManager.CommandPreviewExecuted += OnTimelineStructureOrPreviewChanged;
-            editCommandManager.CommandUndone += OnTimelineStructureOrPreviewChanged;
-            editCommandManager.CommandRedone += OnTimelineStructureOrPreviewChanged;
+            _editingService.EditApplied += OnTimelineStructureOrPreviewChanged;
+            _editingService.PreviewApplied += OnTimelineStructureOrPreviewChanged;
+            _editingService.Undone += OnTimelineStructureOrPreviewChanged;
+            _editingService.Redone += OnTimelineStructureOrPreviewChanged;
             _projectState.TimelineChanged += RefreshMidpointMarkers;
         }
 
@@ -511,10 +508,10 @@ namespace Metasia.Editor.ViewModels.Timeline
         {
             if (disposing)
             {
-                editCommandManager.CommandExecuted -= OnTimelineStructureOrPreviewChanged;
-                editCommandManager.CommandPreviewExecuted -= OnTimelineStructureOrPreviewChanged;
-                editCommandManager.CommandUndone -= OnTimelineStructureOrPreviewChanged;
-                editCommandManager.CommandRedone -= OnTimelineStructureOrPreviewChanged;
+                _editingService.EditApplied -= OnTimelineStructureOrPreviewChanged;
+                _editingService.PreviewApplied -= OnTimelineStructureOrPreviewChanged;
+                _editingService.Undone -= OnTimelineStructureOrPreviewChanged;
+                _editingService.Redone -= OnTimelineStructureOrPreviewChanged;
                 _projectState.TimelineChanged -= RefreshMidpointMarkers;
                 _timelineViewState.Frame_Per_DIP_Changed -= OnFramePerDipChanged;
             }
@@ -527,7 +524,7 @@ namespace Metasia.Editor.ViewModels.Timeline
             Frame_Per_DIP = _timelineViewState.Frame_Per_DIP;
         }
 
-        private void OnTimelineStructureOrPreviewChanged(object? sender, IEditCommand e)
+        private void OnTimelineStructureOrPreviewChanged()
         {
             RefreshMidpointMarkers();
         }

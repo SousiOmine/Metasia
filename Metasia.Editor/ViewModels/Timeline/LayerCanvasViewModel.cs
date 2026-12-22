@@ -67,7 +67,6 @@ namespace Metasia.Editor.ViewModels.Timeline
         private readonly IClipViewModelFactory _clipViewModelFactory;
         private readonly IProjectState _projectState;
         private readonly ISelectionState selectionState;
-        private readonly IEditCommandManager editCommandManager;
         private readonly IEditingService _editingService;
         private readonly ITimelineViewState _timelineViewState;
         private readonly IDropHandlerRegistry _dropHandlerRegistry;
@@ -84,7 +83,6 @@ namespace Metasia.Editor.ViewModels.Timeline
             IClipViewModelFactory clipViewModelFactory,
             IProjectState projectState,
             ISelectionState selectionState,
-            IEditCommandManager editCommandManager,
             IEditingService editingService,
             ITimelineViewState timelineViewState,
             IDropHandlerRegistry dropHandlerRegistry,
@@ -95,7 +93,6 @@ namespace Metasia.Editor.ViewModels.Timeline
             _clipViewModelFactory = clipViewModelFactory;
             _projectState = projectState;
             this.selectionState = selectionState;
-            this.editCommandManager = editCommandManager;
             _editingService = editingService;
             this._timelineViewState = timelineViewState;
             this._dropHandlerRegistry = dropHandlerRegistry;
@@ -136,10 +133,10 @@ namespace Metasia.Editor.ViewModels.Timeline
             UpdateIsSelected();
             IsActive = TargetLayer.IsActive;
 
-            editCommandManager.CommandExecuted += OnCommandExecuted;
-            editCommandManager.CommandPreviewExecuted += OnCommandPreviewExecuted;
-            editCommandManager.CommandUndone += OnCommandUndone;
-            editCommandManager.CommandRedone += OnCommandRedone;
+            _editingService.EditApplied += RelocateClips;
+            _editingService.PreviewApplied += RelocateClips;
+            _editingService.Undone += RelocateClips;
+            _editingService.Redone += RelocateClips;
         }
 
         public void ResetSelectedClip()
@@ -265,24 +262,16 @@ namespace Metasia.Editor.ViewModels.Timeline
             Width = parentTimeline.TimelineWidth;
         }
 
-        private void OnCommandExecuted(object? sender, IEditCommand e) => RelocateClips();
-        private void OnCommandPreviewExecuted(object? sender, IEditCommand e) => RelocateClips();
-        private void OnCommandUndone(object? sender, IEditCommand e) => RelocateClips();
-        private void OnCommandRedone(object? sender, IEditCommand e) => RelocateClips();
-
         protected override void Dispose(bool disposing)
         {
             if (!_disposed)
             {
                 if (disposing)
                 {
-                    if (editCommandManager != null)
-                    {
-                        editCommandManager.CommandExecuted -= OnCommandExecuted;
-                        editCommandManager.CommandPreviewExecuted -= OnCommandPreviewExecuted;
-                        editCommandManager.CommandUndone -= OnCommandUndone;
-                        editCommandManager.CommandRedone -= OnCommandRedone;
-                    }
+                    _editingService.EditApplied -= RelocateClips;
+                    _editingService.PreviewApplied -= RelocateClips;
+                    _editingService.Undone -= RelocateClips;
+                    _editingService.Redone -= RelocateClips;
 
                     if (_timelineViewState != null)
                     {

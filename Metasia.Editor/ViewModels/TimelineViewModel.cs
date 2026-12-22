@@ -148,7 +148,6 @@ namespace Metasia.Editor.ViewModels
         private readonly ISelectionState selectionState;
 
         private readonly IPlaybackState playbackState;
-        private readonly IEditCommandManager editCommandManager;
         private readonly IEditingService _editingService;
         private readonly IProjectState _projectState;
         private readonly ITimelineViewState _timelineViewState;
@@ -163,7 +162,6 @@ namespace Metasia.Editor.ViewModels
             ISelectionState selectionState,
             IPlaybackState playbackState,
             IProjectState projectState,
-            IEditCommandManager editCommandManager,
             IEditingService editingService,
             ITimelineViewState timelineViewState,
             IClipboardService clipboardService)
@@ -172,13 +170,11 @@ namespace Metasia.Editor.ViewModels
             ArgumentNullException.ThrowIfNull(layerCanvasViewModelFactory);
             ArgumentNullException.ThrowIfNull(selectionState);
             ArgumentNullException.ThrowIfNull(projectState);
-            ArgumentNullException.ThrowIfNull(editCommandManager);
             ArgumentNullException.ThrowIfNull(timeline);
             ArgumentNullException.ThrowIfNull(clipboardService);
             this.selectionState = selectionState;
             this.playbackState = playbackState;
             _projectState = projectState;
-            this.editCommandManager = editCommandManager;
             _editingService = editingService;
             _timelineViewState = timelineViewState;
             _clipboardService = clipboardService;
@@ -203,9 +199,9 @@ namespace Metasia.Editor.ViewModels
                 LayerCanvas.Add(layerCanvasViewModelFactory.Create(this, layer));
             }
 
-            editCommandManager.CommandExecuted += OnCommandExecutedForControl;
-            editCommandManager.CommandUndone += OnCommandUndoneForControl;
-            editCommandManager.CommandRedone += OnCommandRedoneForControl;
+            _editingService.EditApplied += OnEditAppliedForControl;
+            _editingService.Undone += OnEditAppliedForControl;
+            _editingService.Redone += OnEditAppliedForControl;
             _projectState.TimelineChanged += OnTimelineChangedForWidth;
             _projectState.ProjectSettingsChanged += OnProjectSettingsChanged;
 
@@ -432,9 +428,9 @@ namespace Metasia.Editor.ViewModels
                 _timelineViewState.LastPreviewFrame_Changed -= OnCurrentFrameChanged;
                 _timelineViewState.HorizontalScrollPosition_Changed -= OnHorizontalScrollPositionChanged;
                 playbackState.PlaybackFrameChanged -= OnPlaybackFrameChanged;
-                editCommandManager.CommandExecuted -= OnCommandExecutedForControl;
-                editCommandManager.CommandUndone -= OnCommandUndoneForControl;
-                editCommandManager.CommandRedone -= OnCommandRedoneForControl;
+                _editingService.EditApplied -= OnEditAppliedForControl;
+                _editingService.Undone -= OnEditAppliedForControl;
+                _editingService.Redone -= OnEditAppliedForControl;
                 _projectState.TimelineChanged -= OnTimelineChangedForWidth;
                 _projectState.ProjectSettingsChanged -= OnProjectSettingsChanged;
             }
@@ -530,9 +526,7 @@ namespace Metasia.Editor.ViewModels
             UpdateTimelineWidth();
         }
 
-        private void OnCommandExecutedForControl(object? sender, IEditCommand e) { UpdateControlLayerHighlights(); UpdateTimelineWidth(); }
-        private void OnCommandUndoneForControl(object? sender, IEditCommand e) { UpdateControlLayerHighlights(); UpdateTimelineWidth(); }
-        private void OnCommandRedoneForControl(object? sender, IEditCommand e) { UpdateControlLayerHighlights(); UpdateTimelineWidth(); }
+        private void OnEditAppliedForControl() { UpdateControlLayerHighlights(); UpdateTimelineWidth(); }
 
         /// <summary>
         /// 制御系オブジェクト(GroupControl/CameraControl)の影響範囲を計算し、

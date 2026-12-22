@@ -80,7 +80,7 @@ public class ToolsViewModelTests
             projectState,
             playbackState,
             timelineViewStateStore,
-            editCommandManager,
+            new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()),
             selectionState);
 
         var project = CreateProject(new TimelineObject("RootTimeline"));
@@ -159,7 +159,7 @@ public class ToolsViewModelTests
 
         public PlayerViewModel Create(TimelineObject timeline, ProjectInfo projectInfo)
         {
-            return new PlayerViewModel(timeline, projectInfo, _selectionState, _playbackState, _projectState, _editCommandManager, _editingService);
+            return new PlayerViewModel(timeline, projectInfo, _selectionState, _playbackState, _projectState, _editingService);
         }
     }
 

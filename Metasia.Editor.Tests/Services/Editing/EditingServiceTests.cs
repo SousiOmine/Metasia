@@ -176,6 +176,7 @@ public class EditingServiceTests
         Assert.Throws<InvalidOperationException>(() => service.Edit("編集", _ => { }));
         Assert.Throws<InvalidOperationException>(() => service.PreviewEdit("プレビュー", _ => { }));
         Assert.Throws<InvalidOperationException>(() => service.CancelPreview());
+        Assert.Throws<InvalidOperationException>(() => service.ClearHistory());
         Assert.Throws<InvalidOperationException>(() => service.Undo());
         Assert.Throws<InvalidOperationException>(() => service.Redo());
     }
@@ -878,6 +879,63 @@ public class EditingServiceTests
         _editingService.Undo();
         Assert.That(_timeline.SelectionStart, Is.EqualTo(originalStart));
         Assert.That(_timeline.SelectionEnd, Is.EqualTo(originalEnd));
+    }
+
+    [Test]
+    public void Events_FireForEditPreviewUndoRedo()
+    {
+        var clip = new TextClip { Contents = "start" };
+        int editApplied = 0, previewApplied = 0, undone = 0, redone = 0;
+        _editingService.EditApplied += () => editApplied++;
+        _editingService.PreviewApplied += () => previewApplied++;
+        _editingService.Undone += () => undone++;
+        _editingService.Redone += () => redone++;
+
+        _editingService.PreviewEdit("preview", session => session.SetString(clip, "TextContents", "p"));
+        Assert.That(previewApplied, Is.EqualTo(1));
+        Assert.That(editApplied, Is.EqualTo(0));
+
+        _editingService.Edit("edit", session => session.SetString(clip, "TextContents", "final"));
+        Assert.That(editApplied, Is.EqualTo(1));
+
+        _editingService.Undo();
+        Assert.That(undone, Is.EqualTo(1));
+
+        _editingService.Redo();
+        Assert.That(redone, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Events_DoNotFireWithoutChanges()
+    {
+        int editApplied = 0, previewApplied = 0, undone = 0, redone = 0;
+        _editingService.EditApplied += () => editApplied++;
+        _editingService.PreviewApplied += () => previewApplied++;
+        _editingService.Undone += () => undone++;
+        _editingService.Redone += () => redone++;
+
+        _editingService.Undo();
+        _editingService.Redo();
+        _editingService.Edit("空", _ => { });
+        _editingService.PreviewEdit("空", _ => { });
+
+        Assert.That(editApplied, Is.EqualTo(0));
+        Assert.That(previewApplied, Is.EqualTo(0));
+        Assert.That(undone, Is.EqualTo(0));
+        Assert.That(redone, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void ClearHistory_ClearsUndoAndRedo()
+    {
+        var clip = new TextClip { Contents = "before" };
+        _editingService.Edit("編集", session => session.SetString(clip, "TextContents", "after"));
+        _editingService.Undo();
+
+        _editingService.ClearHistory();
+
+        Assert.That(_editingService.CanUndo, Is.False);
+        Assert.That(_editingService.CanRedo, Is.False);
     }
 
     [Test]

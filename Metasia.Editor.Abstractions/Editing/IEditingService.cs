@@ -34,6 +34,31 @@ public interface IEditingService
     void CancelPreview();
 
     /// <summary>
+    /// 編集が確定したときに発生する。
+    /// </summary>
+    event Action? EditApplied;
+
+    /// <summary>
+    /// プレビューの編集が適用されたときに発生する。
+    /// </summary>
+    event Action? PreviewApplied;
+
+    /// <summary>
+    /// Undoされたときに発生する。
+    /// </summary>
+    event Action? Undone;
+
+    /// <summary>
+    /// Redoされたときに発生する。
+    /// </summary>
+    event Action? Redone;
+
+    /// <summary>
+    /// UndoとRedoの履歴を消し、未保存の変更状態を解除する。
+    /// </summary>
+    void ClearHistory();
+
+    /// <summary>
     /// Undoできるかどうか
     /// </summary>
     bool CanUndo { get; }

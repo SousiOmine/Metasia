@@ -39,7 +39,7 @@ public class PlayerParentViewModelTests
             projectState,
             playbackState,
             timelineViewStateStore,
-            editCommandManager,
+            new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()),
             selectionState);
 
         var rootTimeline = new TimelineObject("RootTimeline");
@@ -78,7 +78,7 @@ public class PlayerParentViewModelTests
             projectState,
             playbackState,
             timelineViewStateStore,
-            editCommandManager,
+            new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()),
             selectionState);
 
         var rootTimeline = new TimelineObject("RootTimeline");
@@ -117,7 +117,7 @@ public class PlayerParentViewModelTests
             projectState,
             playbackState,
             timelineViewStateStore,
-            editCommandManager,
+            new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()),
             selectionState);
 
         var project = CreateProject(new TimelineObject("RootTimeline"));
@@ -160,7 +160,7 @@ public class PlayerParentViewModelTests
                 initialProjectState,
                 initialPlaybackState,
                 initialTimelineViewStateStore,
-                initialEditCommandManager,
+                new EditingService(initialEditCommandManager, initialProjectState, new Metasia.Core.Xml.TypeRegistry()),
                 initialSelectionState))
             {
                 var initialRootTimeline = new TimelineObject("RootTimeline");
@@ -194,7 +194,7 @@ public class PlayerParentViewModelTests
                 projectState,
                 playbackState,
                 timelineViewStateStore,
-                editCommandManager,
+                new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()),
                 selectionState);
 
             var reloadedRootTimeline = new TimelineObject("RootTimeline");
@@ -281,7 +281,7 @@ public class PlayerParentViewModelTests
 
         public PlayerViewModel Create(TimelineObject timeline, ProjectInfo projectInfo)
         {
-            return new PlayerViewModel(timeline, projectInfo, _selectionState, _playbackState, _projectState, _editCommandManager, _editingService);
+            return new PlayerViewModel(timeline, projectInfo, _selectionState, _playbackState, _projectState, _editingService);
         }
     }
 

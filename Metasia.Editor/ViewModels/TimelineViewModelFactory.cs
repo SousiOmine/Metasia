@@ -17,7 +17,6 @@ public class TimelineViewModelFactory : ITimelineViewModelFactory
     private readonly ILayerCanvasViewModelFactory _layerCanvasViewModelFactory;
     private readonly ISelectionState selectionState;
     private readonly IPlaybackState playbackState;
-    private readonly IEditCommandManager editCommandManager;
     private readonly IEditingService editingService;
     private readonly IProjectState _projectState;
     private readonly ITimelineViewStateStore _timelineViewStateStore;
@@ -27,7 +26,6 @@ public class TimelineViewModelFactory : ITimelineViewModelFactory
         ILayerCanvasViewModelFactory layerCanvasViewModelFactory,
         ISelectionState selectionState,
         IPlaybackState playbackState,
-        IEditCommandManager editCommandManager,
         IEditingService editingService,
         IProjectState projectState,
         ITimelineViewStateStore timelineViewStateStore,
@@ -41,7 +39,6 @@ public class TimelineViewModelFactory : ITimelineViewModelFactory
         _layerCanvasViewModelFactory = layerCanvasViewModelFactory;
         this.selectionState = selectionState;
         this.playbackState = playbackState;
-        this.editCommandManager = editCommandManager;
         this.editingService = editingService;
         _projectState = projectState;
         _timelineViewStateStore = timelineViewStateStore;
@@ -51,6 +48,6 @@ public class TimelineViewModelFactory : ITimelineViewModelFactory
     {
         ArgumentNullException.ThrowIfNull(timeline);
         var viewState = _timelineViewStateStore.GetViewState(timeline.Id);
-        return new TimelineViewModel(timeline, _layerButtonViewModelFactory, _layerCanvasViewModelFactory, selectionState, playbackState, _projectState, editCommandManager, editingService, viewState, _clipboardService);
+        return new TimelineViewModel(timeline, _layerButtonViewModelFactory, _layerCanvasViewModelFactory, selectionState, playbackState, _projectState, editingService, viewState, _clipboardService);
     }
 }

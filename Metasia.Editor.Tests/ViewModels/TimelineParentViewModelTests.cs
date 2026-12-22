@@ -102,7 +102,6 @@ public class TimelineParentViewModelTests
                 _selectionState,
                 _playbackState,
                 _projectState,
-                _editCommandManager,
                 _editingService,
                 _timelineViewStateStore.GetViewState(timeline.Id),
                 _clipboardService);
@@ -120,7 +119,6 @@ public class TimelineParentViewModelTests
             ISelectionState selectionState,
             IPlaybackState playbackState,
             IProjectState projectState,
-            IEditCommandManager editCommandManager,
             Metasia.Editor.Abstractions.Editing.IEditingService editingService,
             ITimelineViewState timelineViewState,
             IClipboardService clipboardService)
@@ -131,7 +129,6 @@ public class TimelineParentViewModelTests
                 selectionState,
                 playbackState,
                 projectState,
-                editCommandManager,
                 editingService,
                 timelineViewState,
                 clipboardService)
