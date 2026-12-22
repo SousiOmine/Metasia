@@ -258,6 +258,7 @@ PROPERTY|Metasia.Editor.Abstractions.Editing.ClipMove|System.Int32|NewEndFrame|g
 PROPERTY|Metasia.Editor.Abstractions.Editing.ClipMove|System.Int32|NewStartFrame|get|none
 TYPE|Metasia.Editor.Abstractions.Editing.IEditSession|base=none|interfaces=
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|Metasia.Core.Objects.Clips.ClipObject|AddClip(Metasia.Core.Objects.LayerObject layer,Metasia.Core.Objects.Clips.ClipObject clip)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|Metasia.Core.Objects.Clips.ClipObject|AddClip(Metasia.Core.Objects.LayerObject layer,System.String typeId,System.Int32 startFrame,System.Int32 endFrame)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|AddTimeline(Metasia.Core.Objects.TimelineObject timeline)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|MoveClips(System.Collections.Generic.IEnumerable`1<Metasia.Editor.Abstractions.Editing.ClipMove> moves)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|RemoveClips(System.Collections.Generic.IEnumerable`1<Metasia.Core.Objects.Clips.ClipObject> clips)
@@ -272,7 +273,6 @@ METHOD|Metasia.Editor.Abstractions.Editing.IEditingService|public|System.Void|Un
 PROPERTY|Metasia.Editor.Abstractions.Editing.IEditingService|System.Boolean|CanRedo|get|none
 PROPERTY|Metasia.Editor.Abstractions.Editing.IEditingService|System.Boolean|CanUndo|get|none
 TYPE|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|base=none|interfaces=
-PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|EditCommandManager|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Editing.IEditingService|EditingService|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Logging.IPluginLogger|Logger|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Notification.INotificationService|NotificationService|get|none

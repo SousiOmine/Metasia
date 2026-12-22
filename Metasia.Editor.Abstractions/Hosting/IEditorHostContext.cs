@@ -1,4 +1,3 @@
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.Logging;
 using Metasia.Editor.Abstractions.Notification;
@@ -9,8 +8,6 @@ namespace Metasia.Editor.Abstractions.Hosting;
 
 public interface IEditorHostContext
 {
-    IEditCommandManager EditCommandManager { get; }
-
     ISelectionState SelectionState { get; }
 
     ITimelineViewStateStore TimelineViewStateStore { get; }

@@ -1,4 +1,7 @@
 using System;
+using Avalonia;
+using Avalonia.Threading;
+using Metasia.Core.Xml;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.States;
@@ -8,17 +11,26 @@ namespace Metasia.Editor.Services.Editing;
 /// <summary>
 /// <see cref="IEditingService"/>の実装。
 /// 1回のEditで受け付けた操作はその場で実行して記録し、終了時に1つの履歴として<see cref="IEditCommandManager"/>へ登録する。
+/// UIスレッド以外から編集メソッドを呼ぶとInvalidOperationExceptionを投げる。
 /// </summary>
 public sealed class EditingService : IEditingService
 {
     private readonly IEditCommandManager _editCommandManager;
     private readonly IProjectState _projectState;
+    private readonly TypeRegistry _typeRegistry;
+    private readonly Func<bool> _isOnUiThread;
     private EditSession? _currentSession;
 
-    public EditingService(IEditCommandManager editCommandManager, IProjectState projectState)
+    public EditingService(
+        IEditCommandManager editCommandManager,
+        IProjectState projectState,
+        TypeRegistry typeRegistry,
+        Func<bool>? isOnUiThread = null)
     {
         _editCommandManager = editCommandManager;
         _projectState = projectState;
+        _typeRegistry = typeRegistry;
+        _isOnUiThread = isOnUiThread ?? DefaultIsOnUiThread;
     }
 
     public bool CanUndo => _editCommandManager.CanUndo;
@@ -27,6 +39,7 @@ public sealed class EditingService : IEditingService
 
     public void Edit(string description, Action<IEditSession> edit)
     {
+        EnsureOnUiThread();
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
         ArgumentNullException.ThrowIfNull(edit);
 
@@ -48,7 +61,7 @@ public sealed class EditingService : IEditingService
 
         _editCommandManager.CancelPreview();
 
-        var session = new EditSession(_projectState);
+        var session = new EditSession(_projectState, _typeRegistry);
         _currentSession = session;
         try
         {
@@ -75,11 +88,27 @@ public sealed class EditingService : IEditingService
 
     public void Undo()
     {
+        EnsureOnUiThread();
         _editCommandManager.Undo();
     }
 
     public void Redo()
     {
+        EnsureOnUiThread();
         _editCommandManager.Redo();
+    }
+
+    private void EnsureOnUiThread()
+    {
+        if (!_isOnUiThread())
+        {
+            throw new InvalidOperationException("編集APIはUIスレッドから呼び出してください。");
+        }
+    }
+
+    private static bool DefaultIsOnUiThread()
+    {
+        // アプリ起動前やヘッドレスのテストではAvaloniaのApplicationが存在しないため、その場合は通す
+        return Application.Current is null || Dispatcher.UIThread.CheckAccess();
     }
 }

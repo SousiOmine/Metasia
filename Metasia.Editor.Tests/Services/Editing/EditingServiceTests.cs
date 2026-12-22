@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
 using Metasia.Core.Project;
+using Metasia.Core.Xml;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands;
@@ -11,6 +12,7 @@ using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Services.Editing;
 using Moq;
+using TextClip = Metasia.Core.Objects.Clips.Text;
 using NUnit.Framework;
 
 namespace Metasia.Editor.Tests.Services.Editing;
@@ -21,6 +23,7 @@ public class EditingServiceTests
     private string _tempDirectory = null!;
     private ProjectState _projectState = null!;
     private EditCommandManager _editCommandManager = null!;
+    private TypeRegistry _typeRegistry = null!;
     private EditingService _editingService = null!;
     private MetasiaEditorProject _project = null!;
     private TimelineObject _timeline = null!;
@@ -41,8 +44,11 @@ public class EditingServiceTests
         _project = CreateProject(_timeline.Id);
         _project.Timelines.Add(_timeline);
         _projectState.LoadProjectAsync(_project).GetAwaiter().GetResult();
+        _typeRegistry = new TypeRegistry();
+        _typeRegistry.Register("metasia/core", "Text", typeof(TextClip));
+        _typeRegistry.Register("metasia/core", "Layer", typeof(LayerObject));
         _editCommandManager = new EditCommandManager(_projectState);
-        _editingService = new EditingService(_editCommandManager, _projectState);
+        _editingService = new EditingService(_editCommandManager, _projectState, _typeRegistry);
     }
 
     [TearDown]
@@ -97,6 +103,72 @@ public class EditingServiceTests
         Assert.That(clip1.IsActive, Is.False);
         Assert.That(clip2.StartFrame, Is.EqualTo(35));
         Assert.That(clip2.EndFrame, Is.EqualTo(60));
+    }
+
+    [Test]
+    public void AddClip_WithTypeId_CreatesClipFromRegistry()
+    {
+        ClipObject? added = null;
+
+        _editingService.Edit("テキストの追加", session =>
+        {
+            added = session.AddClip(_layer, "metasia/core:Text", 10, 40);
+        });
+
+        Assert.That(added, Is.InstanceOf<TextClip>());
+        Assert.That(added!.Id, Is.Not.Empty);
+        Assert.That(added.StartFrame, Is.EqualTo(10));
+        Assert.That(added.EndFrame, Is.EqualTo(40));
+        Assert.That(_layer.Objects, Is.EqualTo(new[] { added }));
+
+        _editingService.Undo();
+
+        Assert.That(_layer.Objects, Is.Empty);
+    }
+
+    [Test]
+    public void AddClip_WithTypeId_CanModifyCreatedClipInSameEdit()
+    {
+        ClipObject? added = null;
+
+        _editingService.Edit("テキストの追加とリサイズ", session =>
+        {
+            added = session.AddClip(_layer, "metasia/core:Text", 0, 10);
+            session.ResizeClip(added, 2, 12);
+        });
+
+        Assert.That(added, Is.Not.Null);
+        Assert.That(added!.StartFrame, Is.EqualTo(2));
+        Assert.That(added.EndFrame, Is.EqualTo(12));
+    }
+
+    [Test]
+    public void AddClip_WithUnknownTypeId_ThrowsAndLeavesNoHistory()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            _editingService.Edit("追加", session => session.AddClip(_layer, "metasia/core:Unknown", 0, 10)));
+
+        Assert.That(_layer.Objects, Is.Empty);
+        Assert.That(_editingService.CanUndo, Is.False);
+    }
+
+    [Test]
+    public void AddClip_WithNonClipTypeId_Throws()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            _editingService.Edit("追加", session => session.AddClip(_layer, "metasia/core:Layer", 0, 10)));
+
+        Assert.That(_layer.Objects, Is.Empty);
+    }
+
+    [Test]
+    public void Methods_WhenNotOnUiThread_Throw()
+    {
+        var service = new EditingService(_editCommandManager, _projectState, _typeRegistry, () => false);
+
+        Assert.Throws<InvalidOperationException>(() => service.Edit("編集", _ => { }));
+        Assert.Throws<InvalidOperationException>(() => service.Undo());
+        Assert.Throws<InvalidOperationException>(() => service.Redo());
     }
 
     [Test]

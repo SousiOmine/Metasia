@@ -3,7 +3,7 @@ namespace Metasia.Editor.Abstractions.Editing;
 /// <summary>
 /// プラグインとエディタ本体が共通で使う編集APIの入口。
 /// 編集はすべて<see cref="Edit"/>を通して行い、1回の呼び出しが1回のUndoに対応する。
-/// 状態はエディタのUIスレッドで更新されるため、取得と操作はUIスレッドで行う。
+/// 状態はエディタのUIスレッドで更新される。UIスレッド以外からEdit、Undo、Redoを呼ぶとInvalidOperationExceptionを投げる。
 /// </summary>
 public interface IEditingService
 {

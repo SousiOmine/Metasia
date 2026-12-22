@@ -1,6 +1,5 @@
 using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
-using Metasia.Editor.Models.EditCommands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,7 +17,6 @@ using Metasia.Core.Objects.VisualEffects;
 using Metasia.Core.Render;
 using Metasia.Core.Sounds;
 using Metasia.Core.Xml;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Abstractions.Projects;
@@ -52,7 +50,6 @@ namespace Metasia.Editor.Services.PluginService
         private readonly Func<Task<IEnumerable<IEditorPlugin>>> _pluginLoader;
         private readonly ILogger<PluginService> _logger;
         private readonly ILoggerFactory _loggerFactory;
-        private readonly IEditCommandManager _editCommandManager;
         private readonly ISelectionState _selectionState;
         private readonly ITimelineViewStateStore _timelineViewStateStore;
         private readonly IPlaybackState _playbackState;
@@ -71,7 +68,6 @@ namespace Metasia.Editor.Services.PluginService
         public PluginService(
             MediaAccessorRouter mediaAccessorRouter,
             TypeRegistry typeRegistry,
-            IEditCommandManager editCommandManager,
             ISelectionState selectionState,
             ITimelineViewStateStore timelineViewStateStore,
             IPlaybackState playbackState,
@@ -88,7 +84,6 @@ namespace Metasia.Editor.Services.PluginService
             _notificationService = notificationService;
             _logger = logger ?? NullLogger<PluginService>.Instance;
             _loggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
-            _editCommandManager = editCommandManager;
             _selectionState = selectionState;
             _timelineViewStateStore = timelineViewStateStore;
             _playbackState = playbackState;
@@ -179,7 +174,6 @@ namespace Metasia.Editor.Services.PluginService
 
                     var pluginLogger = _loggerFactory.CreateLogger($"Metasia.Plugin.{identity.Identifier}");
                     var hostContext = new EditorHostContext(
-                        _editCommandManager,
                         _selectionState,
                         _timelineViewStateStore,
                         _playbackState,

@@ -20,6 +20,18 @@ public interface IEditSession
     ClipObject AddClip(LayerObject layer, ClipObject clip);
 
     /// <summary>
+    /// 型IDからクリップを生成してレイヤーへ追加する。
+    /// 型IDはTypeRegistryに登録されたものを使う。
+    /// 生成したクリップには新しいIdを割り当て、開始フレームと終了フレームを設定する。
+    /// </summary>
+    /// <param name="layer">追加先のレイヤー。現在のタイムラインに属している必要がある</param>
+    /// <param name="typeId">生成するクリップの型ID。例: metasia/core:Text</param>
+    /// <param name="startFrame">開始フレーム</param>
+    /// <param name="endFrame">終了フレーム</param>
+    /// <returns>生成して追加したクリップ</returns>
+    ClipObject AddClip(LayerObject layer, string typeId, int startFrame, int endFrame);
+
+    /// <summary>
     /// 現在のタイムラインからクリップを削除する。
     /// </summary>
     /// <param name="clips">削除するクリップ。現在のタイムラインに属している必要がある</param>

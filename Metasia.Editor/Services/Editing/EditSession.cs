@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
+using Metasia.Core.Xml;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
@@ -18,12 +19,14 @@ namespace Metasia.Editor.Services.Editing;
 internal sealed class EditSession : IEditSession
 {
     private readonly IProjectState _projectState;
+    private readonly TypeRegistry _typeRegistry;
     private readonly List<IEditCommand> _commands = new();
     private bool _isClosed;
 
-    public EditSession(IProjectState projectState)
+    public EditSession(IProjectState projectState, TypeRegistry typeRegistry)
     {
         _projectState = projectState;
+        _typeRegistry = typeRegistry;
     }
 
     public IReadOnlyList<IEditCommand> Commands => _commands;
@@ -61,6 +64,34 @@ internal sealed class EditSession : IEditSession
             clip.Id = Guid.NewGuid().ToString();
         }
 
+        ExecuteCommand(new AddClipCommand(layer, clip));
+        return clip;
+    }
+
+    public ClipObject AddClip(LayerObject layer, string typeId, int startFrame, int endFrame)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(layer);
+        ArgumentException.ThrowIfNullOrWhiteSpace(typeId);
+
+        TimelineObject timeline = GetCurrentTimeline();
+        if (!timeline.Layers.Contains(layer))
+        {
+            throw new ArgumentException("指定したレイヤーは現在のタイムラインに含まれていません。", nameof(layer));
+        }
+        if (startFrame < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(startFrame), "開始フレームは0以上である必要があります。");
+        }
+        if (endFrame < startFrame)
+        {
+            throw new ArgumentOutOfRangeException(nameof(endFrame), "終了フレームは開始フレーム以上である必要があります。");
+        }
+
+        ClipObject clip = CreateClip(typeId);
+        clip.Id = Guid.NewGuid().ToString();
+        clip.StartFrame = startFrame;
+        clip.EndFrame = endFrame;
         ExecuteCommand(new AddClipCommand(layer, clip));
         return clip;
     }
@@ -194,6 +225,35 @@ internal sealed class EditSession : IEditSession
         }
 
         ExecuteCommand(new TimelineRemoveCommand(project, timeline));
+    }
+
+    private ClipObject CreateClip(string typeId)
+    {
+        Type? type = _typeRegistry.GetType(typeId);
+        if (type is null)
+        {
+            throw new ArgumentException($"型ID '{typeId}' は登録されていません。", nameof(typeId));
+        }
+        if (!typeof(ClipObject).IsAssignableFrom(type) || type.IsAbstract || !type.IsClass)
+        {
+            throw new ArgumentException($"型ID '{typeId}' は生成できるクリップ型ではありません。", nameof(typeId));
+        }
+
+        object? instance;
+        try
+        {
+            instance = Activator.CreateInstance(type);
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException($"型ID '{typeId}' のクリップを生成できませんでした。{ex.Message}", ex);
+        }
+
+        if (instance is not ClipObject clip)
+        {
+            throw new InvalidOperationException($"型ID '{typeId}' のクリップを生成できませんでした。");
+        }
+        return clip;
     }
 
     private void ExecuteCommand(IEditCommand command)
