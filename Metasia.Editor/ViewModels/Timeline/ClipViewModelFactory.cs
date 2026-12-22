@@ -5,6 +5,7 @@ using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
 using Metasia.Editor.Models;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Services;
 using System;
@@ -16,6 +17,7 @@ namespace Metasia.Editor.ViewModels.Timeline;
 public class ClipViewModelFactory : IClipViewModelFactory
 {
     private readonly IEditCommandManager editCommandManager;
+    private readonly IEditingService editingService;
     private readonly ITimelineViewStateStore timelineViewStateStore;
     private readonly IClipColorProvider clipColorProvider;
     private readonly ISelectionState selectionState;
@@ -25,6 +27,7 @@ public class ClipViewModelFactory : IClipViewModelFactory
 
     public ClipViewModelFactory(
         IEditCommandManager editCommandManager,
+        IEditingService editingService,
         ITimelineViewStateStore timelineViewStateStore,
         IClipColorProvider clipColorProvider,
         ISelectionState selectionState,
@@ -33,12 +36,14 @@ public class ClipViewModelFactory : IClipViewModelFactory
         ILogger<ClipViewModel>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(editCommandManager);
+        ArgumentNullException.ThrowIfNull(editingService);
         ArgumentNullException.ThrowIfNull(timelineViewStateStore);
         ArgumentNullException.ThrowIfNull(clipColorProvider);
         ArgumentNullException.ThrowIfNull(selectionState);
         ArgumentNullException.ThrowIfNull(projectState);
         ArgumentNullException.ThrowIfNull(fileDialogService);
         this.editCommandManager = editCommandManager;
+        this.editingService = editingService;
         this.timelineViewStateStore = timelineViewStateStore;
         this.clipColorProvider = clipColorProvider;
         this.selectionState = selectionState;
@@ -52,6 +57,6 @@ public class ClipViewModelFactory : IClipViewModelFactory
         ArgumentNullException.ThrowIfNull(targetObject);
         ArgumentNullException.ThrowIfNull(parentTimeline);
         var viewState = timelineViewStateStore.GetViewState(parentTimeline.Timeline.Id);
-        return new ClipViewModel(targetObject, parentTimeline, editCommandManager, viewState, clipColorProvider, selectionState, projectState, fileDialogService, _logger);
+        return new ClipViewModel(targetObject, parentTimeline, editCommandManager, editingService, viewState, clipColorProvider, selectionState, projectState, fileDialogService, _logger);
     }
 }

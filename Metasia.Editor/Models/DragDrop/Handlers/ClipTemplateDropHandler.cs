@@ -3,6 +3,7 @@ using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -12,7 +13,6 @@ using Metasia.Core.Objects;
 using Metasia.Core.Objects.Templates;
 using Metasia.Core.Xml;
 using Metasia.Editor.Models.DragDropData;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Models.EditCommands.Commands;
 
 namespace Metasia.Editor.Models.DragDrop.Handlers
@@ -50,19 +50,19 @@ namespace Metasia.Editor.Models.DragDrop.Handlers
             return DropPreviewResult.Copy(null);
         }
 
-        public Task<IEditCommand?> HandleDropAsync(IDataTransfer data, DropTargetContext context)
+        public Task<DropOperation?> HandleDropAsync(IDataTransfer data, DropTargetContext context)
         {
             var files = data.TryGetFiles();
-            if (files == null || !files.Any()) return Task.FromResult<IEditCommand?>(null);
+            if (files == null || !files.Any()) return Task.FromResult<DropOperation?>(null);
 
             var file = files.First() as IStorageFile;
-            if (file == null) return Task.FromResult<IEditCommand?>(null);
+            if (file == null) return Task.FromResult<DropOperation?>(null);
 
             var ext = Path.GetExtension(file.Name)?.ToLowerInvariant();
-            if (ext != ".mtmp") return Task.FromResult<IEditCommand?>(null);
+            if (ext != ".mtmp") return Task.FromResult<DropOperation?>(null);
 
             string filePath = file.Path.LocalPath;
-            if (!File.Exists(filePath)) return Task.FromResult<IEditCommand?>(null);
+            if (!File.Exists(filePath)) return Task.FromResult<DropOperation?>(null);
 
             ClipTemplate template;
             try
@@ -72,7 +72,7 @@ namespace Metasia.Editor.Models.DragDrop.Handlers
             catch (System.Exception ex)
             {
                 _logger.LogError(ex, "クリップテンプレートを読み込めませんでした: {FilePath}", filePath);
-                return Task.FromResult<IEditCommand?>(null);
+                return Task.FromResult<DropOperation?>(null);
             }
 
             int baseLayerIndex = context.Timeline.Layers.IndexOf(context.TargetLayer);
@@ -85,7 +85,22 @@ namespace Metasia.Editor.Models.DragDrop.Handlers
                 context.Timeline
             );
 
-            return Task.FromResult<IEditCommand?>(new AddClipsFromTemplateCommand(context.Timeline, clipsToAdd));
+            return Task.FromResult<DropOperation?>(new DropOperation("クリップテンプレートから追加", session =>
+            {
+                foreach (var (clip, layerIndex) in clipsToAdd)
+                {
+                    while (context.Timeline.Layers.Count <= layerIndex)
+                    {
+                        var newLayer = new LayerObject
+                        {
+                            Id = Guid.NewGuid().ToString(),
+                            Name = $"Layer {context.Timeline.Layers.Count + 1}"
+                        };
+                        session.AddLayer(context.Timeline, newLayer);
+                    }
+                    session.AddClip(context.Timeline.Layers[layerIndex], clip);
+                }
+            }));
         }
     }
 }

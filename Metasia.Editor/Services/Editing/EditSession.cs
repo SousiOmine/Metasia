@@ -5,10 +5,13 @@ using Metasia.Core.Coordinate;
 using Metasia.Core.Coordinate.InterpolationLogic;
 using Metasia.Core.Media;
 using Metasia.Core.Objects;
+using Metasia.Core.Objects.AudioEffects;
 using Metasia.Core.Objects.Clips;
 using Metasia.Core.Objects.Parameters;
+using Metasia.Core.Objects.VisualEffects;
 using Metasia.Core.Objects.Parameters.Color;
 using Metasia.Core.Render;
+using Metasia.Core.Sounds;
 using Metasia.Core.Xml;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
@@ -384,6 +387,146 @@ internal sealed class EditSession : IEditSession
         EnsureActive();
         ArgumentNullException.ThrowIfNull(param);
         ExecuteCommand(new MetaNumberParamIsMovableChangeCommand<double>(param, isMovable));
+    }
+
+    public void AddVisualEffect(IRenderable target, VisualEffectBase effect)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(effect);
+        if (target.VisualEffects.Contains(effect))
+        {
+            throw new ArgumentException("指定したエフェクトはすでに追加されています。", nameof(effect));
+        }
+        ExecuteCommand(new VisualEffectAddCommand(target, effect));
+    }
+
+    public void RemoveVisualEffect(IRenderable target, VisualEffectBase effect)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(effect);
+        if (!target.VisualEffects.Contains(effect))
+        {
+            throw new ArgumentException("指定したエフェクトは対象に含まれていません。", nameof(effect));
+        }
+        ExecuteCommand(new VisualEffectRemoveCommand(target, effect));
+    }
+
+    public void MoveVisualEffect(IRenderable target, VisualEffectBase effect, int newIndex)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(effect);
+        if (!target.VisualEffects.Contains(effect))
+        {
+            throw new ArgumentException("指定したエフェクトは対象に含まれていません。", nameof(effect));
+        }
+        if (newIndex < 0 || newIndex >= target.VisualEffects.Count)
+        {
+            throw new ArgumentOutOfRangeException(nameof(newIndex), "移動先のインデックスが範囲外です。");
+        }
+        ExecuteCommand(new VisualEffectMoveCommand(target, effect, newIndex));
+    }
+
+    public void SetVisualEffectActive(IRenderable target, VisualEffectBase effect, bool isActive)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(effect);
+        if (!target.VisualEffects.Contains(effect))
+        {
+            throw new ArgumentException("指定したエフェクトは対象に含まれていません。", nameof(effect));
+        }
+        ExecuteCommand(new VisualEffectIsActiveChangeCommand(target, effect, isActive));
+    }
+
+    public void AddAudioEffect(IAudible target, AudioEffectBase effect)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(effect);
+        if (target.AudioEffects.Contains(effect))
+        {
+            throw new ArgumentException("指定したエフェクトはすでに追加されています。", nameof(effect));
+        }
+        ExecuteCommand(new AudioEffectAddCommand(target, effect));
+    }
+
+    public void RemoveAudioEffect(IAudible target, AudioEffectBase effect)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(effect);
+        if (!target.AudioEffects.Contains(effect))
+        {
+            throw new ArgumentException("指定したエフェクトは対象に含まれていません。", nameof(effect));
+        }
+        ExecuteCommand(new AudioEffectRemoveCommand(target, effect));
+    }
+
+    public void MoveAudioEffect(IAudible target, AudioEffectBase effect, int newIndex)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(effect);
+        if (!target.AudioEffects.Contains(effect))
+        {
+            throw new ArgumentException("指定したエフェクトは対象に含まれていません。", nameof(effect));
+        }
+        if (newIndex < 0 || newIndex >= target.AudioEffects.Count)
+        {
+            throw new ArgumentOutOfRangeException(nameof(newIndex), "移動先のインデックスが範囲外です。");
+        }
+        ExecuteCommand(new AudioEffectMoveCommand(target, effect, newIndex));
+    }
+
+    public void SetAudioEffectActive(IAudible target, AudioEffectBase effect, bool isActive)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(effect);
+        if (!target.AudioEffects.Contains(effect))
+        {
+            throw new ArgumentException("指定したエフェクトは対象に含まれていません。", nameof(effect));
+        }
+        ExecuteCommand(new AudioEffectIsActiveChangeCommand(target, effect, isActive));
+    }
+
+    public void AddLayer(TimelineObject timeline, LayerObject layer)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(timeline);
+        ArgumentNullException.ThrowIfNull(layer);
+
+        MetasiaEditorProject project = GetCurrentProject();
+        if (!project.Timelines.Contains(timeline))
+        {
+            throw new ArgumentException("指定したタイムラインはプロジェクトに含まれていません。", nameof(timeline));
+        }
+        if (timeline.Layers.Contains(layer))
+        {
+            throw new ArgumentException("指定したレイヤーはすでにタイムラインに含まれています。", nameof(layer));
+        }
+        ExecuteCommand(new LayerAddCommand(timeline, layer));
+    }
+
+    public void SetLayerActive(LayerObject layer, bool isActive)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(layer);
+        if (!GetCurrentTimeline().Layers.Contains(layer))
+        {
+            throw new ArgumentException("指定したレイヤーは現在のタイムラインに含まれていません。", nameof(layer));
+        }
+        ExecuteCommand(new LayerIsActiveChangeCommand(layer, isActive));
+    }
+
+    public void SetTimelineSelectionRange(TimelineObject timeline, int startFrame, int endFrame)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(timeline);
+        ExecuteCommand(new TimelineSelectionRangeChangeCommand(timeline, startFrame, endFrame));
     }
 
     private ClipObject CreateClip(string typeId)

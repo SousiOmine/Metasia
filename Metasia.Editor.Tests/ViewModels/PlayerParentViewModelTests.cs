@@ -14,6 +14,7 @@ using Metasia.Editor.Models.FileSystem;
 using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Services;
+using Metasia.Editor.Services.Editing;
 using Metasia.Editor.ViewModels;
 using NUnit.Framework;
 
@@ -30,7 +31,7 @@ public class PlayerParentViewModelTests
         var editCommandManager = new EditCommandManager(projectState);
         var playbackState = new CountingPlaybackState();
         var timelineViewStateStore = new TimelineViewStateStore();
-        var playerFactory = new FakePlayerViewModelFactory(selectionState, playbackState, projectState, editCommandManager);
+        var playerFactory = new FakePlayerViewModelFactory(selectionState, playbackState, projectState, editCommandManager, new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()));
 
         using var viewModel = new PlayerParentViewModel(
             new FakeKeyBindingService(),
@@ -69,7 +70,7 @@ public class PlayerParentViewModelTests
         var editCommandManager = new EditCommandManager(projectState);
         var playbackState = new CountingPlaybackState();
         var timelineViewStateStore = new TimelineViewStateStore();
-        var playerFactory = new FakePlayerViewModelFactory(selectionState, playbackState, projectState, editCommandManager);
+        var playerFactory = new FakePlayerViewModelFactory(selectionState, playbackState, projectState, editCommandManager, new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()));
 
         using var viewModel = new PlayerParentViewModel(
             new FakeKeyBindingService(),
@@ -108,7 +109,7 @@ public class PlayerParentViewModelTests
         var editCommandManager = new EditCommandManager(projectState);
         var playbackState = new CountingPlaybackState();
         var timelineViewStateStore = new TimelineViewStateStore();
-        var playerFactory = new FakePlayerViewModelFactory(selectionState, playbackState, projectState, editCommandManager);
+        var playerFactory = new FakePlayerViewModelFactory(selectionState, playbackState, projectState, editCommandManager, new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()));
 
         var viewModel = new PlayerParentViewModel(
             new FakeKeyBindingService(),
@@ -150,7 +151,8 @@ public class PlayerParentViewModelTests
                 initialSelectionState,
                 initialPlaybackState,
                 initialProjectState,
-                initialEditCommandManager);
+                initialEditCommandManager,
+                new EditingService(initialEditCommandManager, initialProjectState, new Metasia.Core.Xml.TypeRegistry()));
 
             using (var initialViewModel = new PlayerParentViewModel(
                 new FakeKeyBindingService(),
@@ -184,7 +186,7 @@ public class PlayerParentViewModelTests
                 repository,
                 projectState,
                 TimeSpan.Zero);
-            var playerFactory = new FakePlayerViewModelFactory(selectionState, playbackState, projectState, editCommandManager);
+            var playerFactory = new FakePlayerViewModelFactory(selectionState, playbackState, projectState, editCommandManager, new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()));
 
             using var viewModel = new PlayerParentViewModel(
                 new FakeKeyBindingService(),
@@ -261,22 +263,25 @@ public class PlayerParentViewModelTests
         private readonly IPlaybackState _playbackState;
         private readonly IProjectState _projectState;
         private readonly IEditCommandManager _editCommandManager;
+        private readonly Metasia.Editor.Abstractions.Editing.IEditingService _editingService;
 
         public FakePlayerViewModelFactory(
             ISelectionState selectionState,
             IPlaybackState playbackState,
             IProjectState projectState,
-            IEditCommandManager editCommandManager)
+            IEditCommandManager editCommandManager,
+            Metasia.Editor.Abstractions.Editing.IEditingService editingService)
         {
             _selectionState = selectionState;
             _playbackState = playbackState;
             _projectState = projectState;
             _editCommandManager = editCommandManager;
+            _editingService = editingService;
         }
 
         public PlayerViewModel Create(TimelineObject timeline, ProjectInfo projectInfo)
         {
-            return new PlayerViewModel(timeline, projectInfo, _selectionState, _playbackState, _projectState, _editCommandManager);
+            return new PlayerViewModel(timeline, projectInfo, _selectionState, _playbackState, _projectState, _editCommandManager, _editingService);
         }
     }
 

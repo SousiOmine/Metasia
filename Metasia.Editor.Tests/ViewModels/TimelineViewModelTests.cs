@@ -9,6 +9,7 @@ using Metasia.Editor.Models.FileSystem;
 using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Services;
+using Metasia.Editor.Services.Editing;
 using Metasia.Editor.ViewModels;
 using Metasia.Editor.ViewModels.Timeline;
 using NUnit.Framework;
@@ -26,6 +27,7 @@ public class TimelineViewModelTests
         projectState.LoadProjectAsync(CreateProject(timeline)).GetAwaiter().GetResult();
 
         var viewState = new TimelineViewState();
+        var editCommandManager = new EditCommandManager(projectState);
         using var viewModel = new TimelineViewModel(
             timeline,
             new DummyLayerButtonViewModelFactory(),
@@ -33,7 +35,8 @@ public class TimelineViewModelTests
             new SelectionState(),
             new FakePlaybackState(),
             projectState,
-            new EditCommandManager(projectState),
+            editCommandManager,
+            new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()),
             viewState,
             new FakeClipboardService());
 
@@ -57,6 +60,7 @@ public class TimelineViewModelTests
         var playbackState = new FakePlaybackState();
         playbackState.Seek(42);
 
+        var editCommandManager = new EditCommandManager(projectState);
         using var viewModel = new TimelineViewModel(
             timeline,
             new DummyLayerButtonViewModelFactory(),
@@ -64,7 +68,8 @@ public class TimelineViewModelTests
             new SelectionState(),
             playbackState,
             projectState,
-            new EditCommandManager(projectState),
+            editCommandManager,
+            new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()),
             viewState,
             new FakeClipboardService());
 

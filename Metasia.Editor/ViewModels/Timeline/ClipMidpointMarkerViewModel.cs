@@ -7,6 +7,7 @@ using System.Linq;
 using Metasia.Core.Coordinate;
 using Metasia.Core.Objects.Parameters;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using ReactiveUI;
 
@@ -38,14 +39,14 @@ public class ClipMidpointMarkerViewModel : ViewModelBase
         ClipViewModel ownerClipViewModel,
         MetaNumberParam<double> targetParam,
         CoordPoint targetCoordPoint,
-        IEditCommandManager editCommandManager,
+        IEditingService editingService,
         double framePerDip)
     {
         MarkerId = markerId ?? throw new ArgumentNullException(nameof(markerId));
         _ownerClipViewModel = ownerClipViewModel ?? throw new ArgumentNullException(nameof(ownerClipViewModel));
         _targetParam = targetParam ?? throw new ArgumentNullException(nameof(targetParam));
         _targetCoordPoint = targetCoordPoint ?? throw new ArgumentNullException(nameof(targetCoordPoint));
-        _editCommandManager = editCommandManager ?? throw new ArgumentNullException(nameof(editCommandManager));
+        _editingService = editingService ?? throw new ArgumentNullException(nameof(editingService));
         if (framePerDip <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(framePerDip), framePerDip, "framePerDip must be positive.");
@@ -92,13 +93,13 @@ public class ClipMidpointMarkerViewModel : ViewModelBase
 
         if (targetFrame == _originalFrame)
         {
-            _editCommandManager.CancelPreview();
+            _editingService.CancelPreview();
             _lastPreviewFrame = _originalFrame;
             _ownerClipViewModel.RefreshMidpointMarkers();
             return;
         }
 
-        _editCommandManager.PreviewExecute(CreateFrameChangeCommand(targetFrame));
+        PreviewFrameChange(targetFrame);
         _lastPreviewFrame = targetFrame;
     }
 
@@ -112,12 +113,12 @@ public class ClipMidpointMarkerViewModel : ViewModelBase
         int targetFrame = CalculateTargetFrame(pointerPositionX);
         if (targetFrame == _originalFrame)
         {
-            _editCommandManager.CancelPreview();
+            _editingService.CancelPreview();
             _ownerClipViewModel.RefreshMidpointMarkers();
         }
         else
         {
-            _editCommandManager.Execute(CreateFrameChangeCommand(targetFrame));
+            ApplyFrameChange(targetFrame);
         }
 
         _isDragging = false;
@@ -140,24 +141,42 @@ public class ClipMidpointMarkerViewModel : ViewModelBase
         Left = (_targetCoordPoint.Frame * _framePerDip) - (MarkerSize / 2d);
     }
 
-    private IEditCommand CreateFrameChangeCommand(int targetFrame)
+    private void PreviewFrameChange(int targetFrame)
     {
         if (_dragTargets.Count == 0)
         {
-            return new CoordPointFrameChangeCommand(_targetParam, _targetCoordPoint, _originalFrame, targetFrame);
+            _editingService.PreviewEdit("フレームを変更", session => session.MoveNumberPoint(_targetParam, _targetCoordPoint, targetFrame));
+            return;
         }
 
-        var commands = _dragTargets
-            .Select(x => (IEditCommand)new CoordPointFrameChangeCommand(x.TargetParam, x.TargetCoordPoint, x.BeforeFrame, targetFrame))
-            .ToList();
+        _editingService.PreviewEdit("同一フレーム中間点の移動", session =>
+        {
+            foreach (var target in _dragTargets)
+            {
+                session.MoveNumberPoint(target.TargetParam, target.TargetCoordPoint, targetFrame);
+            }
+        });
+    }
 
-        return commands.Count == 1
-            ? commands[0]
-            : new CompositeCommand(commands, "同一フレーム中間点の移動");
+    private void ApplyFrameChange(int targetFrame)
+    {
+        if (_dragTargets.Count == 0)
+        {
+            _editingService.Edit("フレームを変更", session => session.MoveNumberPoint(_targetParam, _targetCoordPoint, targetFrame));
+            return;
+        }
+
+        _editingService.Edit("同一フレーム中間点の移動", session =>
+        {
+            foreach (var target in _dragTargets)
+            {
+                session.MoveNumberPoint(target.TargetParam, target.TargetCoordPoint, targetFrame);
+            }
+        });
     }
 
     private readonly ClipViewModel _ownerClipViewModel;
-    private readonly IEditCommandManager _editCommandManager;
+    private readonly IEditingService _editingService;
     private MetaNumberParam<double> _targetParam;
     private CoordPoint _targetCoordPoint;
     private double _framePerDip;

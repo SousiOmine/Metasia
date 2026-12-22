@@ -2,7 +2,6 @@ using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using Avalonia.Input;
-using Metasia.Editor.Abstractions.EditCommands;
 using System.Threading.Tasks;
 
 namespace Metasia.Editor.Models.DragDrop;
@@ -38,6 +37,6 @@ public interface IDropHandler
     /// </summary>
     /// <param name="data">ドロップデータ</param>
     /// <param name="context">ドロップ対象のコンテキスト</param>
-    /// <returns>実行するコマンド（nullの場合は何もしない）</returns>
-    Task<IEditCommand?> HandleDropAsync(IDataTransfer data, DropTargetContext context);
+    /// <returns>実行する操作（nullの場合は何もしない）</returns>
+    Task<DropOperation?> HandleDropAsync(IDataTransfer data, DropTargetContext context);
 }

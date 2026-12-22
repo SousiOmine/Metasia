@@ -11,6 +11,7 @@ using Metasia.Core.Objects.VisualEffects;
 using Metasia.Core.Render;
 using Metasia.Editor.Models;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.ViewModels.Dialogs;
@@ -42,20 +43,20 @@ public class VisualEffectsViewModel : ViewModelBase
     private VisualEffectItemViewModel? _selectedVisualEffectItem;
     private readonly IRenderable _target;
     private readonly IProjectState _projectState;
-    private readonly IEditCommandManager _editCommandManager;
+    private readonly IEditingService _editingService;
     private readonly IPropertyRouterViewModelFactory _propertyRouterViewModelFactory;
     private readonly INewObjectSelectViewModelFactory _newObjectSelectViewModelFactory;
 
     public VisualEffectsViewModel(
         IRenderable target,
         IProjectState projectState,
-        IEditCommandManager editCommandManager,
+        IEditingService editingService,
         IPropertyRouterViewModelFactory propertyRouterViewModelFactory,
         INewObjectSelectViewModelFactory newObjectSelectViewModelFactory)
     {
         _target = target;
         _projectState = projectState;
-        _editCommandManager = editCommandManager;
+        _editingService = editingService;
         _propertyRouterViewModelFactory = propertyRouterViewModelFactory;
         _newObjectSelectViewModelFactory = newObjectSelectViewModelFactory;
 
@@ -65,8 +66,7 @@ public class VisualEffectsViewModel : ViewModelBase
             var result = await NewObjectSelectInteraction.Handle(selectVm);
             if (result is VisualEffectBase effect)
             {
-                var command = new VisualEffectAddCommand(_target, effect);
-                _editCommandManager.Execute(command);
+                _editingService.Edit("視覚エフェクトを追加", session => session.AddVisualEffect(_target, effect));
             }
         });
 
@@ -123,8 +123,7 @@ public class VisualEffectsViewModel : ViewModelBase
         var selectedEffect = _target.VisualEffects.Find(x => x.Id == SelectedVisualEffectItem.EffectId);
         if (selectedEffect is null) return;
 
-        var command = new VisualEffectRemoveCommand(_target, selectedEffect);
-        _editCommandManager.Execute(command);
+        _editingService.Edit("視覚エフェクトを削除", session => session.RemoveVisualEffect(_target, selectedEffect));
     }
 
     private void TryMoveEffect(string effectId, int delta)
@@ -138,8 +137,7 @@ public class VisualEffectsViewModel : ViewModelBase
         int newIndex = currentIndex + delta;
         if (newIndex < 0 || newIndex >= _target.VisualEffects.Count) return;
 
-        var command = new VisualEffectMoveCommand(_target, effect, newIndex);
-        _editCommandManager.Execute(command);
+        _editingService.Edit("視覚エフェクトを移動", session => session.MoveVisualEffect(_target, effect, newIndex));
     }
 
     private void TryChangeEffectIsActive(string effectId, bool isActive)
@@ -147,8 +145,7 @@ public class VisualEffectsViewModel : ViewModelBase
         var effect = _target.VisualEffects.FirstOrDefault(x => x.Id == effectId);
         if (effect is null || effect.IsActive == isActive) return;
 
-        var command = new VisualEffectIsActiveChangeCommand(_target, effect, isActive);
-        _editCommandManager.Execute(command);
+        _editingService.Edit("視覚エフェクトの有効状態を変更", session => session.SetVisualEffectActive(_target, effect, isActive));
     }
 
     protected override void Dispose(bool disposing)

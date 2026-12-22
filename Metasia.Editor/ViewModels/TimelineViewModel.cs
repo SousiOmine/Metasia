@@ -11,6 +11,7 @@ using System.Collections.ObjectModel;
 using System.Collections.Generic;
 using System.Linq;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Services;
@@ -148,6 +149,7 @@ namespace Metasia.Editor.ViewModels
 
         private readonly IPlaybackState playbackState;
         private readonly IEditCommandManager editCommandManager;
+        private readonly IEditingService _editingService;
         private readonly IProjectState _projectState;
         private readonly ITimelineViewState _timelineViewState;
         private readonly IClipboardService _clipboardService;
@@ -162,6 +164,7 @@ namespace Metasia.Editor.ViewModels
             IPlaybackState playbackState,
             IProjectState projectState,
             IEditCommandManager editCommandManager,
+            IEditingService editingService,
             ITimelineViewState timelineViewState,
             IClipboardService clipboardService)
         {
@@ -176,6 +179,7 @@ namespace Metasia.Editor.ViewModels
             this.playbackState = playbackState;
             _projectState = projectState;
             this.editCommandManager = editCommandManager;
+            _editingService = editingService;
             _timelineViewState = timelineViewState;
             _clipboardService = clipboardService;
 
@@ -257,14 +261,13 @@ namespace Metasia.Editor.ViewModels
 
         public void ClipRemove(ClipObject clipObject)
         {
-            LayerObject? ownerLayer = FindOwnerLayer(clipObject);
-
-            if (ownerLayer is not null)
+            if (FindOwnerLayer(clipObject) is null)
             {
-                IEditCommand command = new ClipRemoveCommand(clipObject, ownerLayer);
-                editCommandManager.Execute(command);
-                selectionState.UnselectClip(clipObject);
+                return;
             }
+
+            _editingService.Edit("クリップの削除", session => session.RemoveClips([clipObject]));
+            selectionState.UnselectClip(clipObject);
         }
 
         public void SplitSelectedClips()
@@ -283,20 +286,11 @@ namespace Metasia.Editor.ViewModels
             if (selectedClips.Count == 0)
                 return;
 
-            // 各クリップのオーナーレイヤーを取得
-            var ownerLayers = selectedClips.Select(clip => FindOwnerLayer(clip)).ToList();
-
             // すべてのクリップにオーナーレイヤーがあるか確認
-            if (ownerLayers.Any(layer => layer is null))
+            if (selectedClips.Any(clip => FindOwnerLayer(clip) is null))
                 return;
 
-            var splitContext = new SplitContext
-            {
-                FrameRate = FrameRate
-            };
-
-            IEditCommand command = new ClipsSplitCommand(selectedClips, ownerLayers!, splitFrame, splitContext);
-            editCommandManager.Execute(command);
+            _editingService.Edit("クリップの分割", session => session.SplitClips(selectedClips, splitFrame));
         }
 
         public void CopySelectedClips()
@@ -318,20 +312,10 @@ namespace Metasia.Editor.ViewModels
 
             CopySelectedClips();
 
-            var removeCommands = new List<IEditCommand>();
-            foreach (var clip in selectedClips)
+            var clipsToRemove = selectedClips.Where(clip => FindOwnerLayer(clip) is not null).ToList();
+            if (clipsToRemove.Count > 0)
             {
-                var ownerLayer = FindOwnerLayer(clip);
-                if (ownerLayer is not null)
-                {
-                    removeCommands.Add(new ClipRemoveCommand(clip, ownerLayer));
-                }
-            }
-
-            if (removeCommands.Count > 0)
-            {
-                var command = new CompositeCommand(removeCommands, "クリップのカット");
-                editCommandManager.Execute(command);
+                _editingService.Edit("クリップのカット", session => session.RemoveClips(clipsToRemove));
                 selectionState.ClearSelectedClips();
             }
         }
@@ -365,11 +349,47 @@ namespace Metasia.Editor.ViewModels
             if (validClips.Count == 0)
                 return;
 
-            var command = new PasteClipsCommand(Timeline, validClips);
-            editCommandManager.Execute(command);
+            var placedClips = new List<ClipObject>();
+            _editingService.Edit("クリップの貼り付け", session =>
+            {
+                placedClips.Clear();
+                foreach (var (clip, originalLayerIndex) in validClips)
+                {
+                    LayerObject? targetLayer = null;
+                    int searchStartIndex = Math.Min(originalLayerIndex, Timeline.Layers.Count - 1);
+                    if (searchStartIndex < 0)
+                    {
+                        searchStartIndex = 0;
+                    }
+
+                    for (int i = searchStartIndex; i < Timeline.Layers.Count; i++)
+                    {
+                        var layer = Timeline.Layers[i];
+                        if (layer.CanPlaceObjectAt(clip, clip.StartFrame, clip.EndFrame))
+                        {
+                            targetLayer = layer;
+                            break;
+                        }
+                    }
+
+                    if (targetLayer is null)
+                    {
+                        var newLayer = new LayerObject
+                        {
+                            Id = Guid.NewGuid().ToString(),
+                            Name = $"Layer {Timeline.Layers.Count + 1}"
+                        };
+                        session.AddLayer(Timeline, newLayer);
+                        targetLayer = newLayer;
+                    }
+
+                    session.AddClip(targetLayer, clip);
+                    placedClips.Add(clip);
+                }
+            });
 
             selectionState.ClearSelectedClips();
-            foreach (var (clip, _) in command.PlacedClips)
+            foreach (var clip in placedClips)
             {
                 selectionState.SelectClip(clip);
             }

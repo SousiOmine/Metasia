@@ -12,6 +12,7 @@ using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
 using Metasia.Core.Project;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Services;
@@ -127,6 +128,7 @@ namespace Metasia.Editor.ViewModels
         private readonly IPlaybackState playbackState;
         private readonly IProjectState projectState;
         private readonly IEditCommandManager _editCommandManager;
+        private readonly IEditingService _editingService;
         private readonly ISelectionState selectionState;
 
         public string ProjectPath => projectState.CurrentProject?.ProjectPath?.Path ?? string.Empty;
@@ -162,7 +164,8 @@ namespace Metasia.Editor.ViewModels
             ISelectionState selectionState,
             IPlaybackState playbackState,
             IProjectState projectState,
-            IEditCommandManager editCommandManager)
+            IEditCommandManager editCommandManager,
+            IEditingService editingService)
         {
             TargetTimeline = targetTimeline;
             TargetProjectInfo = projectInfo;
@@ -170,6 +173,7 @@ namespace Metasia.Editor.ViewModels
             this.playbackState = playbackState;
             this.projectState = projectState;
             _editCommandManager = editCommandManager;
+            _editingService = editingService;
 
             selectionState.SelectionChanged += OnSelectionChanged;
 
@@ -243,14 +247,12 @@ namespace Metasia.Editor.ViewModels
 
         private void SetSelectionStartMethod()
         {
-            var command = new TimelineSelectionRangeChangeCommand(TargetTimeline, Frame, TargetTimeline.SelectionEnd);
-            _editCommandManager.Execute(command);
+            _editingService.Edit("選択範囲を変更", session => session.SetTimelineSelectionRange(TargetTimeline, Frame, TargetTimeline.SelectionEnd));
         }
 
         private void SetSelectionEndMethod()
         {
-            var command = new TimelineSelectionRangeChangeCommand(TargetTimeline, TargetTimeline.SelectionStart, Frame);
-            _editCommandManager.Execute(command);
+            _editingService.Edit("選択範囲を変更", session => session.SetTimelineSelectionRange(TargetTimeline, TargetTimeline.SelectionStart, Frame));
         }
 
         private void UpdateSlider()

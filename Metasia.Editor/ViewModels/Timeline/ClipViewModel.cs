@@ -9,6 +9,7 @@ using Metasia.Core.Objects.Clips;
 using Metasia.Core.Objects.Parameters;
 using Metasia.Editor.Models;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Interactor;
 using Metasia.Editor.Abstractions.States;
@@ -103,6 +104,7 @@ namespace Metasia.Editor.ViewModels.Timeline
 
         private TimelineViewModel parentTimeline;
         private readonly IEditCommandManager editCommandManager;
+        private readonly IEditingService _editingService;
         private readonly ITimelineViewState _timelineViewState;
         private readonly IClipColorProvider _clipColorProvider;
         private readonly ISelectionState _selectionState;
@@ -125,6 +127,7 @@ namespace Metasia.Editor.ViewModels.Timeline
             ClipObject targetObject,
             TimelineViewModel parentTimeline,
             IEditCommandManager editCommandManager,
+            IEditingService editingService,
             ITimelineViewState timelineViewState,
             IClipColorProvider clipColorProvider,
             ISelectionState selectionState,
@@ -136,6 +139,7 @@ namespace Metasia.Editor.ViewModels.Timeline
             this.parentTimeline = parentTimeline;
             IsSelecting = false;
             this.editCommandManager = editCommandManager;
+            _editingService = editingService;
             this._timelineViewState = timelineViewState;
             this._clipColorProvider = clipColorProvider;
             this._selectionState = selectionState;
@@ -200,11 +204,7 @@ namespace Metasia.Editor.ViewModels.Timeline
 
                     if (newEndFrame > TargetObject.EndFrame || newEndFrame < TargetObject.EndFrame)
                     {
-                        var command = new ClipResizeCommand(
-                            TargetObject,
-                            TargetObject.StartFrame, TargetObject.StartFrame,
-                            TargetObject.EndFrame, newEndFrame);
-                        editCommandManager.Execute(command);
+                        _editingService.Edit("クリップの長さを変更", session => session.ResizeClip(TargetObject, TargetObject.StartFrame, newEndFrame));
                         RecalculateSize();
                     }
                 }
@@ -320,7 +320,7 @@ namespace Metasia.Editor.ViewModels.Timeline
                         this,
                         desiredMarker.TargetParam,
                         desiredMarker.TargetCoordPoint,
-                        editCommandManager,
+                        _editingService,
                         _timelineViewState.Frame_Per_DIP));
                 }
             }
@@ -378,18 +378,15 @@ namespace Metasia.Editor.ViewModels.Timeline
 
                 if (ClipInteractor.CanRollEdit(TargetObject, newStart, newEnd, _adjacentClip, adjNewStart, adjNewEnd, ownerLayer))
                 {
-                    var command = ClipInteractor.CreateRollEditCommand(
-                        TargetObject,
-                        _originalStartFrame, newStart,
-                        _originalEndFrame, newEnd,
-                        _adjacentClip,
-                        _adjacentOriginalStartFrame, adjNewStart,
-                        _adjacentOriginalEndFrame, adjNewEnd);
-                    editCommandManager.PreviewExecute(command);
+                    _editingService.PreviewEdit("ロールエディット", session =>
+                    {
+                        session.ResizeClip(TargetObject, newStart, newEnd);
+                        session.ResizeClip(_adjacentClip, adjNewStart, adjNewEnd);
+                    });
                 }
                 else
                 {
-                    editCommandManager.CancelPreview();
+                    _editingService.CancelPreview();
                 }
             }
             else
@@ -406,15 +403,11 @@ namespace Metasia.Editor.ViewModels.Timeline
 
                 if (ownerLayer is not null && ClipInteractor.CanResize(TargetObject, newStart, newEnd, ownerLayer))
                 {
-                    var command = ClipInteractor.CreateResizeCommand(
-                        TargetObject,
-                        _originalStartFrame, newStart,
-                        _originalEndFrame, newEnd);
-                    editCommandManager.PreviewExecute(command);
+                    _editingService.PreviewEdit("クリップのリサイズ", session => session.ResizeClip(TargetObject, newStart, newEnd));
                 }
                 else
                 {
-                    editCommandManager.CancelPreview();
+                    _editingService.CancelPreview();
                 }
             }
         }
@@ -452,14 +445,11 @@ namespace Metasia.Editor.ViewModels.Timeline
                                 || adjNewStart != _adjacentOriginalStartFrame || adjNewEnd != _adjacentOriginalEndFrame;
                     if (changed)
                     {
-                        var command = ClipInteractor.CreateRollEditCommand(
-                            TargetObject,
-                            _originalStartFrame, newStart,
-                            _originalEndFrame, newEnd,
-                            _adjacentClip,
-                            _adjacentOriginalStartFrame, adjNewStart,
-                            _adjacentOriginalEndFrame, adjNewEnd);
-                        editCommandManager.Execute(command);
+                        _editingService.Edit("ロールエディット", session =>
+                        {
+                            session.ResizeClip(TargetObject, newStart, newEnd);
+                            session.ResizeClip(_adjacentClip, adjNewStart, adjNewEnd);
+                        });
 
                         RecalculateSize();
                         // 隣接クリップのVMもサイズ再計算が必要
@@ -467,12 +457,12 @@ namespace Metasia.Editor.ViewModels.Timeline
                     }
                     else
                     {
-                        editCommandManager.CancelPreview();
+                        _editingService.CancelPreview();
                     }
                 }
                 else
                 {
-                    editCommandManager.CancelPreview();
+                    _editingService.CancelPreview();
                     RecalculateSize();
                     parentTimeline.RecalculateClipSize(_adjacentClip);
                 }
@@ -496,22 +486,18 @@ namespace Metasia.Editor.ViewModels.Timeline
                 {
                     if (newStart != _originalStartFrame || newEnd != _originalEndFrame)
                     {
-                        var command = ClipInteractor.CreateResizeCommand(
-                            TargetObject,
-                            _originalStartFrame, newStart,
-                            _originalEndFrame, newEnd);
-                        editCommandManager.Execute(command);
+                        _editingService.Edit("クリップのリサイズ", session => session.ResizeClip(TargetObject, newStart, newEnd));
 
                         RecalculateSize();
                     }
                     else
                     {
-                        editCommandManager.CancelPreview();
+                        _editingService.CancelPreview();
                     }
                 }
                 else
                 {
-                    editCommandManager.CancelPreview();
+                    _editingService.CancelPreview();
                     RecalculateSize();
                 }
             }

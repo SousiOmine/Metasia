@@ -3,9 +3,12 @@ using Metasia.Core.Coordinate.InterpolationLogic;
 using Metasia.Core.Media;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
+using Metasia.Core.Objects.AudioEffects;
 using Metasia.Core.Objects.Parameters;
+using Metasia.Core.Objects.VisualEffects;
 using Metasia.Core.Objects.Parameters.Color;
 using Metasia.Core.Render;
+using Metasia.Core.Sounds;
 
 namespace Metasia.Editor.Abstractions.Editing;
 
@@ -203,4 +206,86 @@ public interface IEditSession
     /// <param name="param">対象のパラメータ</param>
     /// <param name="isMovable">変更後の有効状態</param>
     void SetNumberParamMovable(MetaNumberParam<double> param, bool isMovable);
+
+    /// <summary>
+    /// 視覚エフェクトを対象へ追加する。
+    /// </summary>
+    /// <param name="target">追加先のオブジェクト</param>
+    /// <param name="effect">追加するエフェクト。まだ追加されていない必要がある</param>
+    void AddVisualEffect(IRenderable target, VisualEffectBase effect);
+
+    /// <summary>
+    /// 視覚エフェクトを対象から削除する。
+    /// </summary>
+    /// <param name="target">エフェクトが属するオブジェクト</param>
+    /// <param name="effect">削除するエフェクト。targetに含まれている必要がある</param>
+    void RemoveVisualEffect(IRenderable target, VisualEffectBase effect);
+
+    /// <summary>
+    /// 視覚エフェクトの順序を変更する。
+    /// </summary>
+    /// <param name="target">エフェクトが属するオブジェクト</param>
+    /// <param name="effect">移動するエフェクト。targetに含まれている必要がある</param>
+    /// <param name="newIndex">移動後のインデックス</param>
+    void MoveVisualEffect(IRenderable target, VisualEffectBase effect, int newIndex);
+
+    /// <summary>
+    /// 視覚エフェクトの有効状態を変更する。
+    /// </summary>
+    /// <param name="target">エフェクトが属するオブジェクト</param>
+    /// <param name="effect">対象のエフェクト。targetに含まれている必要がある</param>
+    /// <param name="isActive">変更後の有効状態</param>
+    void SetVisualEffectActive(IRenderable target, VisualEffectBase effect, bool isActive);
+
+    /// <summary>
+    /// 音声エフェクトを対象へ追加する。
+    /// </summary>
+    /// <param name="target">追加先のオブジェクト</param>
+    /// <param name="effect">追加するエフェクト。まだ追加されていない必要がある</param>
+    void AddAudioEffect(IAudible target, AudioEffectBase effect);
+
+    /// <summary>
+    /// 音声エフェクトを対象から削除する。
+    /// </summary>
+    /// <param name="target">エフェクトが属するオブジェクト</param>
+    /// <param name="effect">削除するエフェクト。targetに含まれている必要がある</param>
+    void RemoveAudioEffect(IAudible target, AudioEffectBase effect);
+
+    /// <summary>
+    /// 音声エフェクトの順序を変更する。
+    /// </summary>
+    /// <param name="target">エフェクトが属するオブジェクト</param>
+    /// <param name="effect">移動するエフェクト。targetに含まれている必要がある</param>
+    /// <param name="newIndex">移動後のインデックス</param>
+    void MoveAudioEffect(IAudible target, AudioEffectBase effect, int newIndex);
+
+    /// <summary>
+    /// 音声エフェクトの有効状態を変更する。
+    /// </summary>
+    /// <param name="target">エフェクトが属するオブジェクト</param>
+    /// <param name="effect">対象のエフェクト。targetに含まれている必要がある</param>
+    /// <param name="isActive">変更後の有効状態</param>
+    void SetAudioEffectActive(IAudible target, AudioEffectBase effect, bool isActive);
+
+    /// <summary>
+    /// タイムラインへレイヤーを追加する。
+    /// </summary>
+    /// <param name="timeline">追加先のタイムライン。プロジェクトに含まれている必要がある</param>
+    /// <param name="layer">追加するレイヤー。まだタイムラインに含まれていない必要がある</param>
+    void AddLayer(TimelineObject timeline, LayerObject layer);
+
+    /// <summary>
+    /// レイヤーの有効状態を変更する。
+    /// </summary>
+    /// <param name="layer">対象のレイヤー。現在のタイムラインに属している必要がある</param>
+    /// <param name="isActive">変更後の有効状態</param>
+    void SetLayerActive(LayerObject layer, bool isActive);
+
+    /// <summary>
+    /// タイムラインの選択範囲を変更する。
+    /// </summary>
+    /// <param name="timeline">対象のタイムライン</param>
+    /// <param name="startFrame">選択範囲の開始フレーム</param>
+    /// <param name="endFrame">選択範囲の終了フレーム</param>
+    void SetTimelineSelectionRange(TimelineObject timeline, int startFrame, int endFrame);
 }

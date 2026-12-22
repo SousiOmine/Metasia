@@ -8,6 +8,7 @@ using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
 using Metasia.Editor.Models.DragDropData;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 
 namespace Metasia.Editor.Models.Interactor
@@ -205,7 +206,7 @@ namespace Metasia.Editor.Models.Interactor
         /// <summary>
         /// クリップ移動コマンドを作成する
         /// </summary>
-        public static IEditCommand? CreateMoveClipsCommand(
+        public static List<ClipMove>? CreateMoveClips(
             ClipsDropTargetContext dropInfo,
             TimelineObject timeline,
             LayerObject targetLayer,
@@ -230,16 +231,16 @@ namespace Metasia.Editor.Models.Interactor
             int moveLayerCount = targetLayerIndex - sourceLayerIndex;
 
             // 移動情報リストを構築
-            var moveInfos = BuildMoveInfoList(targetObjects, timeline, moveFrame, moveLayerCount);
-            if (moveInfos.Count == 0)
+            var moves = BuildMoveList(targetObjects, timeline, moveFrame, moveLayerCount);
+            if (moves.Count == 0)
             {
                 return null;
             }
 
             // 移動が有効かチェック
-            if (IsMoveValid(moveInfos))
+            if (IsMoveValid(moves))
             {
-                return new MoveClipsCommand(moveInfos);
+                return moves;
             }
 
             // 重複を解決した移動量を取得
@@ -250,51 +251,13 @@ namespace Metasia.Editor.Models.Interactor
             }
 
             // 解決後の移動量で再構築
-            moveInfos = BuildMoveInfoList(targetObjects, timeline, resolvedMoveFrame, moveLayerCount);
-            if (moveInfos.Count > 0 && IsMoveValid(moveInfos))
+            moves = BuildMoveList(targetObjects, timeline, resolvedMoveFrame, moveLayerCount);
+            if (moves.Count > 0 && IsMoveValid(moves))
             {
-                return new MoveClipsCommand(moveInfos);
+                return moves;
             }
 
             return null;
-        }
-
-        /// <summary>
-        /// クリップリサイズコマンドを作成する
-        /// </summary>
-        public static IEditCommand CreateResizeCommand(
-            ClipObject clip,
-            int oldStart, int newStart,
-            int oldEnd, int newEnd)
-        {
-            return new ClipResizeCommand(clip, oldStart, newStart, oldEnd, newEnd);
-        }
-
-        /// <summary>
-        /// ロールエディット用の複合リサイズコマンドを作成する。
-        /// 2つの隣接クリップの境界を同時に移動する。
-        /// </summary>
-        /// <param name="clip">ドラッグ対象のクリップ</param>
-        /// <param name="adjacentClip">隣接クリップ</param>
-        /// <param name="oldStart">対象クリップの元の開始フレーム</param>
-        /// <param name="newStart">対象クリップの新しい開始フレーム</param>
-        /// <param name="oldEnd">対象クリップの元の終了フレーム</param>
-        /// <param name="newEnd">対象クリップの新しい終了フレーム</param>
-        /// <param name="adjOldStart">隣接クリップの元の開始フレーム</param>
-        /// <param name="adjNewStart">隣接クリップの新しい開始フレーム</param>
-        /// <param name="adjOldEnd">隣接クリップの元の終了フレーム</param>
-        /// <param name="adjNewEnd">隣接クリップの新しい終了フレーム</param>
-        public static IEditCommand CreateRollEditCommand(
-            ClipObject clip,
-            int oldStart, int newStart,
-            int oldEnd, int newEnd,
-            ClipObject adjacentClip,
-            int adjOldStart, int adjNewStart,
-            int adjOldEnd, int adjNewEnd)
-        {
-            var cmd1 = new ClipResizeCommand(clip, oldStart, newStart, oldEnd, newEnd);
-            var cmd2 = new ClipResizeCommand(adjacentClip, adjOldStart, adjNewStart, adjOldEnd, adjNewEnd);
-            return new CompositeEditCommand(new IEditCommand[] { cmd1, cmd2 }, "ロールエディット");
         }
 
         #endregion
@@ -482,13 +445,13 @@ namespace Metasia.Editor.Models.Interactor
         /// <summary>
         /// 移動情報リストを構築する
         /// </summary>
-        private static List<ClipMoveInfo> BuildMoveInfoList(
+        private static List<ClipMove> BuildMoveList(
             IEnumerable<ClipObject> targetObjects,
             TimelineObject timeline,
             int moveFrame,
             int moveLayerCount)
         {
-            var moveInfos = new List<ClipMoveInfo>();
+            var moves = new List<ClipMove>();
 
             foreach (var targetObject in targetObjects)
             {
@@ -498,18 +461,15 @@ namespace Metasia.Editor.Models.Interactor
                 var newLayer = GetLayerByOffset(timeline, sourceLayer, moveLayerCount);
                 if (newLayer is null) continue;
 
-                moveInfos.Add(new ClipMoveInfo(
+                moves.Add(new ClipMove(
                     targetObject,
-                    sourceLayer,
                     newLayer,
-                    targetObject.StartFrame,
-                    targetObject.EndFrame,
                     targetObject.StartFrame + moveFrame,
                     targetObject.EndFrame + moveFrame
                 ));
             }
 
-            return moveInfos;
+            return moves;
         }
 
         /// <summary>
@@ -530,11 +490,12 @@ namespace Metasia.Editor.Models.Interactor
         /// <summary>
         /// クリップ移動後に重複が発生しないか検証する
         /// </summary>
-        private static bool IsMoveValid(IEnumerable<ClipMoveInfo> moveInfos)
+        private static bool IsMoveValid(IEnumerable<ClipMove> moves)
         {
-            var movingClipIds = new HashSet<string>(moveInfos.Select(x => x.TargetObject.Id));
+            var moveList = moves.ToList();
+            var movingClipIds = new HashSet<string>(moveList.Select(x => x.Clip.Id));
 
-            foreach (var group in moveInfos.GroupBy(x => x.TargetLayer))
+            foreach (var group in moveList.GroupBy(x => x.TargetLayer))
             {
                 // 既存クリップ（移動対象を除外）の区間
                 var ranges = group.Key.Objects

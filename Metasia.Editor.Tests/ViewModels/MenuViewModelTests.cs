@@ -13,6 +13,7 @@ using Metasia.Editor.Models.Plugins;
 using Metasia.Editor.Models.ProjectGenerate;
 using Metasia.Editor.Plugin;
 using Metasia.Editor.Services;
+using Metasia.Editor.Services.Editing;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Services.PluginService;
 using Metasia.Editor.ViewModels;
@@ -119,7 +120,7 @@ public class MenuViewModelTests
             new FakeFileDialogService(),
             new FakePlaybackState(),
             projectState,
-            editCommandManager,
+            new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()),
             new FakeNewProjectViewModelFactory(),
             new DummyOutputViewModelFactory(),
             new DummyProjectSettingsViewModelFactory(),

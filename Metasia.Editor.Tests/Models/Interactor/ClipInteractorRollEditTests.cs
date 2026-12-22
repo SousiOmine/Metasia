@@ -3,8 +3,13 @@ using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using NUnit.Framework;
 using Metasia.Core.Objects;
+using System.IO;
 using Metasia.Core.Objects.Clips;
+using Metasia.Core.Project;
+using Metasia.Editor.Models.FileSystem;
+using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Models.Interactor;
+using Metasia.Editor.Services.Editing;
 
 namespace Metasia.Editor.Tests.Models.Interactor
 {
@@ -223,62 +228,51 @@ namespace Metasia.Editor.Tests.Models.Interactor
 
         #endregion
 
-        #region CreateRollEditCommand
-
         [Test]
-        public void CreateRollEditCommand_Execute_UpdatesBothClips()
+        public void RollEdit_ResizesBothClipsAndUndoRedoRestores()
         {
-            var command = ClipInteractor.CreateRollEditCommand(
-                _clipA, 0, 0, 49, 59,
-                _clipB, 50, 60, 99, 99);
+            var state = new ProjectState();
+            try
+            {
+                var timeline = new TimelineObject("timeline");
+                timeline.Layers.Add(_layer);
+                var project = new MetasiaEditorProject(
+                    new DirectoryEntity(Path.GetTempPath()),
+                    new MetasiaProjectFile
+                    {
+                        RootTimelineId = timeline.Id,
+                        Framerate = 24,
+                        Resolution = new VideoResolution { Width = 1280, Height = 720 },
+                        AudioSamplingRate = 48000,
+                        AudioChannels = 2,
+                        AudioChannelLayout = "Stereo"
+                    });
+                project.Timelines.Add(timeline);
+                state.LoadProjectAsync(project).GetAwaiter().GetResult();
+                var editCommandManager = new EditCommandManager(state);
+                var editingService = new EditingService(editCommandManager, state, new Metasia.Core.Xml.TypeRegistry());
 
-            command.Execute();
+                editingService.Edit("ロールエディット", session =>
+                {
+                    session.ResizeClip(_clipA, 0, 59);
+                    session.ResizeClip(_clipB, 60, 99);
+                });
 
-            Assert.That(_clipA.StartFrame, Is.EqualTo(0));
-            Assert.That(_clipA.EndFrame, Is.EqualTo(59));
-            Assert.That(_clipB.StartFrame, Is.EqualTo(60));
-            Assert.That(_clipB.EndFrame, Is.EqualTo(99));
+                Assert.That(_clipA.EndFrame, Is.EqualTo(59));
+                Assert.That(_clipB.StartFrame, Is.EqualTo(60));
+
+                editingService.Undo();
+                Assert.That(_clipA.EndFrame, Is.EqualTo(49));
+                Assert.That(_clipB.StartFrame, Is.EqualTo(50));
+
+                editingService.Redo();
+                Assert.That(_clipA.EndFrame, Is.EqualTo(59));
+                Assert.That(_clipB.StartFrame, Is.EqualTo(60));
+            }
+            finally
+            {
+                state.Dispose();
+            }
         }
-
-        [Test]
-        public void CreateRollEditCommand_Undo_RestoresBothClips()
-        {
-            var command = ClipInteractor.CreateRollEditCommand(
-                _clipA, 0, 0, 49, 59,
-                _clipB, 50, 60, 99, 99);
-
-            command.Execute();
-            command.Undo();
-
-            Assert.That(_clipA.StartFrame, Is.EqualTo(0));
-            Assert.That(_clipA.EndFrame, Is.EqualTo(49));
-            Assert.That(_clipB.StartFrame, Is.EqualTo(50));
-            Assert.That(_clipB.EndFrame, Is.EqualTo(99));
-        }
-
-        [Test]
-        public void CreateRollEditCommand_ExecuteUndoRedo_WorksCorrectly()
-        {
-            var command = ClipInteractor.CreateRollEditCommand(
-                _clipA, 0, 0, 49, 59,
-                _clipB, 50, 60, 99, 99);
-
-            // Execute
-            command.Execute();
-            Assert.That(_clipA.EndFrame, Is.EqualTo(59));
-            Assert.That(_clipB.StartFrame, Is.EqualTo(60));
-
-            // Undo
-            command.Undo();
-            Assert.That(_clipA.EndFrame, Is.EqualTo(49));
-            Assert.That(_clipB.StartFrame, Is.EqualTo(50));
-
-            // Redo (Execute again)
-            command.Execute();
-            Assert.That(_clipA.EndFrame, Is.EqualTo(59));
-            Assert.That(_clipB.StartFrame, Is.EqualTo(60));
-        }
-
-        #endregion
     }
 }

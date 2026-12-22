@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.States;
 
 namespace Metasia.Editor.ViewModels.Timeline
@@ -18,7 +19,7 @@ namespace Metasia.Editor.ViewModels.Timeline
     public class LayerButtonViewModel : ViewModelBase
     {
         private readonly LayerObject _targetLayerObject;
-        private readonly IEditCommandManager _editCommandManager;
+        private readonly IEditingService _editingService;
         private readonly IProjectState _projectState;
         private readonly ISelectionState _selectionState;
         private bool _disposed;
@@ -49,17 +50,16 @@ namespace Metasia.Editor.ViewModels.Timeline
 
         private string _buttonText = "Layer";
 
-        public LayerButtonViewModel(LayerObject targetLayerObject, IEditCommandManager editCommandManager, IProjectState projectState, ISelectionState selectionState)
+        public LayerButtonViewModel(LayerObject targetLayerObject, IEditingService editingService, IProjectState projectState, ISelectionState selectionState)
         {
             _targetLayerObject = targetLayerObject;
-            _editCommandManager = editCommandManager;
+            _editingService = editingService;
             _projectState = projectState;
             _selectionState = selectionState;
 
             ButtonClick = ReactiveCommand.Create(() =>
             {
-                var command = new LayerIsActiveChangeCommand(_targetLayerObject, !_targetLayerObject.IsActive);
-                _editCommandManager.Execute(command);
+                _editingService.Edit("レイヤーの有効状態を変更", session => session.SetLayerActive(_targetLayerObject, !_targetLayerObject.IsActive));
             });
 
             ButtonText = targetLayerObject.Name;

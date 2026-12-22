@@ -16,20 +16,17 @@ namespace Metasia.Editor.ViewModels
     {
         public ObservableCollection<ClipSettingPaneViewModel> ClipSettingPanes { get; set; } = new();
 
-        private readonly IEditCommandManager _editCommandManager;
         private string _testCharacters = String.Empty;
         private readonly ISelectionState _selectionState;
         private readonly IProjectState _projectState;
         private readonly IClipSettingPaneViewModelFactory _clipSettingPaneViewModelFactory;
-        public InspectorViewModel(ISelectionState selectionState, IProjectState projectState, IEditCommandManager editCommandManager, IClipSettingPaneViewModelFactory clipSettingPaneViewModelFactory)
+        public InspectorViewModel(ISelectionState selectionState, IProjectState projectState, IClipSettingPaneViewModelFactory clipSettingPaneViewModelFactory)
         {
             ArgumentNullException.ThrowIfNull(selectionState);
             ArgumentNullException.ThrowIfNull(projectState);
-            ArgumentNullException.ThrowIfNull(editCommandManager);
             ArgumentNullException.ThrowIfNull(clipSettingPaneViewModelFactory);
             _selectionState = selectionState;
             _projectState = projectState;
-            _editCommandManager = editCommandManager;
             _clipSettingPaneViewModelFactory = clipSettingPaneViewModelFactory;
             PlayerChanged();
 

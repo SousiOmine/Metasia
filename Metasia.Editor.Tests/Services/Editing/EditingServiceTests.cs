@@ -770,6 +770,117 @@ public class EditingServiceTests
     }
 
     [Test]
+    public void VisualEffectOperations_AddMoveActivateRemoveAndUndo()
+    {
+        var text = new TextClip();
+        var first = new FlipEffect();
+        var second = new FlipEffect();
+
+        _editingService.Edit("視覚エフェクトを追加", session =>
+        {
+            session.AddVisualEffect(text, first);
+            session.AddVisualEffect(text, second);
+        });
+        Assert.That(text.VisualEffects, Is.EqualTo(new[] { first, second }));
+
+        _editingService.Edit("視覚エフェクトを移動", session => session.MoveVisualEffect(text, first, 1));
+        Assert.That(text.VisualEffects, Is.EqualTo(new[] { second, first }));
+
+        _editingService.Edit("有効状態を変更", session => session.SetVisualEffectActive(text, first, false));
+        Assert.That(first.IsActive, Is.False);
+
+        _editingService.Edit("視覚エフェクトを削除", session => session.RemoveVisualEffect(text, first));
+        Assert.That(text.VisualEffects, Is.EqualTo(new[] { second }));
+
+        _editingService.Undo();
+        Assert.That(text.VisualEffects, Is.EqualTo(new[] { second, first }));
+        Assert.That(first.IsActive, Is.False);
+
+        _editingService.Undo();
+        Assert.That(first.IsActive, Is.True);
+        _editingService.Undo();
+        Assert.That(text.VisualEffects, Is.EqualTo(new[] { first, second }));
+        _editingService.Undo();
+        Assert.That(text.VisualEffects, Is.Empty);
+    }
+
+    [Test]
+    public void AudioEffectOperations_AddSetActiveRemoveAndUndo()
+    {
+        var audio = new Metasia.Core.Objects.Clips.AudioObject();
+        var effect = new Metasia.Core.Objects.AudioEffects.VolumeFadeEffect();
+
+        _editingService.Edit("音声エフェクトを追加", session => session.AddAudioEffect(audio, effect));
+        Assert.That(audio.AudioEffects, Is.EqualTo(new[] { effect }));
+
+        _editingService.Edit("有効状態を変更", session => session.SetAudioEffectActive(audio, effect, false));
+        Assert.That(effect.IsActive, Is.False);
+
+        _editingService.Edit("音声エフェクトを削除", session => session.RemoveAudioEffect(audio, effect));
+        Assert.That(audio.AudioEffects, Is.Empty);
+
+        _editingService.Undo();
+        Assert.That(audio.AudioEffects, Is.EqualTo(new[] { effect }));
+        _editingService.Undo();
+        Assert.That(effect.IsActive, Is.True);
+    }
+
+    [Test]
+    public void EffectOperations_WithEffectNotInTarget_Throw()
+    {
+        var text = new TextClip();
+        var effect = new FlipEffect();
+
+        Assert.Throws<ArgumentException>(() => _editingService.Edit("編集", session => session.RemoveVisualEffect(text, effect)));
+        Assert.Throws<ArgumentException>(() => _editingService.Edit("編集", session => session.MoveVisualEffect(text, effect, 0)));
+        Assert.Throws<ArgumentException>(() => _editingService.Edit("編集", session => session.SetVisualEffectActive(text, effect, false)));
+    }
+
+    [Test]
+    public void AddLayer_AddsLayerToTimelineAndUndoRemoves()
+    {
+        var addedLayer = new LayerObject("Layer3", "Layer 3");
+
+        _editingService.Edit("レイヤーの追加", session => session.AddLayer(_timeline, addedLayer));
+
+        Assert.That(_timeline.Layers, Does.Contain(addedLayer));
+        _editingService.Undo();
+        Assert.That(_timeline.Layers, Does.Not.Contain(addedLayer));
+
+        Assert.Throws<ArgumentException>(() =>
+            _editingService.Edit("レイヤーの追加", session => session.AddLayer(_timeline, _layer)));
+    }
+
+    [Test]
+    public void SetLayerActive_ChangesLayerAndUndoRestores()
+    {
+        _editingService.Edit("レイヤーの有効状態を変更", session => session.SetLayerActive(_layer, false));
+
+        Assert.That(_layer.IsActive, Is.False);
+        _editingService.Undo();
+        Assert.That(_layer.IsActive, Is.True);
+
+        var foreignLayer = new LayerObject("Foreign", "Foreign");
+        Assert.Throws<ArgumentException>(() =>
+            _editingService.Edit("編集", session => session.SetLayerActive(foreignLayer, false)));
+    }
+
+    [Test]
+    public void SetTimelineSelectionRange_ChangesRangeAndUndoRestores()
+    {
+        int originalStart = _timeline.SelectionStart;
+        int originalEnd = _timeline.SelectionEnd;
+
+        _editingService.Edit("選択範囲を変更", session => session.SetTimelineSelectionRange(_timeline, 10, 50));
+
+        Assert.That(_timeline.SelectionStart, Is.EqualTo(10));
+        Assert.That(_timeline.SelectionEnd, Is.EqualTo(50));
+        _editingService.Undo();
+        Assert.That(_timeline.SelectionStart, Is.EqualTo(originalStart));
+        Assert.That(_timeline.SelectionEnd, Is.EqualTo(originalEnd));
+    }
+
+    [Test]
     public void PreviewEdit_AppliesWithoutHistoryAndCancelPreviewRestores()
     {
         var clip = new TextClip { Contents = "before" };
