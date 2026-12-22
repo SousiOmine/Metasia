@@ -7,7 +7,7 @@ namespace Metasia.Editor.Abstractions.Types;
 /// <summary>
 /// 組み込み型とプラグイン型を共通に扱う型カタログ。
 /// 型IDは「プレフィックス:識別子」で、組み込み型はmetasia/core、プラグイン型はプラグイン識別子を使う。
-/// 一覧と生成はUIスレッドで行う。
+/// 一覧と生成は複数のスレッドから呼べる。
 /// </summary>
 public interface ITypeCatalog
 {

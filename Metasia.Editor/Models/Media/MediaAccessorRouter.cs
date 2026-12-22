@@ -21,8 +21,9 @@ public class MediaAccessorRouter : IImageFileAccessor, IVideoFileAccessor, IAudi
     public const string StdInputAccessorId = "builtin.stdinput";
     public const string StdInputAccessorDisplayName = "Standard Input";
 
+    private readonly object _accessorLock = new();
     private readonly List<RegisteredAccessor> _registeredAccessors = [];
-    private readonly List<RegisteredAccessor> _orderedAccessors = [];
+    private volatile RegisteredAccessor[] _orderedAccessors = [];
     private readonly List<string> _lastPriorityOrder = [];
     private static readonly TimeSpan FailureLogInterval = TimeSpan.FromSeconds(30);
     private const int MaxFailureLogEntries = 1024;
@@ -319,50 +320,62 @@ public class MediaAccessorRouter : IImageFileAccessor, IVideoFileAccessor, IAudi
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
         ArgumentNullException.ThrowIfNull(accessor);
 
-        var existingIndex = _registeredAccessors.FindIndex(x => string.Equals(x.Id, id, StringComparison.Ordinal));
-        if (existingIndex >= 0)
+        lock (_accessorLock)
         {
-            _registeredAccessors[existingIndex] = new RegisteredAccessor(id, displayName, accessor);
-        }
-        else
-        {
-            _registeredAccessors.Add(new RegisteredAccessor(id, displayName, accessor));
-        }
+            var existingIndex = _registeredAccessors.FindIndex(x => string.Equals(x.Id, id, StringComparison.Ordinal));
+            if (existingIndex >= 0)
+            {
+                _registeredAccessors[existingIndex] = new RegisteredAccessor(id, displayName, accessor);
+            }
+            else
+            {
+                _registeredAccessors.Add(new RegisteredAccessor(id, displayName, accessor));
+            }
 
-        RebuildOrderedAccessors();
+            RebuildOrderedAccessors();
+        }
     }
 
     public void UnregisterAccessor(string id)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
 
-        var removed = _registeredAccessors.RemoveAll(x => string.Equals(x.Id, id, StringComparison.Ordinal));
-        if (removed > 0)
+        lock (_accessorLock)
         {
-            RebuildOrderedAccessors();
+            var removed = _registeredAccessors.RemoveAll(x => string.Equals(x.Id, id, StringComparison.Ordinal));
+            if (removed > 0)
+            {
+                RebuildOrderedAccessors();
+            }
         }
     }
 
     public void ApplyPriorityOrder(IReadOnlyList<string>? orderedIds)
     {
-        _lastPriorityOrder.Clear();
-        if (orderedIds is not null)
+        lock (_accessorLock)
         {
-            _lastPriorityOrder.AddRange(orderedIds);
-        }
+            _lastPriorityOrder.Clear();
+            if (orderedIds is not null)
+            {
+                _lastPriorityOrder.AddRange(orderedIds);
+            }
 
-        RebuildOrderedAccessors();
+            RebuildOrderedAccessors();
+        }
     }
 
     public IReadOnlyList<MediaAccessorInfo> GetRegisteredAccessorInfos()
     {
-        return new ReadOnlyCollection<MediaAccessorInfo>(
-            _registeredAccessors.Select(x => new MediaAccessorInfo(x.Id, x.DisplayName)).ToList());
+        lock (_accessorLock)
+        {
+            return new ReadOnlyCollection<MediaAccessorInfo>(
+                _registeredAccessors.Select(x => new MediaAccessorInfo(x.Id, x.DisplayName)).ToList());
+        }
     }
 
     private void RebuildOrderedAccessors()
     {
-        _orderedAccessors.Clear();
+        var ordered = new List<RegisteredAccessor>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var byId = _registeredAccessors.ToDictionary(x => x.Id, x => x, StringComparer.Ordinal);
 
@@ -375,7 +388,7 @@ public class MediaAccessorRouter : IImageFileAccessor, IVideoFileAccessor, IAudi
 
             if (byId.TryGetValue(id, out var accessor))
             {
-                _orderedAccessors.Add(accessor);
+                ordered.Add(accessor);
             }
         }
 
@@ -383,9 +396,11 @@ public class MediaAccessorRouter : IImageFileAccessor, IVideoFileAccessor, IAudi
         {
             if (seen.Add(accessor.Id))
             {
-                _orderedAccessors.Add(accessor);
+                ordered.Add(accessor);
             }
         }
+
+        _orderedAccessors = ordered.ToArray();
     }
 
     private sealed record RegisteredAccessor(string Id, string DisplayName, IMediaAccessor Accessor);

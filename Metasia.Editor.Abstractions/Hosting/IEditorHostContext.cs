@@ -9,6 +9,11 @@ using Metasia.Editor.Abstractions.Types;
 
 namespace Metasia.Editor.Abstractions.Hosting;
 
+/// <summary>
+/// プラグインに渡すホストのサービス群。
+/// 各サービスのスレッド要件に従うこと。プラグインの初期化はUIスレッド以外のスレッドで実行される。
+/// UIスレッドでの利用が明記されているサービスは、プラグイン自身がUIスレッドへディスパッチしてから呼ぶこと。
+/// </summary>
 public interface IEditorHostContext
 {
     ISelectionState SelectionState { get; }

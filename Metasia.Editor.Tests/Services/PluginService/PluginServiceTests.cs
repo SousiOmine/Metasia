@@ -299,7 +299,8 @@ public class PluginServiceTests
         Func<Task<IEnumerable<IEditorPlugin>>>? pluginLoader = null,
         TimeSpan? pluginInitializationTimeout = null,
         IProjectState? projectState = null,
-        ISettingsService? settingsService = null)
+        ISettingsService? settingsService = null,
+        Action<IEditorPlugin>? pluginUnloader = null)
     {
         projectState ??= new ProjectState();
         var editCommandManager = new EditCommandManager(projectState);
@@ -317,7 +318,8 @@ public class PluginServiceTests
             new NotificationService(),
             pluginLoader,
             pluginInitializationTimeout: pluginInitializationTimeout,
-            settingsService: settingsService);
+            settingsService: settingsService,
+            pluginUnloader: pluginUnloader);
     }
 
     private static void InvokePrivateRegisterMediaInputPlugins(EditorPluginService service)
@@ -395,6 +397,45 @@ public class PluginServiceTests
         {
             IsDisposed = true;
             return ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class SynchronizationContextCapturingPlugin : FakeEditorPlugin
+    {
+        public SynchronizationContextCapturingPlugin(string id, string name)
+            : base(id, name)
+        {
+        }
+
+        public SynchronizationContext? InitializeSynchronizationContext { get; private set; }
+        public bool Initialized { get; private set; }
+
+        public override ValueTask InitializeAsync(IEditorHostContext hostContext, CancellationToken cancellationToken)
+        {
+            InitializeSynchronizationContext = SynchronizationContext.Current;
+            Initialized = true;
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class SynchronouslyBlockingPlugin : FakeEditorPlugin
+    {
+        private readonly ManualResetEventSlim _release = new(false);
+
+        public SynchronouslyBlockingPlugin(string id, string name)
+            : base(id, name)
+        {
+        }
+
+        public override ValueTask InitializeAsync(IEditorHostContext hostContext, CancellationToken cancellationToken)
+        {
+            _release.Wait();
+            return ValueTask.CompletedTask;
+        }
+
+        public void Release()
+        {
+            _release.Set();
         }
     }
 
@@ -517,6 +558,113 @@ public class PluginServiceTests
 
         Assert.That(service.EditorPlugins, Is.EqualTo(new IEditorPlugin[] { plugin }));
         Assert.That(plugin.IsInitialized, Is.True);
+    }
+
+    [Test]
+    public async Task LoadPluginsAsync_RunsInitializeOffCallerSynchronizationContext()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var plugin = new SynchronizationContextCapturingPlugin("plugin.a", "Plugin A");
+        var service = CreateService(
+            router,
+            new TypeRegistry(),
+            () => Task.FromResult<IEnumerable<IEditorPlugin>>([plugin]));
+        var previousContext = SynchronizationContext.Current;
+        var callerContext = new SynchronizationContext();
+        SynchronizationContext.SetSynchronizationContext(callerContext);
+        try
+        {
+            await service.LoadPluginsAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previousContext);
+        }
+
+        Assert.That(plugin.InitializeSynchronizationContext, Is.Null);
+        Assert.That(plugin.Initialized, Is.True);
+    }
+
+    [Test]
+    public async Task LoadPluginsAsync_TimesOutSynchronouslyBlockingPluginWithoutBlockingCaller()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var plugin = new SynchronouslyBlockingPlugin("plugin.blocking", "Blocking Plugin");
+        var unloaded = new List<IEditorPlugin>();
+        var service = CreateService(
+            router,
+            new TypeRegistry(),
+            () => Task.FromResult<IEnumerable<IEditorPlugin>>([plugin]),
+            TimeSpan.FromMilliseconds(50),
+            pluginUnloader: unloaded.Add);
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+        try
+        {
+            await service.LoadPluginsAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            stopwatch.Stop();
+
+            Assert.That(stopwatch.Elapsed, Is.LessThan(TimeSpan.FromSeconds(2)));
+            Assert.That(service.EditorPlugins, Is.Empty);
+            Assert.That(service.PluginLoadErrors, Has.Some.Message.Contains("タイムアウト"));
+            Assert.That(plugin.IsDisposed, Is.False);
+        }
+        finally
+        {
+            plugin.Release();
+        }
+
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(2);
+        while (!plugin.IsDisposed && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10);
+        }
+        Assert.That(plugin.IsDisposed, Is.True);
+        Assert.That(unloaded, Is.EqualTo(new IEditorPlugin[] { plugin }));
+    }
+
+    [Test]
+    public async Task DisposeAsync_InvokesPluginUnloadCallback()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var plugin = new FakeEditorPlugin("plugin.a", "Plugin A");
+        var unloaded = new List<IEditorPlugin>();
+        var service = CreateService(
+            router,
+            new TypeRegistry(),
+            () => Task.FromResult<IEnumerable<IEditorPlugin>>([plugin]),
+            pluginUnloader: unloaded.Add);
+
+        await service.LoadPluginsAsync();
+        await service.DisposeAsync();
+
+        Assert.That(unloaded, Is.EqualTo(new IEditorPlugin[] { plugin }));
+    }
+
+    [Test]
+    public async Task DisposeAsync_CanBeCalledTwice_AndRejectsLaterLoads()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var service = CreateService(router, new TypeRegistry());
+
+        await service.DisposeAsync();
+        await service.DisposeAsync();
+
+        var threwObjectDisposed = false;
+        try
+        {
+            await service.LoadPluginsAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            threwObjectDisposed = true;
+        }
+
+        Assert.That(threwObjectDisposed, Is.True);
     }
 
     [Test]

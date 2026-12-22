@@ -7,6 +7,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Metasia.Core.Attributes;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Parameters;
@@ -21,7 +22,7 @@ public class FontParamValueChangeCommand : IEditCommand
 
     private readonly IEnumerable<FontParamValueChangeInfo> _changeInfos;
 
-    private static readonly ConcurrentDictionary<(Type Type, string Identifier), PropertyInfo?> PropertyCache = new();
+    private static readonly ConditionalWeakTable<Type, ConcurrentDictionary<string, PropertyInfo?>> PropertyCache = new();
 
     public FontParamValueChangeCommand(IEnumerable<FontParamValueChangeInfo> changeInfos)
     {
@@ -61,11 +62,11 @@ public class FontParamValueChangeCommand : IEditCommand
 
     private static PropertyInfo? ResolveProperty(IMetasiaObject target, string propertyIdentifier)
     {
-        var key = (target.GetType(), propertyIdentifier);
-        return PropertyCache.GetOrAdd(key, static tuple =>
+        var type = target.GetType();
+        var cache = PropertyCache.GetOrCreateValue(type);
+        return cache.GetOrAdd(propertyIdentifier, static (identifier, currentType) =>
         {
-            var (type, identifier) = tuple;
-            foreach (var property in type.GetProperties())
+            foreach (var property in currentType.GetProperties())
             {
                 if (property.PropertyType != typeof(MetaFontParam))
                 {
@@ -84,6 +85,6 @@ public class FontParamValueChangeCommand : IEditCommand
             }
 
             return null;
-        });
+        }, type);
     }
 }
