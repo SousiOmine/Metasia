@@ -305,6 +305,35 @@ public class MetasiaObjectXmlSerializerTests
         Assert.That(effectElement.Element("PluginGain")?.Attribute("Value")?.Value, Is.EqualTo("6"));
     }
 
+    [Test]
+    public void Serialize_TimelineWithShapeClip_WritesAttributeIdentifierTypeId()
+    {
+        var timeline = new TimelineObject("timeline_id");
+        var layer = new LayerObject("layer_id", "Layer");
+        layer.Objects.Add(new ShapeObject("shape_id"));
+        timeline.Layers.Add(layer);
+
+        string xml = MetasiaObjectXmlSerializer.Serialize(timeline);
+        var clipElement = XDocument.Parse(xml).Descendants("ClipObject").Single();
+
+        Assert.That(clipElement.Attribute("typeId")?.Value, Is.EqualTo("metasia/core:Shape"));
+    }
+
+    [Test]
+    public void Deserialize_TimelineWithLegacyShapeObjectTypeId_LoadsShapeObject()
+    {
+        var timeline = new TimelineObject("timeline_id");
+        var layer = new LayerObject("layer_id", "Layer");
+        layer.Objects.Add(new ShapeObject("shape_id"));
+        timeline.Layers.Add(layer);
+
+        string xml = MetasiaObjectXmlSerializer.Serialize(timeline).Replace("metasia/core:Shape", "metasia/core:ShapeObject");
+
+        var deserialized = MetasiaObjectXmlSerializer.Deserialize<TimelineObject>(xml);
+
+        Assert.That(deserialized.Layers[0].Objects[0], Is.InstanceOf<ShapeObject>());
+    }
+
     // nullオブジェクトをシリアライズしようとしたときの例外処理テスト
     // 意図: nullオブジェクトをシリアライズした場合にArgumentNullExceptionがスローされることを確認
     [Test]

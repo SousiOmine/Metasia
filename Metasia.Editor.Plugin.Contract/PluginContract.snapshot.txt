@@ -389,8 +389,10 @@ PROPERTY|Metasia.Editor.Abstractions.Editing.ClipMove|Metasia.Core.Objects.Layer
 PROPERTY|Metasia.Editor.Abstractions.Editing.ClipMove|System.Int32|NewEndFrame|get|none
 PROPERTY|Metasia.Editor.Abstractions.Editing.ClipMove|System.Int32|NewStartFrame|get|none
 TYPE|Metasia.Editor.Abstractions.Editing.IEditSession|base=none|interfaces=
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|Metasia.Core.Objects.AudioEffects.AudioEffectBase|AddAudioEffect(Metasia.Core.Objects.IAudible target,System.String typeId)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|Metasia.Core.Objects.Clips.ClipObject|AddClip(Metasia.Core.Objects.LayerObject layer,Metasia.Core.Objects.Clips.ClipObject clip)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|Metasia.Core.Objects.Clips.ClipObject|AddClip(Metasia.Core.Objects.LayerObject layer,System.String typeId,System.Int32 startFrame,System.Int32 endFrame)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|Metasia.Core.Objects.VisualEffects.VisualEffectBase|AddVisualEffect(Metasia.Core.Objects.IRenderable target,System.String typeId)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|AddAudioEffect(Metasia.Core.Objects.IAudible target,Metasia.Core.Objects.AudioEffects.AudioEffectBase effect)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|AddLayer(Metasia.Core.Objects.TimelineObject timeline,Metasia.Core.Objects.LayerObject layer)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|AddNumberPoint(Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double> param,Metasia.Core.Coordinate.CoordPoint point)
@@ -446,6 +448,7 @@ PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.A
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.States.IPlaybackState|PlaybackState|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.States.ISelectionState|SelectionState|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|TimelineViewStateStore|get|none
+PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Types.ITypeCatalog|TypeCatalog|get|none
 TYPE|Metasia.Editor.Abstractions.Logging.IPluginLogger|base=none|interfaces=
 METHOD|Metasia.Editor.Abstractions.Logging.IPluginLogger|public|System.Void|Debug(System.String message)
 METHOD|Metasia.Editor.Abstractions.Logging.IPluginLogger|public|System.Void|Error(System.String message,System.Exception exception)
@@ -525,6 +528,24 @@ METHOD|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|public|Metasia
 METHOD|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|public|System.Boolean|Contains(System.String timelineId)
 METHOD|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|public|System.Void|Clear()
 METHOD|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|public|System.Void|Remove(System.String timelineId)
+TYPE|Metasia.Editor.Abstractions.Types.ITypeCatalog|base=none|interfaces=
+METHOD|Metasia.Editor.Abstractions.Types.ITypeCatalog|public|Metasia.Core.Objects.AudioEffects.AudioEffectBase|CreateAudioEffect(System.String typeId)
+METHOD|Metasia.Editor.Abstractions.Types.ITypeCatalog|public|Metasia.Core.Objects.Clips.ClipObject|CreateClip(System.String typeId)
+METHOD|Metasia.Editor.Abstractions.Types.ITypeCatalog|public|Metasia.Core.Objects.VisualEffects.VisualEffectBase|CreateVisualEffect(System.String typeId)
+METHOD|Metasia.Editor.Abstractions.Types.ITypeCatalog|public|Metasia.Editor.Abstractions.Types.TypeCatalogEntry|Find(System.String typeId)
+METHOD|Metasia.Editor.Abstractions.Types.ITypeCatalog|public|System.Collections.Generic.IReadOnlyList`1<Metasia.Editor.Abstractions.Types.TypeCatalogEntry>|GetTypes()
+METHOD|Metasia.Editor.Abstractions.Types.ITypeCatalog|public|System.Collections.Generic.IReadOnlyList`1<Metasia.Editor.Abstractions.Types.TypeCatalogEntry>|GetTypes(Metasia.Editor.Abstractions.Types.TypeKind kind)
+TYPE|Metasia.Editor.Abstractions.Types.TypeCatalogEntry|base=System.Object|interfaces=
+CTOR|Metasia.Editor.Abstractions.Types.TypeCatalogEntry|public(System.String typeId,Metasia.Editor.Abstractions.Types.TypeKind kind,System.String displayName,System.String pluginIdentifier)
+PROPERTY|Metasia.Editor.Abstractions.Types.TypeCatalogEntry|Metasia.Editor.Abstractions.Types.TypeKind|Kind|get|none
+PROPERTY|Metasia.Editor.Abstractions.Types.TypeCatalogEntry|System.String|DisplayName|get|none
+PROPERTY|Metasia.Editor.Abstractions.Types.TypeCatalogEntry|System.String|PluginIdentifier|get|none
+PROPERTY|Metasia.Editor.Abstractions.Types.TypeCatalogEntry|System.String|TypeId|get|none
+TYPE|Metasia.Editor.Abstractions.Types.TypeKind|base=System.Enum|interfaces=System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable
+FIELD|Metasia.Editor.Abstractions.Types.TypeKind|public|Metasia.Editor.Abstractions.Types.TypeKind|AudioEffect
+FIELD|Metasia.Editor.Abstractions.Types.TypeKind|public|Metasia.Editor.Abstractions.Types.TypeKind|Clip
+FIELD|Metasia.Editor.Abstractions.Types.TypeKind|public|Metasia.Editor.Abstractions.Types.TypeKind|VisualEffect
+FIELD|Metasia.Editor.Abstractions.Types.TypeKind|public|System.Int32|value__
 TYPE|Metasia.Editor.Plugin.IAudioEffectTypeProvider|base=none|interfaces=Metasia.Editor.Plugin.IEditorPlugin,System.IAsyncDisposable
 METHOD|Metasia.Editor.Plugin.IAudioEffectTypeProvider|public|System.Collections.Generic.IEnumerable`1<System.Type>|GetAudioEffectTypes()
 TYPE|Metasia.Editor.Plugin.IClipTypeProvider|base=none|interfaces=Metasia.Editor.Plugin.IEditorPlugin,System.IAsyncDisposable

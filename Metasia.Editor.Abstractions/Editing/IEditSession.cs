@@ -32,11 +32,11 @@ public interface IEditSession
 
     /// <summary>
     /// 型IDからクリップを生成してレイヤーへ追加する。
-    /// 型IDはTypeRegistryに登録されたものを使う。
+    /// 型IDは型カタログに登録されたものを使う。例: metasia/core:Text
     /// 生成したクリップには新しいIdを割り当て、開始フレームと終了フレームを設定する。
     /// </summary>
     /// <param name="layer">追加先のレイヤー。現在のタイムラインに属している必要がある</param>
-    /// <param name="typeId">生成するクリップの型ID。例: metasia/core:Text</param>
+    /// <param name="typeId">生成するクリップの型ID</param>
     /// <param name="startFrame">開始フレーム</param>
     /// <param name="endFrame">終了フレーム</param>
     /// <returns>生成して追加したクリップ</returns>
@@ -240,6 +240,16 @@ public interface IEditSession
     void SetVisualEffectActive(IRenderable target, VisualEffectBase effect, bool isActive);
 
     /// <summary>
+    /// 型IDから視覚エフェクトを生成して対象へ追加する。
+    /// 型IDは型カタログに登録されたものを使う。例: metasia/core:FlipEffect
+    /// 生成したエフェクトには新しいIdを割り当てる。
+    /// </summary>
+    /// <param name="target">追加先のオブジェクト</param>
+    /// <param name="typeId">生成する視覚エフェクトの型ID</param>
+    /// <returns>生成して追加したエフェクト</returns>
+    VisualEffectBase AddVisualEffect(IRenderable target, string typeId);
+
+    /// <summary>
     /// 音声エフェクトを対象へ追加する。
     /// </summary>
     /// <param name="target">追加先のオブジェクト</param>
@@ -268,6 +278,16 @@ public interface IEditSession
     /// <param name="effect">対象のエフェクト。targetに含まれている必要がある</param>
     /// <param name="isActive">変更後の有効状態</param>
     void SetAudioEffectActive(IAudible target, AudioEffectBase effect, bool isActive);
+
+    /// <summary>
+    /// 型IDから音声エフェクトを生成して対象へ追加する。
+    /// 型IDは型カタログに登録されたものを使う。例: metasia/core:VolumeFadeEffect
+    /// 生成したエフェクトには新しいIdを割り当てる。
+    /// </summary>
+    /// <param name="target">追加先のオブジェクト</param>
+    /// <param name="typeId">生成する音声エフェクトの型ID</param>
+    /// <returns>生成して追加したエフェクト</returns>
+    AudioEffectBase AddAudioEffect(IAudible target, string typeId);
 
     /// <summary>
     /// タイムラインへレイヤーを追加する。

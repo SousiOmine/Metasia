@@ -15,6 +15,7 @@ using Metasia.Core.Sounds;
 using Metasia.Core.Xml;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
+using Metasia.Editor.Abstractions.Types;
 using Metasia.Editor.Models;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Projects;
@@ -112,7 +113,6 @@ internal sealed class EditSession : IEditSession
         }
 
         ClipObject clip = CreateClip(typeId);
-        clip.Id = Guid.NewGuid().ToString();
         clip.StartFrame = startFrame;
         clip.EndFrame = endFrame;
         ExecuteCommand(new AddClipCommand(layer, clip));
@@ -425,6 +425,19 @@ internal sealed class EditSession : IEditSession
         ExecuteCommand(new VisualEffectAddCommand(target, effect));
     }
 
+    public VisualEffectBase AddVisualEffect(IRenderable target, string typeId)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentException.ThrowIfNullOrWhiteSpace(typeId);
+
+        VisualEffectBase effect = TypeCatalogSupport.Create<VisualEffectBase>(
+            TypeCatalogSupport.ResolveType(_typeRegistry, typeId, TypeKind.VisualEffect),
+            typeId);
+        ExecuteCommand(new VisualEffectAddCommand(target, effect));
+        return effect;
+    }
+
     public void RemoveVisualEffect(IRenderable target, VisualEffectBase effect)
     {
         EnsureActive();
@@ -475,6 +488,19 @@ internal sealed class EditSession : IEditSession
             throw new ArgumentException("指定したエフェクトはすでに追加されています。", nameof(effect));
         }
         ExecuteCommand(new AudioEffectAddCommand(target, effect));
+    }
+
+    public AudioEffectBase AddAudioEffect(IAudible target, string typeId)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentException.ThrowIfNullOrWhiteSpace(typeId);
+
+        AudioEffectBase effect = TypeCatalogSupport.Create<AudioEffectBase>(
+            TypeCatalogSupport.ResolveType(_typeRegistry, typeId, TypeKind.AudioEffect),
+            typeId);
+        ExecuteCommand(new AudioEffectAddCommand(target, effect));
+        return effect;
     }
 
     public void RemoveAudioEffect(IAudible target, AudioEffectBase effect)
@@ -555,31 +581,9 @@ internal sealed class EditSession : IEditSession
 
     private ClipObject CreateClip(string typeId)
     {
-        Type? type = _typeRegistry.GetType(typeId);
-        if (type is null)
-        {
-            throw new ArgumentException($"型ID '{typeId}' は登録されていません。", nameof(typeId));
-        }
-        if (!typeof(ClipObject).IsAssignableFrom(type) || type.IsAbstract || !type.IsClass)
-        {
-            throw new ArgumentException($"型ID '{typeId}' は生成できるクリップ型ではありません。", nameof(typeId));
-        }
-
-        object? instance;
-        try
-        {
-            instance = Activator.CreateInstance(type);
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationException($"型ID '{typeId}' のクリップを生成できませんでした。{ex.Message}", ex);
-        }
-
-        if (instance is not ClipObject clip)
-        {
-            throw new InvalidOperationException($"型ID '{typeId}' のクリップを生成できませんでした。");
-        }
-        return clip;
+        return TypeCatalogSupport.Create<ClipObject>(
+            TypeCatalogSupport.ResolveType(_typeRegistry, typeId, TypeKind.Clip),
+            typeId);
     }
 
     private static EditablePropertyInfo ResolveProperty(IMetasiaObject owner, string propertyIdentifier, Type expectedType)

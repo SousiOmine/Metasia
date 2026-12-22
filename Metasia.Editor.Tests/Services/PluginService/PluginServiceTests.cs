@@ -204,6 +204,7 @@ public class PluginServiceTests
         Assert.That(plugin.HostContext.EditingService, Is.Not.Null);
 
         Assert.That(plugin.HostContext.EditingService.CanUndo, Is.False);
+        Assert.That(plugin.HostContext.TypeCatalog, Is.Not.Null);
     }
 
     [Test]
@@ -303,6 +304,7 @@ public class PluginServiceTests
             new FakePlaybackState(),
             new ProjectService(projectState),
             new EditingService(editCommandManager, projectState, registry),
+            new TypeCatalogService(registry),
             new NotificationService(),
             pluginLoader,
             pluginInitializationTimeout: pluginInitializationTimeout);
@@ -413,6 +415,92 @@ public class PluginServiceTests
         public override ValueTask InitializeAsync(IEditorHostContext hostContext, CancellationToken cancellationToken)
         {
             throw new InvalidOperationException("plugin initialization failed");
+        }
+    }
+
+    [Test]
+    public async Task LoadPluginsAsync_RegistersPluginTypesBeforeInitializeAsync()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var plugin = new CatalogCapturingPlugin();
+        var service = CreateService(router, new TypeRegistry(), () => Task.FromResult<IEnumerable<IEditorPlugin>>([plugin]));
+
+        await service.LoadPluginsAsync();
+
+        Assert.That(plugin.SeenTypeIds, Does.Contain("plugin.catalog:CatalogClip"));
+        Assert.That(plugin.FoundOwnType, Is.True);
+    }
+
+    [Test]
+    public async Task LoadPluginsAsync_WhenInitializeFails_UnregistersPluginTypes()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var registry = new TypeRegistry();
+        var plugin = new ThrowingTypePlugin();
+        var service = CreateService(router, registry, () => Task.FromResult<IEnumerable<IEditorPlugin>>([plugin]));
+
+        await service.LoadPluginsAsync();
+
+        Assert.That(registry.GetType("plugin.failing-type:FailClip"), Is.Null);
+        Assert.That(service.PluginClipTypes, Is.Empty);
+    }
+
+    private sealed class CatalogCapturingPlugin : FakeEditorPlugin, IClipTypeProvider
+    {
+        public CatalogCapturingPlugin()
+            : base("plugin.catalog", "Catalog Plugin")
+        {
+        }
+
+        public List<string>? SeenTypeIds { get; private set; }
+        public bool FoundOwnType { get; private set; }
+
+        public override ValueTask InitializeAsync(IEditorHostContext hostContext, CancellationToken cancellationToken)
+        {
+            SeenTypeIds = hostContext.TypeCatalog.GetTypes().Select(x => x.TypeId).ToList();
+            FoundOwnType = hostContext.TypeCatalog.Find("plugin.catalog:CatalogClip") is not null;
+            return ValueTask.CompletedTask;
+        }
+
+        public IEnumerable<Type> GetClipTypes()
+        {
+            yield return typeof(CatalogClip);
+        }
+    }
+
+    [ClipTypeIdentifier("CatalogClip")]
+    private sealed class CatalogClip : ClipObject
+    {
+        public CatalogClip()
+        {
+        }
+    }
+
+    private sealed class ThrowingTypePlugin : FakeEditorPlugin, IClipTypeProvider
+    {
+        public ThrowingTypePlugin()
+            : base("plugin.failing-type", "Failing Type Plugin")
+        {
+        }
+
+        public override ValueTask InitializeAsync(IEditorHostContext hostContext, CancellationToken cancellationToken)
+        {
+            throw new InvalidOperationException("initialization failed");
+        }
+
+        public IEnumerable<Type> GetClipTypes()
+        {
+            yield return typeof(FailClip);
+        }
+    }
+
+    [ClipTypeIdentifier("FailClip")]
+    private sealed class FailClip : ClipObject
+    {
+        public FailClip()
+        {
         }
     }
 

@@ -3,6 +3,7 @@ using Metasia.Editor.Abstractions.Logging;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Abstractions.Projects;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Types;
 
 namespace Metasia.Editor.Abstractions.Hosting;
 
@@ -21,4 +22,6 @@ public interface IEditorHostContext
     IProjectService ProjectService { get; }
 
     IEditingService EditingService { get; }
+
+    ITypeCatalog TypeCatalog { get; }
 }

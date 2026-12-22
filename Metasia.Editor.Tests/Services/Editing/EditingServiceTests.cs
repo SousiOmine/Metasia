@@ -4,6 +4,7 @@ using Metasia.Core.Coordinate;
 using Metasia.Core.Coordinate.InterpolationLogic;
 using Metasia.Core.Media;
 using Metasia.Core.Objects;
+using Metasia.Core.Objects.AudioEffects;
 using Metasia.Core.Objects.Parameters;
 using Metasia.Core.Objects.Parameters.Color;
 using Metasia.Core.Objects.VisualEffects;
@@ -54,6 +55,8 @@ public class EditingServiceTests
         _typeRegistry = new TypeRegistry();
         _typeRegistry.Register("metasia/core", "Text", typeof(TextClip));
         _typeRegistry.Register("metasia/core", "Layer", typeof(LayerObject));
+        _typeRegistry.Register("metasia/core", "FlipEffect", typeof(FlipEffect));
+        _typeRegistry.Register("metasia/core", "VolumeFadeEffect", typeof(VolumeFadeEffect));
         _editCommandManager = new EditCommandManager(_projectState);
         _editingService = new EditingService(_editCommandManager, _projectState, _typeRegistry);
     }
@@ -768,6 +771,51 @@ public class EditingServiceTests
 
         Assert.That(_layer.Objects, Is.Empty);
         Assert.That(text.Contents, Is.EqualTo(string.Empty));
+    }
+
+    [Test]
+    public void AddVisualEffect_WithTypeId_CreatesAndAddsEffect()
+    {
+        var text = new TextClip();
+        VisualEffectBase? added = null;
+
+        _editingService.Edit("視覚エフェクトを追加", session =>
+        {
+            added = session.AddVisualEffect(text, "metasia/core:FlipEffect");
+        });
+
+        Assert.That(added, Is.InstanceOf<FlipEffect>());
+        Assert.That(added!.Id, Is.Not.Empty);
+        Assert.That(text.VisualEffects, Is.EqualTo(new[] { added }));
+
+        _editingService.Undo();
+        Assert.That(text.VisualEffects, Is.Empty);
+    }
+
+    [Test]
+    public void AddAudioEffect_WithTypeId_CreatesAndAddsEffect()
+    {
+        var audio = new Metasia.Core.Objects.Clips.AudioObject();
+        AudioEffectBase? added = null;
+
+        _editingService.Edit("音声エフェクトを追加", session =>
+        {
+            added = session.AddAudioEffect(audio, "metasia/core:VolumeFadeEffect");
+        });
+
+        Assert.That(added, Is.InstanceOf<VolumeFadeEffect>());
+        Assert.That(added!.Id, Is.Not.Empty);
+        Assert.That(audio.AudioEffects, Is.EqualTo(new[] { added }));
+    }
+
+    [Test]
+    public void AddEffect_WithWrongKindOrUnknownTypeId_Throws()
+    {
+        var text = new TextClip();
+
+        Assert.Throws<ArgumentException>(() => _editingService.Edit("追加", session => session.AddVisualEffect(text, "metasia/core:Text")));
+        Assert.Throws<ArgumentException>(() => _editingService.Edit("追加", session => session.AddVisualEffect(text, "metasia/core:Unknown")));
+        Assert.That(_editingService.CanUndo, Is.False);
     }
 
     [Test]

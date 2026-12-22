@@ -1,23 +1,12 @@
-using Metasia.Editor.Services.Notification;
-using Metasia.Editor.Models.States;
-using Metasia.Editor.Models.EditCommands;
 using System;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive.Linq;
 using Metasia.Core.Objects;
-using Metasia.Core.Objects.Clips;
+using Metasia.Editor.Abstractions.Types;
 using ReactiveUI;
 using ReactiveUI.Binding;
 using RxVoid = ReactiveUI.Primitives.RxVoid;
-using System.Collections.ObjectModel;
-using System.Reflection;
-using Metasia.Core.Attributes;
-using System.Collections.Generic;
-using Metasia.Core.Sounds;
-using Metasia.Core.Objects.VisualEffects;
-using Metasia.Core.Render;
-using Metasia.Editor.Models;
-using Metasia.Editor.Services.PluginService;
 
 namespace Metasia.Editor.ViewModels.Dialogs;
 
@@ -25,9 +14,8 @@ public class ObjectTypeInfo
 {
     public string DisplayName { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
-    public Type ObjectType { get; set; } = typeof(Text);
     public string Identifier { get; set; } = string.Empty;
-    public string? GroupName { get; set; }
+    public TypeKind Kind { get; set; }
 }
 
 public class NewObjectSelectViewModel : ViewModelBase
@@ -59,17 +47,12 @@ public class NewObjectSelectViewModel : ViewModelBase
         VisualEffect
     }
 
-    private Collection<TargetType> _targetTypes = new();
-    private readonly IPluginService? _pluginService;
+    private readonly Collection<TargetType> _targetTypes = new();
+    private readonly ITypeCatalog _typeCatalog;
 
-    public NewObjectSelectViewModel(params TargetType[] targetTypes)
-        : this(null, targetTypes)
+    public NewObjectSelectViewModel(ITypeCatalog typeCatalog, params TargetType[] targetTypes)
     {
-    }
-
-    public NewObjectSelectViewModel(IPluginService? pluginService, params TargetType[] targetTypes)
-    {
-        _pluginService = pluginService;
+        _typeCatalog = typeCatalog ?? throw new ArgumentNullException(nameof(typeCatalog));
         foreach (var type in targetTypes)
         {
             _targetTypes.Add(type);
@@ -80,19 +63,7 @@ public class NewObjectSelectViewModel : ViewModelBase
         var canExecuteOk = this.WhenAnyValue(x => x.SelectedObjectType)
             .Select(selected => selected is not null);
 
-        OkCommand = ReactiveCommand.Create(() =>
-        {
-            if (SelectedObjectType?.ObjectType is not null)
-            {
-                var instance = Activator.CreateInstance(SelectedObjectType.ObjectType) as IMetasiaObject;
-                if (instance is not null)
-                {
-                    instance.Id = Guid.NewGuid().ToString();
-                }
-                return instance;
-            }
-            return null;
-        }, canExecuteOk);
+        OkCommand = ReactiveCommand.Create(() => CreateSelectedObject(), canExecuteOk);
 
         CancelCommand = ReactiveCommand.Create(() => (IMetasiaObject?)null);
 
@@ -102,26 +73,50 @@ public class NewObjectSelectViewModel : ViewModelBase
             .Subscribe(_ => FilterObjectTypes());
     }
 
+    private IMetasiaObject? CreateSelectedObject()
+    {
+        if (SelectedObjectType is null)
+        {
+            return null;
+        }
+
+        return SelectedObjectType.Kind switch
+        {
+            TypeKind.Clip => _typeCatalog.CreateClip(SelectedObjectType.Identifier),
+            TypeKind.VisualEffect => _typeCatalog.CreateVisualEffect(SelectedObjectType.Identifier),
+            TypeKind.AudioEffect => _typeCatalog.CreateAudioEffect(SelectedObjectType.Identifier),
+            _ => null
+        };
+    }
+
     private void LoadAvailableObjectTypes()
     {
         AvailableObjectTypes.Clear();
 
-        if (_targetTypes.Contains(TargetType.Clip))
+        foreach (var targetType in _targetTypes.Distinct())
         {
-            LoadCoreClipTypes();
-            LoadPluginClipTypes();
-        }
+            TypeKind kind = targetType switch
+            {
+                TargetType.Clip => TypeKind.Clip,
+                TargetType.AudioEffect => TypeKind.AudioEffect,
+                TargetType.VisualEffect => TypeKind.VisualEffect,
+                _ => throw new ArgumentOutOfRangeException(nameof(targetType))
+            };
 
-        if (_targetTypes.Contains(TargetType.AudioEffect))
-        {
-            LoadCoreAudioEffectTypes();
-            LoadPluginAudioEffectTypes();
-        }
-
-        if (_targetTypes.Contains(TargetType.VisualEffect))
-        {
-            LoadCoreVisualEffectTypes();
-            LoadPluginVisualEffectTypes();
+            string suffix = kind == TypeKind.Clip ? "オブジェクトを追加します" : "エフェクトを追加します";
+            var entries = _typeCatalog.GetTypes(kind)
+                .OrderBy(entry => entry.PluginIdentifier is null ? 0 : 1)
+                .ThenBy(entry => entry.TypeId, StringComparer.Ordinal);
+            foreach (var entry in entries)
+            {
+                AvailableObjectTypes.Add(new ObjectTypeInfo
+                {
+                    DisplayName = entry.DisplayName,
+                    Description = entry.DisplayName + suffix,
+                    Identifier = entry.TypeId,
+                    Kind = entry.Kind
+                });
+            }
         }
 
         FilterObjectTypes();
@@ -129,150 +124,6 @@ public class NewObjectSelectViewModel : ViewModelBase
         if (FilteredObjectTypes.Count > 0)
         {
             SelectedObjectType = FilteredObjectTypes[0];
-        }
-    }
-
-    private void LoadCoreClipTypes()
-    {
-        List<(Type type, Attribute attribute)> objectTypes = new();
-        objectTypes.AddRange(Assembly.GetAssembly(typeof(ClipObject))!
-            .GetTypes()
-            .Where(t => t.IsClass && !t.IsAbstract && t.IsSubclassOf(typeof(ClipObject)))
-            .Select(t => (
-                Type: t,
-                Attribute: t.GetCustomAttribute<ClipTypeIdentifierAttribute>()
-            ))
-            .Where(x => x.Attribute is not null)
-            .OrderBy(x => x.Attribute!.Identifier)
-            .Select(x => (type: x.Type, attribute: (Attribute)x.Attribute!)));
-
-        foreach (var objectType in objectTypes)
-        {
-            var identifier = ((ClipTypeIdentifierAttribute)objectType.attribute).Identifier;
-            var displayName = DisplayTextResolver.ResolveClipDisplayName(objectType.type);
-            var description = $"{displayName}オブジェクトを追加します";
-
-            AvailableObjectTypes.Add(new ObjectTypeInfo
-            {
-                DisplayName = displayName,
-                Description = description,
-                ObjectType = objectType.type,
-                Identifier = identifier
-            });
-        }
-    }
-
-    private void LoadCoreAudioEffectTypes()
-    {
-        List<(Type type, Attribute attribute)> objectTypes = new();
-        objectTypes.AddRange(Assembly.GetAssembly(typeof(IAudioEffect))!
-            .GetTypes()
-            .Where(t => t.IsClass && !t.IsAbstract && typeof(IAudioEffect).IsAssignableFrom(t))
-            .Select(t => (
-                Type: t,
-                Attribute: t.GetCustomAttribute<AudioEffectIdentifierAttribute>()
-            ))
-            .Where(x => x.Attribute is not null)
-            .OrderBy(x => x.Attribute!.Identifier)
-            .Select(x => (type: x.Type, attribute: (Attribute)x.Attribute!)));
-
-        foreach (var objectType in objectTypes)
-        {
-            var identifier = ((AudioEffectIdentifierAttribute)objectType.attribute).Identifier;
-            var displayName = DisplayTextResolver.ResolveAudioEffectDisplayName(objectType.type);
-            var description = $"{displayName}エフェクトを追加します";
-
-            AvailableObjectTypes.Add(new ObjectTypeInfo
-            {
-                DisplayName = displayName,
-                Description = description,
-                ObjectType = objectType.type,
-                Identifier = identifier
-            });
-        }
-    }
-
-    private void LoadCoreVisualEffectTypes()
-    {
-        List<(Type type, Attribute attribute)> objectTypes = new();
-        objectTypes.AddRange(Assembly.GetAssembly(typeof(IVisualEffect))!
-            .GetTypes()
-            .Where(t => t.IsClass && !t.IsAbstract && typeof(IVisualEffect).IsAssignableFrom(t))
-            .Select(t => (
-                Type: t,
-                Attribute: t.GetCustomAttribute<VisualEffectIdentifierAttribute>()
-            ))
-            .Where(x => x.Attribute is not null)
-            .OrderBy(x => x.Attribute!.Identifier)
-            .Select(x => (type: x.Type, attribute: (Attribute)x.Attribute!)));
-
-        foreach (var objectType in objectTypes)
-        {
-            var identifier = ((VisualEffectIdentifierAttribute)objectType.attribute).Identifier;
-            var displayName = DisplayTextResolver.ResolveVisualEffectDisplayName(objectType.type);
-            var description = $"{displayName}エフェクトを追加します";
-
-            AvailableObjectTypes.Add(new ObjectTypeInfo
-            {
-                DisplayName = displayName,
-                Description = description,
-                ObjectType = objectType.type,
-                Identifier = identifier
-            });
-        }
-    }
-
-    private void LoadPluginClipTypes()
-    {
-        if (_pluginService is null) return;
-
-        foreach (var pluginType in _pluginService.PluginClipTypes)
-        {
-            var description = $"{pluginType.DisplayName}オブジェクトを追加します";
-            AvailableObjectTypes.Add(new ObjectTypeInfo
-            {
-                DisplayName = pluginType.DisplayName,
-                Description = description,
-                ObjectType = pluginType.Type,
-                Identifier = pluginType.TypeId,
-                GroupName = pluginType.PluginName
-            });
-        }
-    }
-
-    private void LoadPluginAudioEffectTypes()
-    {
-        if (_pluginService is null) return;
-
-        foreach (var pluginType in _pluginService.PluginAudioEffectTypes)
-        {
-            var description = $"{pluginType.DisplayName}エフェクトを追加します";
-            AvailableObjectTypes.Add(new ObjectTypeInfo
-            {
-                DisplayName = pluginType.DisplayName,
-                Description = description,
-                ObjectType = pluginType.Type,
-                Identifier = pluginType.TypeId,
-                GroupName = pluginType.PluginName
-            });
-        }
-    }
-
-    private void LoadPluginVisualEffectTypes()
-    {
-        if (_pluginService is null) return;
-
-        foreach (var pluginType in _pluginService.PluginVisualEffectTypes)
-        {
-            var description = $"{pluginType.DisplayName}エフェクトを追加します";
-            AvailableObjectTypes.Add(new ObjectTypeInfo
-            {
-                DisplayName = pluginType.DisplayName,
-                Description = description,
-                ObjectType = pluginType.Type,
-                Identifier = pluginType.TypeId,
-                GroupName = pluginType.PluginName
-            });
         }
     }
 
@@ -306,5 +157,4 @@ public class NewObjectSelectViewModel : ViewModelBase
             SelectedObjectType = FilteredObjectTypes.FirstOrDefault();
         }
     }
-
 }

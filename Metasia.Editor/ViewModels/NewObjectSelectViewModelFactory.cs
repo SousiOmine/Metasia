@@ -1,24 +1,20 @@
-using Metasia.Editor.Services.Notification;
-using Metasia.Editor.Models.States;
-using Metasia.Editor.Models.EditCommands;
 using System;
-using Metasia.Editor.Services.PluginService;
+using Metasia.Editor.Abstractions.Types;
 using Metasia.Editor.ViewModels.Dialogs;
 
 namespace Metasia.Editor.ViewModels;
 
 public class NewObjectSelectViewModelFactory : INewObjectSelectViewModelFactory
 {
-    private readonly IPluginService _pluginService;
+    private readonly ITypeCatalog _typeCatalog;
 
-    public NewObjectSelectViewModelFactory(IPluginService pluginService)
+    public NewObjectSelectViewModelFactory(ITypeCatalog typeCatalog)
     {
-        ArgumentNullException.ThrowIfNull(pluginService);
-        _pluginService = pluginService;
+        _typeCatalog = typeCatalog ?? throw new ArgumentNullException(nameof(typeCatalog));
     }
 
     public NewObjectSelectViewModel Create(params NewObjectSelectViewModel.TargetType[] targetTypes)
     {
-        return new NewObjectSelectViewModel(_pluginService, targetTypes);
+        return new NewObjectSelectViewModel(_typeCatalog, targetTypes);
     }
 }

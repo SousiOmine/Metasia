@@ -27,6 +27,7 @@ using Metasia.Editor.Services;
 using Metasia.Editor.Services.Audio;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Abstractions.Projects;
+using Metasia.Editor.Abstractions.Types;
 using Metasia.Editor.Services.PluginService;
 using Metasia.Editor.Services.Editing;
 using Metasia.Editor.Services.Logging;
@@ -139,6 +140,7 @@ namespace Metasia.Editor
             typeRegistry.RegisterAssemblyTypes("metasia/core", typeof(IInterpolationLogic).Assembly);
 
             services.AddSingleton<TypeRegistry>(typeRegistry);
+            services.AddSingleton<ITypeCatalog, TypeCatalogService>();
 
             services.AddSingleton<IFileDialogService>(new FileDialogService(_mainWindow));
             services.AddSingleton<IKeyBindingService, KeyBindingService>();
