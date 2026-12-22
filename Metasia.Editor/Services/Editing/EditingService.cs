@@ -36,6 +36,11 @@ public sealed class EditingService : IEditingService
 
     public bool CanUndo => _editCommandManager.CanUndo;
 
+    /// <summary>
+    /// Editのコールバックを実行中かどうか。プラグイン向けのプロジェクト操作で呼び出しを拒否するために使う。
+    /// </summary>
+    internal bool IsEditing => _currentSession is not null;
+
     public bool CanRedo => _editCommandManager.CanRedo;
 
     public event EventHandler<EditEventArgs>? EditApplied;

@@ -62,6 +62,7 @@ namespace Metasia.Editor.Services.PluginService
         private readonly ITimelineViewStateStore _timelineViewStateStore;
         private readonly IPlaybackState _playbackState;
         private readonly IProjectService _projectService;
+        private readonly IProjectLifecycleService _projectLifecycleService;
         private readonly IEditingService _editingService;
         private readonly ITimelineService _timelineService;
         private readonly IPropertyService _propertyService;
@@ -90,6 +91,7 @@ namespace Metasia.Editor.Services.PluginService
             ITimelineViewStateStore timelineViewStateStore,
             IPlaybackState playbackState,
             IProjectService projectService,
+            IProjectLifecycleService projectLifecycleService,
             IEditingService editingService,
             ITimelineService timelineService,
             IPropertyService propertyService,
@@ -112,6 +114,7 @@ namespace Metasia.Editor.Services.PluginService
             _timelineViewStateStore = timelineViewStateStore;
             _playbackState = playbackState;
             _projectService = projectService;
+            _projectLifecycleService = projectLifecycleService;
             _editingService = editingService;
             _timelineService = timelineService;
             _propertyService = propertyService;
@@ -287,6 +290,7 @@ namespace Metasia.Editor.Services.PluginService
                         _notificationService,
                         new PluginLoggerAdapter(pluginLogger),
                         _projectService,
+                        _projectLifecycleService,
                         _editingService,
                         _timelineService,
                         _propertyService,

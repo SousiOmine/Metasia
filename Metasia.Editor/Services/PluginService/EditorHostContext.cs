@@ -22,6 +22,7 @@ internal sealed class EditorHostContext : IEditorHostContext
         INotificationService notificationService,
         IPluginLogger logger,
         IProjectService projectService,
+        IProjectLifecycleService projectLifecycleService,
         IEditingService editingService,
         ITimelineService timelineService,
         IPropertyService propertyService,
@@ -34,6 +35,7 @@ internal sealed class EditorHostContext : IEditorHostContext
         NotificationService = notificationService;
         Logger = logger;
         ProjectService = projectService;
+        ProjectLifecycleService = projectLifecycleService;
         EditingService = editingService;
         TimelineService = timelineService;
         PropertyService = propertyService;
@@ -52,6 +54,8 @@ internal sealed class EditorHostContext : IEditorHostContext
     public IPluginLogger Logger { get; }
 
     public IProjectService ProjectService { get; }
+
+    public IProjectLifecycleService ProjectLifecycleService { get; }
 
     public IEditingService EditingService { get; }
 
