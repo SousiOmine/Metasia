@@ -34,6 +34,12 @@ namespace Metasia.Editor.ViewModels
         /// <summary>
         /// 横方向の表示幅の倍率
         /// </summary>
+        /// <summary>拡大率の下限（1フレームあたりの表示幅）。1時間の動画でも全体を見渡せる範囲まで縮小できます。</summary>
+        public const double MinFramePerDip = 0.001;
+
+        /// <summary>拡大率の上限（1フレームあたりの表示幅）。</summary>
+        public const double MaxFramePerDip = 30.0;
+
         public double Frame_Per_DIP
         {
             get => _frame_per_DIP;
@@ -41,6 +47,7 @@ namespace Metasia.Editor.ViewModels
             {
                 if (_isUpdatingFramePerDIP) return;
 
+                value = Math.Clamp(value, MinFramePerDip, MaxFramePerDip);
                 this.RaiseAndSetIfChanged(ref _frame_per_DIP, value);
                 _timelineViewState.Frame_Per_DIP = value;
                 ChangeFramePerDIP();

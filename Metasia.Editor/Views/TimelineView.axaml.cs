@@ -247,14 +247,15 @@ public partial class TimelineView : UserControl
         double mouseFramePosition = (currentScrollOffset + relativeMouseX) / VM.Frame_Per_DIP;
 
         // ホイールの回転量に基づいてズーム倍率を計算
-        double zoomFactor = 1.0 + (e.Delta.Y * 0.1); // 上回転で拡大、下回転で縮小
+        // 上回転で拡大、下回転で縮小。倍率を対称にして拡大と縮小で同じ量だけ変化させる
+        double zoomFactor = Math.Pow(1.1, e.Delta.Y);
         double newFramePerDIP = VM.Frame_Per_DIP * zoomFactor;
 
-        // 最小値・最大値の制限（スライダーと同じ範囲）
-        newFramePerDIP = Math.Max(0.1, Math.Min(30.0, newFramePerDIP));
+        // 最小値・最大値の制限
+        newFramePerDIP = Math.Clamp(newFramePerDIP, TimelineViewModel.MinFramePerDip, TimelineViewModel.MaxFramePerDip);
 
         // ズーム後のスクロール位置を計算（マウスカーソル位置を基準に）
-        double newScrollOffset = (mouseFramePosition * newFramePerDIP) - relativeMouseX;
+        double newScrollOffset = Math.Max(0, (mouseFramePosition * newFramePerDIP) - relativeMouseX);
         int scrollFrame = (int)(newScrollOffset / newFramePerDIP);
 
         // スクロール位置の再計算を抑制
