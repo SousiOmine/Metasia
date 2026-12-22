@@ -43,9 +43,12 @@ namespace Metasia.Editor.Services.PluginService
         public IReadOnlyList<PluginTypeInfo> PluginVisualEffectTypes => _pluginVisualEffectTypes;
         public IReadOnlyList<PluginTypeInfo> PluginAudioEffectTypes => _pluginAudioEffectTypes;
 
+        public IReadOnlyList<PluginIdentity> DetectedPlugins => _detectedPlugins;
+
         private readonly List<PluginTypeInfo> _pluginClipTypes = [];
         private readonly List<PluginTypeInfo> _pluginVisualEffectTypes = [];
         private readonly List<PluginTypeInfo> _pluginAudioEffectTypes = [];
+        private readonly List<PluginIdentity> _detectedPlugins = [];
 
         private readonly MediaAccessorRouter _mediaAccessorRouter;
         private readonly TypeRegistry _typeRegistry;
@@ -61,6 +64,7 @@ namespace Metasia.Editor.Services.PluginService
         private readonly ITimelineService _timelineService;
         private readonly IPropertyService _propertyService;
         private readonly ITypeCatalog _typeCatalog;
+        private readonly ISettingsService? _settingsService;
         private readonly List<PluginLoadError> _pluginLoadErrors = [];
         private readonly TimeSpan _pluginInitializationTimeout;
         private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
@@ -86,7 +90,8 @@ namespace Metasia.Editor.Services.PluginService
             Func<Task<IEnumerable<IEditorPlugin>>>? pluginLoader = null,
             ILogger<PluginService>? logger = null,
             ILoggerFactory? loggerFactory = null,
-            TimeSpan? pluginInitializationTimeout = null)
+            TimeSpan? pluginInitializationTimeout = null,
+            ISettingsService? settingsService = null)
         {
             _mediaAccessorRouter = mediaAccessorRouter;
             _typeRegistry = typeRegistry;
@@ -101,6 +106,7 @@ namespace Metasia.Editor.Services.PluginService
             _timelineService = timelineService;
             _propertyService = propertyService;
             _typeCatalog = typeCatalog;
+            _settingsService = settingsService;
             _pluginInitializationTimeout = pluginInitializationTimeout ?? TimeSpan.FromSeconds(30);
             _pluginLoader = pluginLoader ?? (() => PluginLoader.LoadEditorPluginsAsync(error => _pluginLoadErrors.Add(error)));
         }
@@ -161,6 +167,10 @@ namespace Metasia.Editor.Services.PluginService
             var validPlugins = new List<(IEditorPlugin Plugin, PluginIdentity Identity)>();
             var rejectedPlugins = new List<IEditorPlugin>();
             var seenIdentifiers = new HashSet<string>(StringComparer.Ordinal);
+            _detectedPlugins.Clear();
+            var disabledPlugins = new HashSet<string>(
+                _settingsService?.CurrentSettings.Plugins?.DisabledPlugins ?? [],
+                StringComparer.Ordinal);
 
             foreach (var plugin in EditorPlugins)
             {
@@ -187,6 +197,12 @@ namespace Metasia.Editor.Services.PluginService
 
                 if (!seenIdentifiers.Add(identity.Identifier))
                 {
+                    if (disabledPlugins.Contains(identity.Identifier))
+                    {
+                        rejectedPlugins.Add(plugin);
+                        continue;
+                    }
+
                     _logger.LogError("プラグイン識別子が重複しています: {PluginIdentifier}", identity.Identifier);
                     _pluginLoadErrors.Add(new PluginLoadError(identity.Identifier, "プラグイン識別子が重複しています。", null));
                     rejectedPlugins.Add(plugin);
@@ -202,6 +218,21 @@ namespace Metasia.Editor.Services.PluginService
                 await SafeDisposePluginAsync(rejectedPlugin).ConfigureAwait(true);
             }
 
+            var enabledPlugins = new List<(IEditorPlugin Plugin, PluginIdentity Identity)>();
+            foreach (var entry in validPlugins)
+            {
+                _detectedPlugins.Add(entry.Identity);
+                if (disabledPlugins.Contains(entry.Identity.Identifier))
+                {
+                    _logger.LogInformation("無効に設定されているためプラグインを読み込みません: {PluginIdentifier}", entry.Identity.Identifier);
+                    EditorPlugins.Remove(entry.Plugin);
+                    await SafeDisposePluginAsync(entry.Plugin).ConfigureAwait(true);
+                    continue;
+                }
+
+                enabledPlugins.Add(entry);
+            }
+
             // プラグインがInitializeAsync中に型カタログを参照できるよう、初期化より前に型を登録する
             try
             {
@@ -214,7 +245,7 @@ namespace Metasia.Editor.Services.PluginService
             }
 
             var failedPlugins = new List<(IEditorPlugin Plugin, PluginIdentity Identity)>();
-            foreach (var (plugin, identity) in validPlugins)
+            foreach (var (plugin, identity) in enabledPlugins)
             {
                 try
                 {
@@ -325,6 +356,7 @@ namespace Metasia.Editor.Services.PluginService
             _pluginClipTypes.Clear();
             _pluginVisualEffectTypes.Clear();
             _pluginAudioEffectTypes.Clear();
+            _detectedPlugins.Clear();
         }
 
         public async ValueTask DisposeAsync()

@@ -116,6 +116,7 @@ public class ToolsViewModelTests
         public IReadOnlyList<PluginTypeInfo> PluginClipTypes { get; } = [];
         public IReadOnlyList<PluginTypeInfo> PluginVisualEffectTypes { get; } = [];
         public IReadOnlyList<PluginTypeInfo> PluginAudioEffectTypes { get; } = [];
+        public IReadOnlyList<PluginIdentity> DetectedPlugins { get; } = [];
         public List<LeftPanePanelDefinition> Panels { get; } = [];
 
         public Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync()

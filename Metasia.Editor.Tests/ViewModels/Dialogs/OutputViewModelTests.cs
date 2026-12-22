@@ -222,6 +222,7 @@ public class OutputViewModelTests
         public IReadOnlyList<PluginTypeInfo> PluginClipTypes { get; } = [];
         public IReadOnlyList<PluginTypeInfo> PluginVisualEffectTypes { get; } = [];
         public IReadOnlyList<PluginTypeInfo> PluginAudioEffectTypes { get; } = [];
+        public IReadOnlyList<PluginIdentity> DetectedPlugins { get; } = [];
 
         public FakePluginService(IMediaOutputPlugin plugin)
         {

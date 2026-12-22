@@ -18,5 +18,8 @@ namespace Metasia.Editor.Models.Settings
 
         [JsonPropertyName("mainWindowLayout")]
         public MainWindowLayoutSettings MainWindowLayout { get; set; } = new();
+
+        [JsonPropertyName("plugins")]
+        public PluginSettings Plugins { get; set; } = new();
     }
 }
