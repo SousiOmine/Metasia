@@ -204,7 +204,7 @@ namespace Metasia.Editor.Models.Interactor
         #region コマンド作成
 
         /// <summary>
-        /// クリップ移動コマンドを作成する
+        /// クリップの移動先レイヤーとフレームを計算する
         /// </summary>
         public static List<ClipMove>? CreateMoveClips(
             ClipsDropTargetContext dropInfo,

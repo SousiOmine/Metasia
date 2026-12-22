@@ -939,6 +939,117 @@ public class EditingServiceTests
     }
 
     [Test]
+    public void PreviewEdit_WhenCallbackThrows_RollsBackAppliedOperations()
+    {
+        var clip = new TextClip { Contents = "before" };
+
+        Assert.Throws<InvalidOperationException>(() =>
+        {
+            _editingService.PreviewEdit("preview", session =>
+            {
+                session.SetString(clip, "TextContents", "changed");
+                throw new InvalidOperationException("失敗");
+            });
+        });
+
+        Assert.That(clip.Contents, Is.EqualTo("before"));
+        Assert.That(_editingService.CanUndo, Is.False);
+    }
+
+    [Test]
+    public void Operations_CalledInsideEditCallback_ThrowAndOuterEditRollsBack()
+    {
+        var clip = new TextClip { Contents = "before" };
+
+        Assert.Throws<InvalidOperationException>(() =>
+        {
+            _editingService.Edit("outer", session =>
+            {
+                session.SetString(clip, "TextContents", "outer");
+                _editingService.PreviewEdit("preview", inner => inner.SetString(clip, "TextContents", "inner"));
+            });
+        });
+        Assert.That(clip.Contents, Is.EqualTo("before"));
+        Assert.That(_editingService.CanUndo, Is.False);
+
+        Action[] actions =
+        [
+            () => _editingService.Edit("outer", _ => _editingService.CancelPreview()),
+            () => _editingService.Edit("outer", _ => _editingService.Undo()),
+            () => _editingService.Edit("outer", _ => _editingService.Redo()),
+            () => _editingService.Edit("outer", _ => _editingService.ClearHistory()),
+        ];
+        foreach (var action in actions)
+        {
+            Assert.Throws<InvalidOperationException>(() => action());
+        }
+        Assert.That(clip.Contents, Is.EqualTo("before"));
+        Assert.That(_editingService.CanUndo, Is.False);
+    }
+
+    [Test]
+    public void ClearHistory_WhilePreviewActive_RestoresModelBeforeClearing()
+    {
+        var clip = new TextClip { Contents = "before" };
+        _editingService.PreviewEdit("preview", session => session.SetString(clip, "TextContents", "preview"));
+        Assert.That(clip.Contents, Is.EqualTo("preview"));
+
+        _editingService.ClearHistory();
+
+        Assert.That(clip.Contents, Is.EqualTo("before"));
+        Assert.That(_editingService.CanUndo, Is.False);
+        Assert.That(_editingService.CanRedo, Is.False);
+    }
+
+    [Test]
+    public void AddClip_WithClipAlreadyInTimeline_Throws()
+    {
+        var clip = new ClipObject("clip");
+        _layer.Objects.Add(clip);
+
+        Assert.Throws<ArgumentException>(() => _editingService.Edit("追加", session => session.AddClip(_layer, clip)));
+        Assert.That(_layer.Objects, Is.EqualTo(new[] { clip }));
+        Assert.That(_editingService.CanUndo, Is.False);
+
+        var otherClip = new ClipObject("other");
+        _secondLayer.Objects.Add(otherClip);
+        Assert.Throws<ArgumentException>(() => _editingService.Edit("追加", session => session.AddClip(_layer, otherClip)));
+        Assert.That(_layer.Objects, Is.EqualTo(new[] { clip }));
+        Assert.That(_secondLayer.Objects, Is.EqualTo(new[] { otherClip }));
+    }
+
+    [Test]
+    public void MoveClips_WithDuplicateOrInvalidRange_Throws()
+    {
+        var clip = new ClipObject("clip") { StartFrame = 0, EndFrame = 20 };
+        _layer.Objects.Add(clip);
+
+        Assert.Throws<ArgumentException>(() => _editingService.Edit("移動", session => session.MoveClips([
+            new ClipMove(clip, _secondLayer, 10, 20),
+            new ClipMove(clip, _secondLayer, 30, 40)])));
+        Assert.Throws<ArgumentOutOfRangeException>(() => _editingService.Edit("移動", session => session.MoveClips([
+            new ClipMove(clip, _secondLayer, -1, 20)])));
+        Assert.Throws<ArgumentOutOfRangeException>(() => _editingService.Edit("移動", session => session.MoveClips([
+            new ClipMove(clip, _secondLayer, 20, 10)])));
+
+        Assert.That(_layer.Objects, Is.EqualTo(new[] { clip }));
+        Assert.That(_secondLayer.Objects, Is.Empty);
+        Assert.That(_editingService.CanUndo, Is.False);
+    }
+
+    [Test]
+    public void SetString_WithNullProperty_RestoresNullOnUndo()
+    {
+        var layer = new LayerObject("nullable-layer", null!);
+
+        _editingService.Edit("変更", session => session.SetString(layer, "LayerName", "value"));
+        Assert.That(layer.Name, Is.EqualTo("value"));
+
+        _editingService.Undo();
+        Assert.That(layer.Name, Is.Null);
+    }
+
+    [Test]
     public void PreviewEdit_AppliesWithoutHistoryAndCancelPreviewRestores()
     {
         var clip = new TextClip { Contents = "before" };

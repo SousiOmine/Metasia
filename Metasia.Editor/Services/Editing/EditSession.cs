@@ -70,6 +70,17 @@ internal sealed class EditSession : IEditSession
         {
             throw new ArgumentException("指定したレイヤーは現在のタイムラインに含まれていません。", nameof(layer));
         }
+        if (layer.Objects.Contains(clip))
+        {
+            throw new ArgumentException("指定したクリップはすでにレイヤーに含まれています。", nameof(clip));
+        }
+        foreach (LayerObject otherLayer in timeline.Layers)
+        {
+            if (otherLayer.Objects.Contains(clip))
+            {
+                throw new ArgumentException("指定したクリップは現在のタイムラインの別のレイヤーに含まれています。", nameof(clip));
+            }
+        }
 
         if (string.IsNullOrWhiteSpace(clip.Id))
         {
@@ -127,9 +138,22 @@ internal sealed class EditSession : IEditSession
         ArgumentNullException.ThrowIfNull(moves);
 
         List<ClipMoveInfo> moveInfos = new();
+        HashSet<ClipObject> seenClips = new(ReferenceEqualityComparer.Instance);
         foreach (ClipMove move in moves)
         {
             ArgumentNullException.ThrowIfNull(move, nameof(moves));
+            if (!seenClips.Add(move.Clip))
+            {
+                throw new ArgumentException("同じクリップが複数回指定されています。", nameof(moves));
+            }
+            if (move.NewStartFrame < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(moves), "開始フレームは0以上である必要があります。");
+            }
+            if (move.NewEndFrame < move.NewStartFrame)
+            {
+                throw new ArgumentOutOfRangeException(nameof(moves), "終了フレームは開始フレーム以上である必要があります。");
+            }
             LayerObject sourceLayer = FindOwnerLayer(move.Clip, nameof(moves));
             if (!GetCurrentTimeline().Layers.Contains(move.TargetLayer))
             {
@@ -244,7 +268,7 @@ internal sealed class EditSession : IEditSession
         EnsureActive();
         ArgumentNullException.ThrowIfNull(value);
         EditablePropertyInfo info = ResolveProperty(owner, propertyIdentifier, typeof(string));
-        string before = info.PropertyValue as string ?? string.Empty;
+        string? before = info.PropertyValue as string;
         ExecuteCommand(new StringValueChangeCommand(
             [new StringValueChangeCommand.StringValueChangeInfo(owner, propertyIdentifier, before, value)]));
     }

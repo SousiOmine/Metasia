@@ -98,6 +98,7 @@ public sealed class EditingService : IEditingService
     public void PreviewEdit(string description, Action<IEditSession> edit)
     {
         EnsureOnUiThread();
+        EnsureNotEditing();
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
         ArgumentNullException.ThrowIfNull(edit);
 
@@ -130,12 +131,14 @@ public sealed class EditingService : IEditingService
     public void CancelPreview()
     {
         EnsureOnUiThread();
+        EnsureNotEditing();
         _editCommandManager.CancelPreview();
     }
 
     public void Undo()
     {
         EnsureOnUiThread();
+        EnsureNotEditing();
         if (!_editCommandManager.CanUndo)
         {
             return;
@@ -147,6 +150,7 @@ public sealed class EditingService : IEditingService
     public void Redo()
     {
         EnsureOnUiThread();
+        EnsureNotEditing();
         if (!_editCommandManager.CanRedo)
         {
             return;
@@ -158,7 +162,17 @@ public sealed class EditingService : IEditingService
     public void ClearHistory()
     {
         EnsureOnUiThread();
+        EnsureNotEditing();
+        _editCommandManager.CancelPreview();
         _editCommandManager.Clear();
+    }
+
+    private void EnsureNotEditing()
+    {
+        if (_currentSession is not null)
+        {
+            throw new InvalidOperationException("Editのコールバック内では呼び出せません。");
+        }
     }
 
     private void EnsureOnUiThread()

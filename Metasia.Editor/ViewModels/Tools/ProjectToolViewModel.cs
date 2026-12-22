@@ -71,6 +71,14 @@ namespace Metasia.Editor.ViewModels.Tools
         private void BuildObjectTree()
         {
             Nodes = ProjectObjectTreeNode.BuildFromProject(_projectState.CurrentProject);
+
+            if (SelectedNode?.NodeType == ProjectObjectNodeType.Timeline
+                && SelectedNode.SourceObject is TimelineObject selectedTimeline
+                && _projectState.CurrentProject?.Timelines.Contains(selectedTimeline) != true)
+            {
+                SelectedNode = null;
+            }
+
             this.RaisePropertyChanged(nameof(IsProjectLoaded));
         }
 
@@ -110,6 +118,7 @@ namespace Metasia.Editor.ViewModels.Tools
             if (node.NodeType != ProjectObjectNodeType.Timeline) return false;
             if (node.SourceObject is not TimelineObject timeline) return false;
             if (_projectState.CurrentProject is null) return false;
+            if (!_projectState.CurrentProject.Timelines.Contains(timeline)) return false;
 
             return timeline.Id != _projectState.CurrentProject.ProjectFile.RootTimelineId;
         }
@@ -118,6 +127,7 @@ namespace Metasia.Editor.ViewModels.Tools
         {
             if (SelectedNode?.SourceObject is not TimelineObject timeline) return;
             if (_projectState.CurrentProject is null) return;
+            if (!_projectState.CurrentProject.Timelines.Contains(timeline)) return;
 
             _editingService.Edit("タイムラインを削除", session => session.RemoveTimeline(timeline));
 

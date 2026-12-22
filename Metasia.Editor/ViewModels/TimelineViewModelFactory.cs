@@ -33,6 +33,7 @@ public class TimelineViewModelFactory : ITimelineViewModelFactory
     {
         ArgumentNullException.ThrowIfNull(layerButtonViewModelFactory);
         ArgumentNullException.ThrowIfNull(layerCanvasViewModelFactory);
+        ArgumentNullException.ThrowIfNull(editingService);
         ArgumentNullException.ThrowIfNull(timelineViewStateStore);
         ArgumentNullException.ThrowIfNull(clipboardService);
         _layerButtonViewModelFactory = layerButtonViewModelFactory;

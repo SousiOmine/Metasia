@@ -14,6 +14,7 @@ namespace Metasia.Editor.Models.EditCommands.Commands
 
         private readonly ClipObject _targetObject;
         private readonly LayerObject _ownerLayer;
+        private bool _added;
 
         public AddClipCommand(LayerObject ownerLayer, ClipObject targetObject)
         {
@@ -32,16 +33,22 @@ namespace Metasia.Editor.Models.EditCommands.Commands
             if (!_ownerLayer.Objects.Contains(_targetObject))
             {
                 _ownerLayer.Objects.Add(_targetObject);
+                _added = true;
+            }
+            else
+            {
+                _added = false;
             }
         }
 
         public void Undo()
         {
-            // オブジェクトをレイヤーから削除
-            if (_ownerLayer.Objects.Contains(_targetObject))
+            // このコマンドで追加したときだけレイヤーから削除する
+            if (_added && _ownerLayer.Objects.Contains(_targetObject))
             {
                 _ownerLayer.Objects.Remove(_targetObject);
             }
+            _added = false;
         }
     }
 }

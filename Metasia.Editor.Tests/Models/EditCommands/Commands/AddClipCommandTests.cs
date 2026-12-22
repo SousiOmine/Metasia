@@ -90,18 +90,34 @@ namespace Metasia.Editor.Tests.Models.EditCommands.Commands
         }
 
         [Test]
-        public void Undo_WhenObjectInLayer_RemovesObjectFromLayer()
+        public void Undo_AfterExecute_RemovesObjectFromLayer()
         {
-            // 意図：Undo実行時にオブジェクトがレイヤーから削除されることを確認
+            // 意図：Executeで追加したオブジェクトがUndoでレイヤーから削除されることを確認
             // Arrange
-            _ownerLayer.Objects.Add(_targetObject);
             _command = new AddClipCommand(_ownerLayer, _targetObject);
+            _command.Execute();
 
             // Act
             _command.Undo();
 
             // Assert
             Assert.That(_ownerLayer.Objects.Contains(_targetObject), Is.False);
+        }
+
+        [Test]
+        public void Undo_WhenObjectWasAlreadyInLayer_DoesNotRemoveObject()
+        {
+            // 意図：Executeで追加していない既存オブジェクトをUndoで削除しないことを確認
+            // Arrange
+            _ownerLayer.Objects.Add(_targetObject);
+            _command = new AddClipCommand(_ownerLayer, _targetObject);
+            _command.Execute();
+
+            // Act
+            _command.Undo();
+
+            // Assert
+            Assert.That(_ownerLayer.Objects.Contains(_targetObject), Is.True);
         }
 
         [Test]
@@ -169,8 +185,8 @@ namespace Metasia.Editor.Tests.Models.EditCommands.Commands
             // Arrange
             var otherObject = new ClipObject("other-clip");
             _ownerLayer.Objects.Add(otherObject);
-            _ownerLayer.Objects.Add(_targetObject);
             _command = new AddClipCommand(_ownerLayer, _targetObject);
+            _command.Execute();
 
             // Act
             _command.Undo();

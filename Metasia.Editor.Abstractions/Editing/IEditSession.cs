@@ -13,8 +13,10 @@ using Metasia.Core.Sounds;
 namespace Metasia.Editor.Abstractions.Editing;
 
 /// <summary>
-/// <see cref="IEditingService.Edit"/>のコールバック内で使う編集操作。
-/// 操作の呼び出し時点で対象を検証し、実際の変更はEditのコールバックが正常に終わったときにまとめて反映する。
+/// <see cref="IEditingService.Edit"/>と<see cref="IEditingService.PreviewEdit"/>のコールバック内で使う編集操作。
+/// 操作は呼び出し時点で対象を検証してすぐに実行し、モデルへ反映する。
+/// コールバックが例外で終了した場合や、Editの終了時にまとめて失敗した場合は、記録済みの操作を逆順に巻き戻す。
+/// コールバックの中では、それまでの操作による変更が反映済みの状態を読める。
 /// コールバックの外で呼び出すとInvalidOperationExceptionを投げる。
 /// </summary>
 public interface IEditSession

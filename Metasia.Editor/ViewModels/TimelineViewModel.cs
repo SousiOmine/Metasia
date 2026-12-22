@@ -169,6 +169,7 @@ namespace Metasia.Editor.ViewModels
             ArgumentNullException.ThrowIfNull(layerButtonViewModelFactory);
             ArgumentNullException.ThrowIfNull(layerCanvasViewModelFactory);
             ArgumentNullException.ThrowIfNull(selectionState);
+            ArgumentNullException.ThrowIfNull(editingService);
             ArgumentNullException.ThrowIfNull(projectState);
             ArgumentNullException.ThrowIfNull(timeline);
             ArgumentNullException.ThrowIfNull(clipboardService);

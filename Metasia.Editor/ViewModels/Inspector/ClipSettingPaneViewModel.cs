@@ -71,21 +71,25 @@ public class ClipSettingPaneViewModel : ViewModelBase
     private readonly IAudioEffectsViewModelFactory _audioEffectsViewModelFactory;
     private readonly IVisualEffectsViewModelFactory _visualEffectsViewModelFactory;
     private readonly IEditingService _editingService;
+    private readonly IProjectState _projectState;
     public ClipSettingPaneViewModel(
         IPropertyRouterViewModelFactory propertyRouterViewModelFactory,
         IAudioEffectsViewModelFactory audioEffectsViewModelFactory,
         IVisualEffectsViewModelFactory visualEffectsViewModelFactory,
-        IEditingService editingService)
+        IEditingService editingService,
+        IProjectState projectState)
     {
         ArgumentNullException.ThrowIfNull(propertyRouterViewModelFactory);
         ArgumentNullException.ThrowIfNull(audioEffectsViewModelFactory);
         ArgumentNullException.ThrowIfNull(visualEffectsViewModelFactory);
         ArgumentNullException.ThrowIfNull(editingService);
+        ArgumentNullException.ThrowIfNull(projectState);
         IsActiveCheckCommand = ReactiveCommand.Create(() => { isActiveCheck_Click(); });
         _propertyRouterViewModelFactory = propertyRouterViewModelFactory;
         _audioEffectsViewModelFactory = audioEffectsViewModelFactory;
         _visualEffectsViewModelFactory = visualEffectsViewModelFactory;
         _editingService = editingService;
+        _projectState = projectState;
     }
 
     private void buildSettingUI()
@@ -116,6 +120,12 @@ public class ClipSettingPaneViewModel : ViewModelBase
     private void isActiveCheck_Click()
     {
         if (TargetObject is null) return;
+
+        var timeline = _projectState.CurrentTimeline;
+        if (timeline is null || !timeline.Layers.Any(layer => layer.Objects.Contains(TargetObject)))
+        {
+            return;
+        }
 
         _editingService.Edit("クリップの有効状態を変更", session => session.SetClipsActive([TargetObject], IsActiveCheck));
     }
