@@ -49,6 +49,34 @@ public class TimelineViewModelTests
     }
 
     [Test]
+    public void FramePerDip_ClampsToZoomRange()
+    {
+        var timeline = new TimelineObject("RootTimeline");
+        var projectState = new ProjectState();
+        projectState.LoadProjectAsync(CreateProject(timeline)).GetAwaiter().GetResult();
+        var viewState = new TimelineViewState();
+        var editCommandManager = new EditCommandManager(projectState);
+        using var viewModel = new TimelineViewModel(
+            timeline,
+            new DummyLayerButtonViewModelFactory(),
+            new DummyLayerCanvasViewModelFactory(),
+            new SelectionState(),
+            new FakePlaybackState(),
+            projectState,
+            new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()),
+            viewState,
+            new FakeClipboardService());
+
+        viewModel.Frame_Per_DIP = 0.00001;
+        Assert.That(viewModel.Frame_Per_DIP, Is.EqualTo(TimelineViewModel.MinFramePerDip));
+        Assert.That(viewState.Frame_Per_DIP, Is.EqualTo(TimelineViewModel.MinFramePerDip));
+
+        viewModel.Frame_Per_DIP = 1000.0;
+        Assert.That(viewModel.Frame_Per_DIP, Is.EqualTo(TimelineViewModel.MaxFramePerDip));
+        Assert.That(viewState.Frame_Per_DIP, Is.EqualTo(TimelineViewModel.MaxFramePerDip));
+    }
+
+    [Test]
     public void Constructor_RestoresFrameFromPlaybackState()
     {
         var timeline = new TimelineObject("RootTimeline");
