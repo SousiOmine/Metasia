@@ -5,7 +5,9 @@ using Metasia.Editor.Abstractions.Hosting;
 using Metasia.Editor.Abstractions.Logging;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Abstractions.Projects;
+using Metasia.Editor.Abstractions.Properties;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Timelines;
 using Metasia.Editor.Abstractions.Types;
 
 namespace Metasia.Editor.Services.PluginService;
@@ -20,6 +22,8 @@ internal sealed class EditorHostContext : IEditorHostContext
         IPluginLogger logger,
         IProjectService projectService,
         IEditingService editingService,
+        ITimelineService timelineService,
+        IPropertyService propertyService,
         ITypeCatalog typeCatalog)
     {
         SelectionState = selectionState;
@@ -29,6 +33,8 @@ internal sealed class EditorHostContext : IEditorHostContext
         Logger = logger;
         ProjectService = projectService;
         EditingService = editingService;
+        TimelineService = timelineService;
+        PropertyService = propertyService;
         TypeCatalog = typeCatalog;
     }
 
@@ -45,6 +51,10 @@ internal sealed class EditorHostContext : IEditorHostContext
     public IProjectService ProjectService { get; }
 
     public IEditingService EditingService { get; }
+
+    public ITimelineService TimelineService { get; }
+
+    public IPropertyService PropertyService { get; }
 
     public ITypeCatalog TypeCatalog { get; }
 }

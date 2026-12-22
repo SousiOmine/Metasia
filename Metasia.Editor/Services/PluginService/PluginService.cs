@@ -20,7 +20,9 @@ using Metasia.Core.Xml;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Abstractions.Projects;
+using Metasia.Editor.Abstractions.Properties;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Timelines;
 using Metasia.Editor.Abstractions.Types;
 using Metasia.Editor.Models;
 using Metasia.Editor.Models.Media;
@@ -56,6 +58,8 @@ namespace Metasia.Editor.Services.PluginService
         private readonly IPlaybackState _playbackState;
         private readonly IProjectService _projectService;
         private readonly IEditingService _editingService;
+        private readonly ITimelineService _timelineService;
+        private readonly IPropertyService _propertyService;
         private readonly ITypeCatalog _typeCatalog;
         private readonly List<PluginLoadError> _pluginLoadErrors = [];
         private readonly TimeSpan _pluginInitializationTimeout;
@@ -75,6 +79,8 @@ namespace Metasia.Editor.Services.PluginService
             IPlaybackState playbackState,
             IProjectService projectService,
             IEditingService editingService,
+            ITimelineService timelineService,
+            IPropertyService propertyService,
             ITypeCatalog typeCatalog,
             INotificationService notificationService,
             Func<Task<IEnumerable<IEditorPlugin>>>? pluginLoader = null,
@@ -92,6 +98,8 @@ namespace Metasia.Editor.Services.PluginService
             _playbackState = playbackState;
             _projectService = projectService;
             _editingService = editingService;
+            _timelineService = timelineService;
+            _propertyService = propertyService;
             _typeCatalog = typeCatalog;
             _pluginInitializationTimeout = pluginInitializationTimeout ?? TimeSpan.FromSeconds(30);
             _pluginLoader = pluginLoader ?? (() => PluginLoader.LoadEditorPluginsAsync(error => _pluginLoadErrors.Add(error)));
@@ -191,7 +199,7 @@ namespace Metasia.Editor.Services.PluginService
             foreach (var rejectedPlugin in rejectedPlugins)
             {
                 EditorPlugins.Remove(rejectedPlugin);
-                await SafeDisposePluginAsync(rejectedPlugin).ConfigureAwait(false);
+                await SafeDisposePluginAsync(rejectedPlugin).ConfigureAwait(true);
             }
 
             // プラグインがInitializeAsync中に型カタログを参照できるよう、初期化より前に型を登録する
@@ -219,13 +227,15 @@ namespace Metasia.Editor.Services.PluginService
                         new PluginLoggerAdapter(pluginLogger),
                         _projectService,
                         _editingService,
+                        _timelineService,
+                        _propertyService,
                         _typeCatalog);
 
                     using var initializationCts = new CancellationTokenSource(_pluginInitializationTimeout);
                     await plugin.InitializeAsync(hostContext, initializationCts.Token)
                         .AsTask()
                         .WaitAsync(_pluginInitializationTimeout)
-                        .ConfigureAwait(false);
+                        .ConfigureAwait(true);
 
                     if (plugin is IMediaInputPlugin mediaInputPlugin)
                     {
@@ -261,7 +271,7 @@ namespace Metasia.Editor.Services.PluginService
             {
                 EditorPlugins.Remove(failedPlugin);
                 UnregisterPluginTypes(identity);
-                await SafeDisposePluginAsync(failedPlugin).ConfigureAwait(false);
+                await SafeDisposePluginAsync(failedPlugin).ConfigureAwait(true);
             }
         }
 

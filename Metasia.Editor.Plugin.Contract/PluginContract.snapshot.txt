@@ -481,9 +481,11 @@ PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.A
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Logging.IPluginLogger|Logger|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Notification.INotificationService|NotificationService|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Projects.IProjectService|ProjectService|get|none
+PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Properties.IPropertyService|PropertyService|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.States.IPlaybackState|PlaybackState|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.States.ISelectionState|SelectionState|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|TimelineViewStateStore|get|none
+PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Timelines.ITimelineService|TimelineService|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Types.ITypeCatalog|TypeCatalog|get|none
 TYPE|Metasia.Editor.Abstractions.Logging.IPluginLogger|base=none|interfaces=
 METHOD|Metasia.Editor.Abstractions.Logging.IPluginLogger|public|System.Void|Debug(System.String message)
@@ -524,6 +526,35 @@ EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.EventHandler`1
 PROPERTY|Metasia.Editor.Abstractions.Projects.IProjectService|Metasia.Core.Objects.TimelineObject|CurrentTimeline|get|none
 PROPERTY|Metasia.Editor.Abstractions.Projects.IProjectService|Metasia.Core.Project.ProjectInfo|ProjectInfo|get|none
 PROPERTY|Metasia.Editor.Abstractions.Projects.IProjectService|System.Collections.Generic.IReadOnlyList`1<Metasia.Core.Objects.TimelineObject>|Timelines|get|none
+TYPE|Metasia.Editor.Abstractions.Properties.EditablePropertySnapshot|base=System.Object|interfaces=
+CTOR|Metasia.Editor.Abstractions.Properties.EditablePropertySnapshot|public(System.String identifier,Metasia.Editor.Abstractions.Properties.PropertyValueKind kind,System.String displayName,System.String displayKey,System.String fallbackText,System.Object value,System.Nullable`1<System.Double> min,System.Nullable`1<System.Double> max,System.Nullable`1<System.Double> recommendedMin,System.Nullable`1<System.Double> recommendedMax)
+PROPERTY|Metasia.Editor.Abstractions.Properties.EditablePropertySnapshot|Metasia.Editor.Abstractions.Properties.PropertyValueKind|Kind|get|none
+PROPERTY|Metasia.Editor.Abstractions.Properties.EditablePropertySnapshot|System.Nullable`1<System.Double>|Max|get|none
+PROPERTY|Metasia.Editor.Abstractions.Properties.EditablePropertySnapshot|System.Nullable`1<System.Double>|Min|get|none
+PROPERTY|Metasia.Editor.Abstractions.Properties.EditablePropertySnapshot|System.Nullable`1<System.Double>|RecommendedMax|get|none
+PROPERTY|Metasia.Editor.Abstractions.Properties.EditablePropertySnapshot|System.Nullable`1<System.Double>|RecommendedMin|get|none
+PROPERTY|Metasia.Editor.Abstractions.Properties.EditablePropertySnapshot|System.Object|Value|get|none
+PROPERTY|Metasia.Editor.Abstractions.Properties.EditablePropertySnapshot|System.String|DisplayKey|get|none
+PROPERTY|Metasia.Editor.Abstractions.Properties.EditablePropertySnapshot|System.String|DisplayName|get|none
+PROPERTY|Metasia.Editor.Abstractions.Properties.EditablePropertySnapshot|System.String|FallbackText|get|none
+PROPERTY|Metasia.Editor.Abstractions.Properties.EditablePropertySnapshot|System.String|Identifier|get|none
+TYPE|Metasia.Editor.Abstractions.Properties.IPropertyService|base=none|interfaces=
+METHOD|Metasia.Editor.Abstractions.Properties.IPropertyService|public|Metasia.Editor.Abstractions.Properties.EditablePropertySnapshot|FindEditableProperty(Metasia.Core.Objects.IMetasiaObject owner,System.String propertyIdentifier)
+METHOD|Metasia.Editor.Abstractions.Properties.IPropertyService|public|System.Collections.Generic.IReadOnlyList`1<Metasia.Editor.Abstractions.Properties.EditablePropertySnapshot>|GetEditableProperties(Metasia.Core.Objects.IMetasiaObject owner)
+TYPE|Metasia.Editor.Abstractions.Properties.PropertyValueKind|base=System.Enum|interfaces=System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable
+FIELD|Metasia.Editor.Abstractions.Properties.PropertyValueKind|public|Metasia.Editor.Abstractions.Properties.PropertyValueKind|BlendMode
+FIELD|Metasia.Editor.Abstractions.Properties.PropertyValueKind|public|Metasia.Editor.Abstractions.Properties.PropertyValueKind|Bool
+FIELD|Metasia.Editor.Abstractions.Properties.PropertyValueKind|public|Metasia.Editor.Abstractions.Properties.PropertyValueKind|Color
+FIELD|Metasia.Editor.Abstractions.Properties.PropertyValueKind|public|Metasia.Editor.Abstractions.Properties.PropertyValueKind|DoubleParam
+FIELD|Metasia.Editor.Abstractions.Properties.PropertyValueKind|public|Metasia.Editor.Abstractions.Properties.PropertyValueKind|EnumParam
+FIELD|Metasia.Editor.Abstractions.Properties.PropertyValueKind|public|Metasia.Editor.Abstractions.Properties.PropertyValueKind|Font
+FIELD|Metasia.Editor.Abstractions.Properties.PropertyValueKind|public|Metasia.Editor.Abstractions.Properties.PropertyValueKind|IntParam
+FIELD|Metasia.Editor.Abstractions.Properties.PropertyValueKind|public|Metasia.Editor.Abstractions.Properties.PropertyValueKind|LayerTarget
+FIELD|Metasia.Editor.Abstractions.Properties.PropertyValueKind|public|Metasia.Editor.Abstractions.Properties.PropertyValueKind|MediaPath
+FIELD|Metasia.Editor.Abstractions.Properties.PropertyValueKind|public|Metasia.Editor.Abstractions.Properties.PropertyValueKind|NumberParam
+FIELD|Metasia.Editor.Abstractions.Properties.PropertyValueKind|public|Metasia.Editor.Abstractions.Properties.PropertyValueKind|Other
+FIELD|Metasia.Editor.Abstractions.Properties.PropertyValueKind|public|Metasia.Editor.Abstractions.Properties.PropertyValueKind|String
+FIELD|Metasia.Editor.Abstractions.Properties.PropertyValueKind|public|System.Int32|value__
 TYPE|Metasia.Editor.Abstractions.States.IPlaybackState|base=none|interfaces=System.IDisposable
 EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.EventHandler`1<Metasia.Editor.Abstractions.Events.PlaybackEventArgs>|PlaybackFrameChanged
 EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.EventHandler`1<Metasia.Editor.Abstractions.Events.PlaybackEventArgs>|PlaybackPaused
@@ -564,6 +595,13 @@ METHOD|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|public|Metasia
 METHOD|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|public|System.Boolean|Contains(System.String timelineId)
 METHOD|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|public|System.Void|Clear()
 METHOD|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|public|System.Void|Remove(System.String timelineId)
+TYPE|Metasia.Editor.Abstractions.Timelines.ClipLocation|base=System.Object|interfaces=
+CTOR|Metasia.Editor.Abstractions.Timelines.ClipLocation|public(Metasia.Core.Objects.TimelineObject timeline,Metasia.Core.Objects.LayerObject layer,Metasia.Core.Objects.Clips.ClipObject clip)
+PROPERTY|Metasia.Editor.Abstractions.Timelines.ClipLocation|Metasia.Core.Objects.Clips.ClipObject|Clip|get|none
+PROPERTY|Metasia.Editor.Abstractions.Timelines.ClipLocation|Metasia.Core.Objects.LayerObject|Layer|get|none
+PROPERTY|Metasia.Editor.Abstractions.Timelines.ClipLocation|Metasia.Core.Objects.TimelineObject|Timeline|get|none
+TYPE|Metasia.Editor.Abstractions.Timelines.ITimelineService|base=none|interfaces=
+METHOD|Metasia.Editor.Abstractions.Timelines.ITimelineService|public|System.Collections.Generic.IReadOnlyList`1<Metasia.Editor.Abstractions.Timelines.ClipLocation>|FindClips(Metasia.Core.Objects.TimelineObject timeline,System.Int32 startFrame,System.Int32 endFrame,System.Func`2<Metasia.Core.Objects.Clips.ClipObject,System.Boolean> predicate)
 TYPE|Metasia.Editor.Abstractions.Types.ITypeCatalog|base=none|interfaces=
 METHOD|Metasia.Editor.Abstractions.Types.ITypeCatalog|public|Metasia.Core.Objects.AudioEffects.AudioEffectBase|CreateAudioEffect(System.String typeId)
 METHOD|Metasia.Editor.Abstractions.Types.ITypeCatalog|public|Metasia.Core.Objects.Clips.ClipObject|CreateClip(System.String typeId)

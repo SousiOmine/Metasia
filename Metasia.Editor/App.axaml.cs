@@ -27,9 +27,13 @@ using Metasia.Editor.Services;
 using Metasia.Editor.Services.Audio;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Abstractions.Projects;
+using Metasia.Editor.Abstractions.Properties;
+using Metasia.Editor.Abstractions.Timelines;
 using Metasia.Editor.Abstractions.Types;
 using Metasia.Editor.Services.PluginService;
 using Metasia.Editor.Services.Editing;
+using Metasia.Editor.Services.Properties;
+using Metasia.Editor.Services.Timelines;
 using Metasia.Editor.Services.Logging;
 using Metasia.Editor.Services.Rendering;
 using Metasia.Editor.ViewModels;
@@ -165,6 +169,8 @@ namespace Metasia.Editor
 
             services.AddSingleton<IProjectState, ProjectState>();
             services.AddSingleton<IProjectService, ProjectService>();
+            services.AddSingleton<ITimelineService, TimelineService>();
+            services.AddSingleton<IPropertyService, PropertyService>();
             services.AddSingleton<ISelectionState, SelectionState>();
             services.AddSingleton<IPlaybackState, PlaybackState>();
             services.AddSingleton<TimelineViewStateStore>();
