@@ -284,5 +284,21 @@ namespace Metasia.Core.Tests.Objects.Clips
             Assert.That(secondText.LetterSpacing.Get(0, 100), Is.EqualTo(5));
             Assert.That(secondText.LineSpacing.Get(0, 100), Is.EqualTo(150));
         }
+
+        [Test]
+        public void GetTimelineDisplayText_WithContents_ReturnsContents()
+        {
+            _textObject.Contents = "タイムライン表示";
+
+            Assert.That(_textObject.GetTimelineDisplayText(), Is.EqualTo("タイムライン表示"));
+        }
+
+        [Test]
+        public void GetTimelineDisplayText_WithWhitespaceContents_ReturnsNull()
+        {
+            _textObject.Contents = " \n ";
+
+            Assert.That(_textObject.GetTimelineDisplayText(), Is.Null);
+        }
     }
 }

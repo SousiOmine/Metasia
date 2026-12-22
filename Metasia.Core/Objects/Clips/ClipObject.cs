@@ -83,6 +83,16 @@ namespace Metasia.Core.Objects.Clips
         }
 
         /// <summary>
+        /// タイムライン上のクリップに表示する文字列を返す。
+        /// nullまたは空白を返すと、エディタは種類名を表示する。
+        /// UIスレッドから頻繁に呼ばれるため、重い処理や待機を伴う処理を行わないこと。
+        /// </summary>
+        public virtual string? GetTimelineDisplayText()
+        {
+            return null;
+        }
+
+        /// <summary>
         /// クリップのコピーを作成する
         /// </summary>
         /// <returns>コピーされたクリップ</returns>
