@@ -28,6 +28,7 @@ using Metasia.Editor.Services.Audio;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Abstractions.Projects;
 using Metasia.Editor.Abstractions.Properties;
+using Metasia.Editor.Abstractions.Rendering;
 using Metasia.Editor.Abstractions.Timelines;
 using Metasia.Editor.Abstractions.Types;
 using Metasia.Editor.Services.PluginService;
@@ -188,6 +189,11 @@ namespace Metasia.Editor
             services.AddSingleton<NotificationCenterViewModel>();
 
             services.AddSingleton<IRenderSurfaceFactory>(sp => CreateRenderSurfaceFactory(sp));
+            services.AddSingleton<IRenderService>(sp => new RenderService(
+                sp.GetRequiredService<IProjectState>(),
+                sp.GetRequiredService<MediaAccessorRouter>(),
+                sp.GetRequiredService<MediaAccessorRouter>(),
+                sp.GetRequiredService<IRenderSurfaceFactory>()));
 
             services.AddSingleton<IDropHandlerRegistry, DropHandlerRegistry>();
             services.AddSingleton<IDropHandler, ClipsMoveDropHandler>();

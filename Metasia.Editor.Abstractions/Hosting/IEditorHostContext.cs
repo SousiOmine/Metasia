@@ -3,6 +3,7 @@ using Metasia.Editor.Abstractions.Logging;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Abstractions.Projects;
 using Metasia.Editor.Abstractions.Properties;
+using Metasia.Editor.Abstractions.Rendering;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Abstractions.Timelines;
 using Metasia.Editor.Abstractions.Types;
@@ -35,4 +36,6 @@ public interface IEditorHostContext
     IPropertyService PropertyService { get; }
 
     ITypeCatalog TypeCatalog { get; }
+
+    IRenderService RenderService { get; }
 }
