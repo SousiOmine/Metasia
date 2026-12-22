@@ -28,7 +28,7 @@ tasks:
     cmds:
       - dotnet --version
       - task --version
-      - dotnet run --project {{.DEVTOOLS}} -v quiet -- doctor
+      - dotnet run --project {{.DEVTOOLS}} -v quiet -p:WarningLevel=0 -- doctor
 
   restore:
     desc: NuGetパッケージを復元する
@@ -45,7 +45,7 @@ tasks:
     cmds:
       - dotnet clean {{.SOLUTION}} --nologo -v quiet
       - dotnet clean {{.SOLUTION}} -c Release --nologo -v quiet
-      - dotnet run --project {{.DEVTOOLS}} -v quiet -- remove {{.OUTPUT_DIR}} {{.DIST_DIR}} {{.ARTIFACTS_DIR}} TestResults
+      - dotnet run --project {{.DEVTOOLS}} -v quiet -p:WarningLevel=0 -- remove {{.OUTPUT_DIR}} {{.DIST_DIR}} {{.ARTIFACTS_DIR}} TestResults
       - dotnet clean {{.DEVTOOLS}} --nologo -v quiet
 
   format:
@@ -106,7 +106,7 @@ tasks:
   contract:update:
     desc: プラグイン契約スナップショットを現在の公開シグネチャで更新する
     cmds:
-      - dotnet run --project {{.DEVTOOLS}} -v quiet -- contract-update Metasia.Editor.Plugin.Contract/PluginContract.snapshot.txt
+      - dotnet run --project {{.DEVTOOLS}} -v quiet -p:WarningLevel=0 -- contract-update Metasia.Editor.Plugin.Contract/PluginContract.snapshot.txt
 
   run:
     desc: エディタを起動する（プロジェクトファイルは -- <path> で渡す）
@@ -147,7 +147,7 @@ tasks:
         vars:
           RID: win-x64
     cmds:
-      - dotnet run --project {{.DEVTOOLS}} -v quiet -- zip {{.DIST_DIR}}/MetasiaEditor-windows-x64.zip {{.OUTPUT_DIR}}
+      - dotnet run --project {{.DEVTOOLS}} -v quiet -p:WarningLevel=0 -- zip {{.DIST_DIR}}/MetasiaEditor-windows-x64.zip {{.OUTPUT_DIR}}
 
   package:linux:
     desc: Linux x64向けの配布zipを作る
@@ -157,7 +157,7 @@ tasks:
         vars:
           RID: linux-x64
     cmds:
-      - dotnet run --project {{.DEVTOOLS}} -v quiet -- zip {{.DIST_DIR}}/MetasiaEditor-linux-x64.zip {{.OUTPUT_DIR}}
+      - dotnet run --project {{.DEVTOOLS}} -v quiet -p:WarningLevel=0 -- zip {{.DIST_DIR}}/MetasiaEditor-linux-x64.zip {{.OUTPUT_DIR}}
 
   package:darwin:
     desc: macOS arm64向けの配布zipを作る
@@ -165,7 +165,7 @@ tasks:
     deps:
       - task: macos-packaging
     cmds:
-      - dotnet run --project {{.DEVTOOLS}} -v quiet -- zip {{.DIST_DIR}}/MetasiaEditor-osx-arm64.zip {{.APP_NAME}} --include-root
+      - dotnet run --project {{.DEVTOOLS}} -v quiet -p:WarningLevel=0 -- zip {{.DIST_DIR}}/MetasiaEditor-osx-arm64.zip {{.APP_NAME}} --include-root
 
   pack:
     desc: Core、Abstractions、PluginのNuGetパッケージをartifacts/packagesへ作る（VERSION指定可）
