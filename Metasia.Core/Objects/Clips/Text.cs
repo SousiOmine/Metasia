@@ -93,6 +93,11 @@ namespace Metasia.Core.Objects.Clips
             LoadTypeface();
         }
 
+        public override string? GetTimelineDisplayText()
+        {
+            return string.IsNullOrWhiteSpace(Contents) ? null : Contents;
+        }
+
         public Task<IRenderNode> RenderAsync(RenderContext context, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();

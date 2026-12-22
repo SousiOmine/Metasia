@@ -21,23 +21,35 @@ public static partial class DisplayTextResolver
 
     /// <summary>
     /// クリップの表示名を解決する。
-    /// テキストクリップに内容が設定されている場合は、種類名の代わりに内容を1行へ整形して返す。
+    /// GetTimelineDisplayText()がnullまたは空白を返した場合は種類名を返し、
+    /// それ以外は改行を空白へ置き換えて前後の空白を除いた文字列を返す。
+    /// GetTimelineDisplayText()が例外を投げた場合も種類名にフォールバックする。
     /// </summary>
     public static string ResolveClipDisplayName(ClipObject clip)
     {
         ArgumentNullException.ThrowIfNull(clip);
 
-        if (clip is Text text && !string.IsNullOrWhiteSpace(text.Contents))
+        string? displayText;
+        try
         {
-            return NormalizeTextClipContents(text.Contents);
+            displayText = clip.GetTimelineDisplayText();
+        }
+        catch (Exception)
+        {
+            displayText = null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(displayText))
+        {
+            return NormalizeTimelineDisplayText(displayText);
         }
 
         return ResolveClipDisplayName(clip.GetType());
     }
 
-    private static string NormalizeTextClipContents(string contents)
+    private static string NormalizeTimelineDisplayText(string text)
     {
-        return contents.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ').Trim();
+        return text.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ').Trim();
     }
 
     public static string ResolveVisualEffectDisplayName(Type effectType)

@@ -196,6 +196,12 @@ namespace Metasia.Core.Tests.Objects.Clips
         }
 
         [Test]
+        public void GetTimelineDisplayText_DefaultImplementation_ReturnsNull()
+        {
+            Assert.That(_clipObject.GetTimelineDisplayText(), Is.Null);
+        }
+
+        [Test]
         public void IsActive_CanBeModified()
         {
             // Arrange

@@ -1,4 +1,5 @@
 using Avalonia.Media;
+using Metasia.Core.Attributes;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
 using Metasia.Core.Project;
@@ -82,6 +83,23 @@ public class ClipViewModelDisplayNameTests
     }
 
     [Test]
+    public void DisplayName_CustomClipOverride_ShowsReturnedTextAndUpdatesWhenEdited()
+    {
+        var clip = new CustomDisplayClip { DisplayText = "初期の表示" };
+        var clipViewModel = CreateClipViewModel(clip, out var editingService);
+
+        Assert.That(clipViewModel.DisplayName, Is.EqualTo("初期の表示"));
+
+        editingService.Edit("文字列プロパティを変更", session => session.SetString(clip, "DisplayText", "更新後の表示"));
+
+        Assert.That(clipViewModel.DisplayName, Is.EqualTo("更新後の表示"));
+
+        editingService.Undo();
+
+        Assert.That(clipViewModel.DisplayName, Is.EqualTo("初期の表示"));
+    }
+
+    [Test]
     public void DisplayName_WhenContentsCleared_ShowsClipTypeName()
     {
         var clip = new Text { Contents = "最初のテキスト" };
@@ -140,6 +158,17 @@ public class ClipViewModelDisplayNameTests
             selectionStateMock.Object,
             projectStateMock.Object,
             fileDialogServiceMock.Object);
+    }
+
+    private sealed class CustomDisplayClip : ClipObject
+    {
+        [EditableProperty("DisplayText")]
+        public string DisplayText { get; set; } = string.Empty;
+
+        public override string? GetTimelineDisplayText()
+        {
+            return string.IsNullOrWhiteSpace(DisplayText) ? null : DisplayText;
+        }
     }
 
     private sealed class TestTimelineViewState : ITimelineViewState

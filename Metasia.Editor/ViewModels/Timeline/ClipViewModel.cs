@@ -74,6 +74,7 @@ namespace Metasia.Editor.ViewModels.Timeline
         }
 
         private string _displayName = string.Empty;
+        private readonly bool _hasCustomTimelineDisplayText;
         private double width;
         private double _frame_per_DIP;
         private double startFrame;
@@ -140,6 +141,10 @@ namespace Metasia.Editor.ViewModels.Timeline
             ILogger<ClipViewModel>? logger = null)
         {
             TargetObject = targetObject;
+            var displayTextMethod = TargetObject.GetType().GetMethod(
+                nameof(ClipObject.GetTimelineDisplayText),
+                Type.EmptyTypes);
+            _hasCustomTimelineDisplayText = displayTextMethod?.DeclaringType != typeof(ClipObject);
             _displayName = DisplayTextResolver.ResolveClipDisplayName(TargetObject);
             this.parentTimeline = parentTimeline;
             IsSelecting = false;
@@ -545,7 +550,7 @@ namespace Metasia.Editor.ViewModels.Timeline
 
         private void RefreshDisplayName()
         {
-            if (TargetObject is not Text)
+            if (!_hasCustomTimelineDisplayText)
             {
                 return;
             }
