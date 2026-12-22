@@ -414,6 +414,7 @@ public class OutputViewModelTests
         public ProjectInfo? CurrentProjectInfo => null;
         public TimelineObject? CurrentTimeline { get; private set; }
         public bool IsDirty { get; set; }
+        public long ChangeVersion => 0;
 
         public FakeProjectState(MetasiaEditorProject? currentProject = null)
         {

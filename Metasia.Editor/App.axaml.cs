@@ -48,6 +48,7 @@ using Metasia.Editor.ViewModels.Notifications;
 using Metasia.Editor.ViewModels.Settings;
 using Metasia.Editor.ViewModels.Timeline;
 using Metasia.Editor.Views;
+using Metasia.Editor.Views.Dialogs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Metasia.Core.Logging;
@@ -171,7 +172,10 @@ namespace Metasia.Editor
 
             services.AddSingleton<IProjectState, ProjectState>();
             services.AddSingleton<IProjectService, ProjectService>();
-            services.AddSingleton<IProjectLifecycleService, ProjectLifecycleService>();
+            services.AddSingleton<ProjectLifecycleService>();
+            services.AddSingleton<IProjectLifecycleService>(sp => sp.GetRequiredService<ProjectLifecycleService>());
+            services.AddSingleton<IProjectSnapshotService>(sp => sp.GetRequiredService<ProjectLifecycleService>());
+            services.AddSingleton<ProjectUiWorkflow>();
             services.AddSingleton<ITimelineService, TimelineService>();
             services.AddSingleton<IPropertyService, PropertyService>();
             services.AddSingleton<ISelectionState, SelectionState>();
@@ -292,26 +296,52 @@ namespace Metasia.Editor
 
             if (_startupFilePath is not null)
             {
-                try
-                {
-                    var warnings = new List<string>();
-                    var project = ProjectSaveLoadManager.Load(_startupFilePath, warnings);
-                    project.ProjectFilePath = _startupFilePath;
-                    Services.GetRequiredService<IProjectState>().LoadProjectAsync(project);
-                    _logger?.LogInformation("プロジェクトを読み込みました: {ProjectPath}", _startupFilePath);
+                _ = OpenStartupProjectAsync(_startupFilePath);
+            }
+        }
 
-                    if (warnings.Count > 0)
-                    {
-                        Services.GetRequiredService<INotificationService>().ShowWarning(
-                            "プロジェクト読込警告",
-                            string.Join("\n", warnings));
-                    }
-                }
-                catch (Exception ex)
+        private async Task OpenStartupProjectAsync(string filePath)
+        {
+            try
+            {
+                if (Services is null || _mainWindow is null)
                 {
-                    _logger?.LogError(ex, "プロジェクトを読み込めませんでした: {ProjectPath}", _startupFilePath);
+                    return;
+                }
+
+                var workflow = Services.GetRequiredService<ProjectUiWorkflow>();
+                var warnings = await workflow.OpenProjectAsync(filePath, ShowConfirmDialogAsync);
+                if (warnings is null)
+                {
+                    return;
+                }
+
+                _logger?.LogInformation("プロジェクトを読み込みました: {ProjectPath}", filePath);
+
+                if (warnings.Count > 0)
+                {
+                    Services.GetRequiredService<INotificationService>().ShowWarning(
+                        "プロジェクト読込警告",
+                        string.Join("\n", warnings));
                 }
             }
+            catch (Exception ex)
+            {
+                _logger?.LogError(ex, "プロジェクトを読み込めませんでした: {ProjectPath}", filePath);
+                Services?.GetService<INotificationService>()?.ShowError(
+                    "プロジェクト読込失敗",
+                    $"プロジェクトを開けませんでした。\n{ex.Message}");
+            }
+        }
+
+        private Task<ConfirmDialogResult> ShowConfirmDialogAsync(ConfirmRequest request)
+        {
+            if (_mainWindow is null)
+            {
+                return Task.FromResult(ConfirmDialogResult.Cancel);
+            }
+
+            return ConfirmDialog.ShowAsync(_mainWindow, request);
         }
 
         private void OnSettingsChanged()

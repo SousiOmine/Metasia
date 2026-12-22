@@ -5,7 +5,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.IO;
 using System.Linq;
 using System.Windows.Input;
 using ReactiveUI;
@@ -13,9 +12,6 @@ using System.Reactive;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Metasia.Editor.Models;
-using Metasia.Editor.Models.FileSystem;
-using Metasia.Editor.Models.ProjectGenerate;
-using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.ViewModels.Dialogs;
 using Metasia.Editor.Services;
@@ -26,6 +22,8 @@ using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Services.PluginService;
 using Metasia.Editor.Abstractions.Notification;
+using Metasia.Editor.Abstractions.Projects;
+using Metasia.Editor.Services.Projects;
 using Metasia.Core.Objects;
 using Metasia.Editor.Plugin;
 using Avalonia.Controls;
@@ -76,6 +74,7 @@ namespace Metasia.Editor.ViewModels
         public Interaction<NotificationCenterViewModel, Unit> OpenNotificationsInteraction { get; } = new();
         public Interaction<Unit, Unit> AboutInteraction { get; } = new();
         public Interaction<Unit, Unit> ExitInteraction { get; } = new();
+        public Interaction<ConfirmRequest, ConfirmDialogResult> ConfirmInteraction { get; } = new();
 
         private readonly IFileDialogService _fileDialogService;
         private readonly IProjectState _projectState;
@@ -88,6 +87,8 @@ namespace Metasia.Editor.ViewModels
         private readonly TimelineParentViewModel _timelineParentViewModel;
         private readonly IPluginService _pluginService;
         private readonly INotificationService _notificationService;
+        private readonly IProjectLifecycleService _projectLifecycleService;
+        private readonly ProjectUiWorkflow _projectUiWorkflow;
         private readonly ILogger<MenuViewModel> _logger;
         private readonly NotificationCenterViewModel _notificationCenterViewModel;
 
@@ -105,8 +106,12 @@ namespace Metasia.Editor.ViewModels
             IPluginService pluginService,
             INotificationService notificationService,
             NotificationCenterViewModel notificationCenterViewModel,
+            IProjectLifecycleService projectLifecycleService,
+            ProjectUiWorkflow projectUiWorkflow,
             ILogger<MenuViewModel>? logger = null)
         {
+            ArgumentNullException.ThrowIfNull(projectLifecycleService);
+            ArgumentNullException.ThrowIfNull(projectUiWorkflow);
             _playerParentViewModel = playerParentViewModel;
             _timelineParentViewModel = timelineParentViewModel;
             _fileDialogService = fileDialogService;
@@ -119,6 +124,8 @@ namespace Metasia.Editor.ViewModels
             _pluginService = pluginService;
             _notificationService = notificationService;
             _notificationCenterViewModel = notificationCenterViewModel;
+            _projectLifecycleService = projectLifecycleService;
+            _projectUiWorkflow = projectUiWorkflow;
             _logger = logger ?? NullLogger<MenuViewModel>.Instance;
 
             CanOpenProjectSettings = _projectState.CurrentProject is not null && _projectState.CurrentProjectInfo is not null;
@@ -221,13 +228,26 @@ namespace Metasia.Editor.ViewModels
         {
             try
             {
+                var (proceed, discardUnsavedChanges) = await _projectUiWorkflow.ConfirmReplaceCurrentProjectAsync(ConfirmAsync);
+                if (!proceed)
+                {
+                    return;
+                }
+
                 var vm = _newProjectViewModelFactory.Create();
                 var result = await NewProjectInteraction.Handle(vm);
 
                 if (result.Result)
                 {
-                    MetasiaEditorProject editorProject = ProjectGenerator.CreateInMemoryProject(result.ProjectInfo, result.SelectedTemplate);
-                    await _projectState.LoadProjectAsync(editorProject);
+                    var info = result.ProjectInfo;
+                    await _projectLifecycleService.CreateNewProjectAsync(new NewProjectOptions
+                    {
+                        Width = (int)info.Size.Width,
+                        Height = (int)info.Size.Height,
+                        Framerate = info.Framerate,
+                        AudioSamplingRate = info.AudioSamplingRate,
+                        AudioChannelLayout = info.AudioChannelLayout,
+                    }, discardUnsavedChanges);
                 }
             }
             catch (Exception ex)
@@ -277,30 +297,7 @@ namespace Metasia.Editor.ViewModels
             {
                 if (_projectState.CurrentProject is not null)
                 {
-                    string? targetFilePath = _projectState.CurrentProject.ProjectFilePath;
-                    if (string.IsNullOrEmpty(_projectState.CurrentProject.ProjectFilePath))
-                    {
-                        var file = await _fileDialogService.SaveFileDialogAsync(
-                            "プロジェクトを保存",
-                            ["*.mtpj"],
-                            "mtpj");
-                        if (file is null) return;
-
-                        targetFilePath = file.Path.LocalPath;
-                    }
-
-                    if (string.IsNullOrEmpty(targetFilePath)) return;
-
-                    ProjectSaveLoadManager.Save(_projectState.CurrentProject, targetFilePath);
-
-                    if (string.IsNullOrEmpty(_projectState.CurrentProject.ProjectFilePath))
-                    {
-                        _projectState.CurrentProject.ProjectFilePath = targetFilePath;
-                        _projectState.CurrentProject.ProjectPath = new DirectoryEntity(
-                            Path.GetDirectoryName(targetFilePath)!);
-                    }
-
-                    _projectState.MarkProjectSaved();
+                    await _projectUiWorkflow.SaveCurrentProjectAsync();
                 }
             }
             catch (Exception ex)
@@ -319,11 +316,8 @@ namespace Metasia.Editor.ViewModels
                 var file = await _fileDialogService.OpenFileDialogAsync("プロジェクトを開く", new[] { "*.mtpj" });
                 if (file is null) return;
 
-                string filePath = file.Path.LocalPath;
-                var warnings = new List<string>();
-                MetasiaEditorProject editorProject = ProjectSaveLoadManager.Load(filePath, warnings);
-                editorProject.ProjectFilePath = filePath;
-                await _projectState.LoadProjectAsync(editorProject);
+                var warnings = await _projectUiWorkflow.OpenProjectAsync(file.Path.LocalPath, ConfirmAsync);
+                if (warnings is null) return;
 
                 if (warnings.Count > 0)
                 {
@@ -338,6 +332,19 @@ namespace Metasia.Editor.ViewModels
                 _notificationService.ShowError(
                     "プロジェクト読込失敗",
                     $"プロジェクトを開けませんでした。\n{ex.Message}");
+            }
+        }
+
+        private async Task<ConfirmDialogResult> ConfirmAsync(ConfirmRequest request)
+        {
+            try
+            {
+                return await ConfirmInteraction.Handle(request);
+            }
+            catch (UnhandledInteractionException<ConfirmRequest, ConfirmDialogResult>)
+            {
+                // 確認ダイアログの表示先が接続されていない場合はキャンセルとして扱う
+                return ConfirmDialogResult.Cancel;
             }
         }
 

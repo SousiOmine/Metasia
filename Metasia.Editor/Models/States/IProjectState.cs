@@ -86,6 +86,12 @@ public interface IProjectState : IDisposable
     bool IsDirty { get; set; }
 
     /// <summary>
+    /// 未保存の変更が記録されるたびに増える番号。
+    /// 保存の実行中に別の変更が加わったかを判定するために使う。
+    /// </summary>
+    long ChangeVersion { get; }
+
+    /// <summary>
     /// IsDirtyが変更された時に発生するイベント
     /// </summary>
     event Action? IsDirtyChanged;

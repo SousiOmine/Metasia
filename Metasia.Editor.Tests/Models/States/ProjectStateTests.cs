@@ -158,6 +158,41 @@ public class ProjectStateTests
             AudioChannelLayout.Stereo)));
     }
 
+    [Test]
+    public async Task ChangeVersion_IncreasesWhenUnsavedChangeIsRecorded()
+    {
+        var tempDirectory = CreateTempDirectory();
+        try
+        {
+            var state = new ProjectState();
+            long initial = state.ChangeVersion;
+
+            state.IsDirty = true;
+            long afterFirstChange = state.ChangeVersion;
+            Assert.That(afterFirstChange, Is.GreaterThan(initial));
+
+            // 未保存の状態のまま別の変更が記録された場合も増える
+            state.IsDirty = true;
+            long afterSecondChange = state.ChangeVersion;
+            Assert.That(afterSecondChange, Is.GreaterThan(afterFirstChange));
+
+            state.IsDirty = false;
+            state.MarkProjectSaved();
+            Assert.That(state.ChangeVersion, Is.EqualTo(afterSecondChange));
+
+            var project = new MetasiaEditorProject(
+                new DirectoryEntity(tempDirectory),
+                new MetasiaProjectFile());
+            project.Timelines.Add(new TimelineObject("RootTimeline"));
+            await state.LoadProjectAsync(project);
+            Assert.That(state.ChangeVersion, Is.EqualTo(afterSecondChange));
+        }
+        finally
+        {
+            Directory.Delete(tempDirectory, true);
+        }
+    }
+
     private static string CreateTempDirectory()
     {
         var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());

@@ -1,5 +1,6 @@
 using Metasia.Core.Project;
 using Metasia.Core.Sounds;
+using Metasia.Editor.Abstractions.Projects;
 using Metasia.Editor.Models;
 using Metasia.Editor.Models.ProjectGenerate;
 using ReactiveUI;
@@ -90,7 +91,7 @@ public class NewProjectViewModel : ViewModelBase
         get => _width;
         set
         {
-            var clamped = Math.Max(1, value);
+            var clamped = Math.Clamp(value, NewProjectOptions.MinDimension, NewProjectOptions.MaxDimension);
             this.RaiseAndSetIfChanged(ref _width, clamped);
             UpdateSelectedPresetFromValues();
         }
@@ -102,7 +103,7 @@ public class NewProjectViewModel : ViewModelBase
         get => _height;
         set
         {
-            var clamped = Math.Max(1, value);
+            var clamped = Math.Clamp(value, NewProjectOptions.MinDimension, NewProjectOptions.MaxDimension);
             this.RaiseAndSetIfChanged(ref _height, clamped);
             UpdateSelectedPresetFromValues();
         }
@@ -114,7 +115,7 @@ public class NewProjectViewModel : ViewModelBase
         get => _frameRate;
         set
         {
-            var clamped = Math.Max(1, value);
+            var clamped = Math.Clamp(value, NewProjectOptions.MinFramerate, NewProjectOptions.MaxFramerate);
             this.RaiseAndSetIfChanged(ref _frameRate, clamped);
             UpdateSelectedPresetFromValues();
         }

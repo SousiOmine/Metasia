@@ -317,6 +317,11 @@ public class ProjectLifecycleServiceTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => harness.Service.OpenProjectAsync(path));
         await Assert.ThrowsAsync<InvalidOperationException>(() => harness.Service.SaveProjectAsync());
         await Assert.ThrowsAsync<InvalidOperationException>(() => harness.Service.SaveProjectAsAsync(path));
+        Assert.Throws<InvalidOperationException>(() => harness.Service.GetAutoSaveFilePath(path));
+        Assert.Throws<InvalidOperationException>(() => harness.Service.HasAutoSaveData(path));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => harness.Service.SaveSnapshotAsync(path));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => harness.Service.RestoreAutoSaveAsync(path));
+        Assert.Throws<InvalidOperationException>(() => harness.Service.DeleteAutoSaveData(path));
     }
 
     [Test]
@@ -384,8 +389,327 @@ public class ProjectLifecycleServiceTests
         Assert.That(File.Exists(path), Is.False);
     }
 
+    [Test]
+    public async Task SaveProjectAsync_WhenEditedDuringWrite_KeepsDirtyAndSavedContentIsSnapshot()
+    {
+        var writerStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var allowWrite = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var harness = CreateHarness(writeSnapshotAsync: async (snapshot, path) =>
+        {
+            writerStarted.TrySetResult();
+            await allowWrite.Task;
+            ProjectSaveLoadManager.WriteSnapshot(snapshot, path);
+        });
+        string filePath = Path.Combine(_tempDirectory, "changed-during-save.mtpj");
+        await harness.Service.CreateNewProjectAsync(new NewProjectOptions { FilePath = filePath });
+        harness.State.IsDirty = true;
+
+        Task saveTask = harness.Service.SaveProjectAsync();
+        await writerStarted.Task;
+
+        // 書き出し中に別の編集が入った
+        harness.State.CurrentTimeline!.Layers.Add(new LayerObject("AfterSnapshot", "After Snapshot"));
+        harness.State.IsDirty = true;
+        allowWrite.SetResult();
+        await saveTask;
+
+        Assert.That(harness.Service.IsDirty, Is.True);
+        MetasiaEditorProject loaded = ProjectSaveLoadManager.Load(Path.GetFullPath(filePath));
+        Assert.That(loaded.Timelines[0].Layers.Any(layer => layer.Id == "AfterSnapshot"), Is.False);
+    }
+
+    [Test]
+    public async Task SaveProjectAsync_WhenWriteFails_KeepsDirtyAndCurrentPath()
+    {
+        var harness = CreateHarness(writeSnapshotAsync: (_, _) => Task.FromException(new IOException("書き込み失敗")));
+        string filePath = Path.Combine(_tempDirectory, "write-fails.mtpj");
+        await harness.Service.CreateNewProjectAsync(new NewProjectOptions { FilePath = filePath });
+        harness.State.IsDirty = true;
+
+        await Assert.ThrowsAsync<IOException>(() => harness.Service.SaveProjectAsync());
+
+        Assert.That(harness.Service.IsDirty, Is.True);
+        Assert.That(harness.Service.CurrentProjectFilePath, Is.EqualTo(Path.GetFullPath(filePath)));
+    }
+
+    [Test]
+    public async Task SaveProjectAsAsync_WhenWriteFails_KeepsOldPathAndDirty()
+    {
+        var harness = CreateHarness(writeSnapshotAsync: (_, _) => Task.FromException(new IOException("書き込み失敗")));
+        await harness.Service.CreateNewProjectAsync(new NewProjectOptions());
+        harness.State.IsDirty = true;
+        string path = Path.Combine(_tempDirectory, "save-as-fails.mtpj");
+
+        await Assert.ThrowsAsync<IOException>(() => harness.Service.SaveProjectAsAsync(path));
+
+        Assert.That(harness.Service.CurrentProjectFilePath, Is.Null);
+        Assert.That(harness.Service.IsDirty, Is.True);
+        Assert.That(File.Exists(path), Is.False);
+    }
+
+    [Test]
+    public async Task SaveProjectAsync_RemovesAutoSaveData()
+    {
+        var harness = CreateHarness();
+        string filePath = Path.Combine(_tempDirectory, "save-removes-autosave.mtpj");
+        await harness.Service.CreateNewProjectAsync(new NewProjectOptions { FilePath = filePath });
+        string autoSavePath = harness.Service.GetAutoSaveFilePath(filePath);
+        File.WriteAllText(autoSavePath, "stale");
+        harness.State.IsDirty = true;
+
+        await harness.Service.SaveProjectAsync();
+
+        Assert.That(File.Exists(autoSavePath), Is.False);
+    }
+
+    [Test]
+    public async Task SaveProjectAsAsync_RemovesOldAndNewAutoSaveData()
+    {
+        var harness = CreateHarness();
+        string oldPath = Path.Combine(_tempDirectory, "old.mtpj");
+        string newPath = Path.Combine(_tempDirectory, "new.mtpj");
+        await harness.Service.CreateNewProjectAsync(new NewProjectOptions { FilePath = oldPath });
+        string oldAutoSavePath = harness.Service.GetAutoSaveFilePath(oldPath);
+        string newAutoSavePath = harness.Service.GetAutoSaveFilePath(newPath);
+        File.WriteAllText(oldAutoSavePath, "old");
+        File.WriteAllText(newAutoSavePath, "new");
+        harness.State.IsDirty = true;
+
+        await harness.Service.SaveProjectAsAsync(newPath);
+
+        Assert.That(File.Exists(oldAutoSavePath), Is.False);
+        Assert.That(File.Exists(newAutoSavePath), Is.False);
+    }
+
+    [Test]
+    public async Task SaveSnapshotAsync_WritesWithoutChangingSavePathOrDirtyOrMainFile()
+    {
+        var harness = CreateHarness();
+        string filePath = Path.Combine(_tempDirectory, "snapshot-main.mtpj");
+        await harness.Service.CreateNewProjectAsync(new NewProjectOptions { FilePath = filePath });
+        harness.State.CurrentTimeline!.Layers.Add(new LayerObject("SnapshotOnly", "Snapshot Only"));
+        harness.State.IsDirty = true;
+        string snapshotDirectory = Path.Combine(_tempDirectory, "backup");
+        Directory.CreateDirectory(snapshotDirectory);
+        string snapshotPath = Path.Combine(snapshotDirectory, "copy.mtpj");
+
+        bool written = await harness.Service.SaveSnapshotAsync(snapshotPath);
+
+        Assert.That(written, Is.True);
+        Assert.That(harness.Service.CurrentProjectFilePath, Is.EqualTo(Path.GetFullPath(filePath)));
+        Assert.That(harness.Service.IsDirty, Is.True);
+        Assert.That(ProjectSaveLoadManager.Load(Path.GetFullPath(snapshotPath)).Timelines[0].Layers.Any(layer => layer.Id == "SnapshotOnly"), Is.True);
+        Assert.That(ProjectSaveLoadManager.Load(Path.GetFullPath(filePath)).Timelines[0].Layers.Any(layer => layer.Id == "SnapshotOnly"), Is.False);
+    }
+
+    [Test]
+    public async Task SaveSnapshotAsync_WhilePreviewActive_SkipsThenWritesAfterCancel()
+    {
+        var harness = CreateHarness();
+        await harness.Service.CreateNewProjectAsync(new NewProjectOptions());
+        var text = new Text { Contents = "before" };
+        harness.State.CurrentTimeline!.Layers[0].Objects.Add(text);
+        harness.Editing.PreviewEdit("プレビュー", session => session.SetString(text, "TextContents", "preview"));
+        string snapshotPath = Path.Combine(_tempDirectory, "preview.mtpj");
+
+        Assert.That(await harness.Service.SaveSnapshotAsync(snapshotPath), Is.False);
+        Assert.That(File.Exists(snapshotPath), Is.False);
+
+        harness.Editing.CancelPreview();
+
+        Assert.That(await harness.Service.SaveSnapshotAsync(snapshotPath), Is.True);
+        Assert.That(File.Exists(snapshotPath), Is.True);
+    }
+
+    [Test]
+    public async Task SaveSnapshotAsync_WithoutProjectOrDirectory_Throws()
+    {
+        var emptyHarness = CreateHarness();
+        string snapshotPath = Path.Combine(_tempDirectory, "no-project.mtpj");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => emptyHarness.Service.SaveSnapshotAsync(snapshotPath));
+
+        var harness = CreateHarness();
+        await harness.Service.CreateNewProjectAsync(new NewProjectOptions());
+        string missingDirectoryPath = Path.Combine(_tempDirectory, "missing", "snapshot.mtpj");
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(() => harness.Service.SaveSnapshotAsync(missingDirectoryPath));
+        await Assert.ThrowsAsync<ArgumentException>(() => harness.Service.SaveSnapshotAsync(" "));
+    }
+
+    [Test]
+    public async Task SaveSnapshotAsync_WhileSaveInProgress_SkipsWhenRequireUnsavedChanges()
+    {
+        var writerStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var allowWrite = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var harness = CreateHarness(writeSnapshotAsync: async (snapshot, path) =>
+        {
+            writerStarted.TrySetResult();
+            await allowWrite.Task;
+            ProjectSaveLoadManager.WriteSnapshot(snapshot, path);
+        });
+        string filePath = Path.Combine(_tempDirectory, "autosave-during-save.mtpj");
+        await harness.Service.CreateNewProjectAsync(new NewProjectOptions { FilePath = filePath });
+        MetasiaEditorProject project = harness.State.CurrentProject!;
+        harness.State.IsDirty = true;
+
+        Task saveTask = harness.Service.SaveProjectAsync();
+        await writerStarted.Task;
+
+        // 保存が排他を握っている間に自動保存が走る
+        string autoSavePath = harness.Service.GetAutoSaveFilePath(filePath);
+        Task<bool> snapshotTask = harness.Service.SaveSnapshotAsync(autoSavePath, project, requireUnsavedChanges: true);
+        allowWrite.SetResult();
+        await saveTask;
+
+        Assert.That(await snapshotTask, Is.False);
+        Assert.That(File.Exists(autoSavePath), Is.False);
+        Assert.That(harness.Service.IsDirty, Is.False);
+    }
+
+    [Test]
+    public async Task SaveSnapshotAsync_WithOtherExpectedProjectOrRequireUnsavedChanges_ReturnsFalse()
+    {
+        var harness = CreateHarness();
+        await harness.Service.CreateNewProjectAsync(new NewProjectOptions());
+        MetasiaEditorProject current = harness.State.CurrentProject!;
+        string firstPath = Path.Combine(_tempDirectory, "expected-other.mtpj");
+
+        // 別インスタンスを期待させた場合は書き出さない
+        Assert.That(await harness.Service.SaveSnapshotAsync(firstPath, CreateBasicProject("Other"), requireUnsavedChanges: true), Is.False);
+        Assert.That(File.Exists(firstPath), Is.False);
+
+        // 未保存の変更がない場合は書き出さない
+        Assert.That(await harness.Service.SaveSnapshotAsync(firstPath, current, requireUnsavedChanges: true), Is.False);
+        Assert.That(File.Exists(firstPath), Is.False);
+
+        harness.State.IsDirty = true;
+        Assert.That(await harness.Service.SaveSnapshotAsync(firstPath, current, requireUnsavedChanges: true), Is.True);
+        Assert.That(File.Exists(firstPath), Is.True);
+    }
+
+    [Test]
+    public async Task SaveProjectAsAsync_WhenEditedDuringWrite_UpdatesPathAndKeepsDirty()
+    {
+        var writerStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var allowWrite = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var harness = CreateHarness(writeSnapshotAsync: async (snapshot, path) =>
+        {
+            writerStarted.TrySetResult();
+            await allowWrite.Task;
+            ProjectSaveLoadManager.WriteSnapshot(snapshot, path);
+        });
+        await harness.Service.CreateNewProjectAsync(new NewProjectOptions());
+        harness.State.IsDirty = true;
+        string newPath = Path.Combine(_tempDirectory, "save-as-edited.mtpj");
+
+        Task saveTask = harness.Service.SaveProjectAsAsync(newPath);
+        await writerStarted.Task;
+        harness.State.IsDirty = true;
+        allowWrite.SetResult();
+        await saveTask;
+
+        Assert.That(harness.Service.CurrentProjectFilePath, Is.EqualTo(Path.GetFullPath(newPath)));
+        Assert.That(harness.Service.IsDirty, Is.True);
+    }
+
+    [Test]
+    public async Task RestoreAutoSaveAsync_WithBrokenAutoSaveData_ThrowsInvalidDataException()
+    {
+        var harness = CreateHarness();
+        string filePath = Path.Combine(_tempDirectory, "broken-autosave.mtpj");
+        string autoSavePath = harness.Service.GetAutoSaveFilePath(filePath);
+        File.WriteAllText(autoSavePath, "not a project file");
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => harness.Service.RestoreAutoSaveAsync(filePath, discardUnsavedChanges: true));
+
+        Assert.That(harness.State.CurrentProject, Is.Null);
+        Assert.That(File.Exists(autoSavePath), Is.True);
+    }
+
+    [Test]
+    public async Task RestoreAutoSaveAsync_RestoresAutoSaveDataAsUnsavedProject()
+    {
+        var harness = CreateHarness();
+        string filePath = Path.Combine(_tempDirectory, "restore.mtpj");
+        await harness.Service.CreateNewProjectAsync(new NewProjectOptions { FilePath = filePath });
+        harness.State.CurrentTimeline!.Layers.Add(new LayerObject("Recovered", "Recovered"));
+        harness.State.IsDirty = true;
+        string autoSavePath = harness.Service.GetAutoSaveFilePath(filePath);
+        Assert.That(await harness.Service.SaveSnapshotAsync(autoSavePath), Is.True);
+
+        await harness.Service.OpenProjectAsync(filePath, discardUnsavedChanges: true);
+        Assert.That(harness.State.CurrentTimeline!.Layers.Any(layer => layer.Id == "Recovered"), Is.False);
+        Assert.That(harness.Service.IsDirty, Is.False);
+
+        IReadOnlyList<string> warnings = await harness.Service.RestoreAutoSaveAsync(filePath, discardUnsavedChanges: true);
+
+        Assert.That(warnings, Is.Empty);
+        Assert.That(harness.Service.CurrentProjectFilePath, Is.EqualTo(Path.GetFullPath(filePath)));
+        Assert.That(harness.Service.IsDirty, Is.True);
+        Assert.That(harness.State.CurrentTimeline!.Layers.Any(layer => layer.Id == "Recovered"), Is.True);
+        Assert.That(File.Exists(autoSavePath), Is.True);
+    }
+
+    [Test]
+    public async Task RestoreAutoSaveAsync_RequiresDiscardFlagAndAutoSaveData()
+    {
+        var harness = CreateHarness();
+        string filePath = Path.Combine(_tempDirectory, "restore-missing.mtpj");
+        await Assert.ThrowsAsync<FileNotFoundException>(() => harness.Service.RestoreAutoSaveAsync(filePath));
+
+        harness.State.LoadProjectAsync(CreateBasicProject("RootTimeline")).GetAwaiter().GetResult();
+        harness.State.IsDirty = true;
+        string autoSavePath = harness.Service.GetAutoSaveFilePath(filePath);
+        File.WriteAllText(autoSavePath, "invalid");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => harness.Service.RestoreAutoSaveAsync(filePath));
+        Assert.That(harness.State.CurrentProject, Is.Not.Null);
+    }
+
+    [Test]
+    public async Task OpenProjectAsync_DeletesReplacedProjectsAutoSaveDataButKeepsSameProjectData()
+    {
+        var harness = CreateHarness();
+        string firstPath = SaveBasicProjectToFile("first.mtpj", "RootTimeline");
+        string secondPath = SaveBasicProjectToFile("second.mtpj", "OtherRoot");
+        await harness.Service.OpenProjectAsync(firstPath);
+        string firstAutoSavePath = harness.Service.GetAutoSaveFilePath(firstPath);
+        File.WriteAllText(firstAutoSavePath, "stale");
+
+        await harness.Service.OpenProjectAsync(firstPath, discardUnsavedChanges: true);
+        Assert.That(File.Exists(firstAutoSavePath), Is.True);
+
+        await harness.Service.OpenProjectAsync(secondPath);
+
+        Assert.That(File.Exists(firstAutoSavePath), Is.False);
+    }
+
+    [Test]
+    public async Task DeleteAutoSaveData_RemovesFileAndIsSafeWhenMissing()
+    {
+        var harness = CreateHarness();
+        string filePath = Path.Combine(_tempDirectory, "delete-autosave.mtpj");
+        string autoSavePath = harness.Service.GetAutoSaveFilePath(filePath);
+        File.WriteAllText(autoSavePath, "data");
+
+        harness.Service.DeleteAutoSaveData(filePath);
+        Assert.That(File.Exists(autoSavePath), Is.False);
+
+        Assert.DoesNotThrow(() => harness.Service.DeleteAutoSaveData(filePath));
+    }
+
+    [Test]
+    public void GetAutoSaveFilePath_NormalizesProjectPath()
+    {
+        var harness = CreateHarness();
+        string relativePath = Path.Combine("dir", "project.mtpj");
+
+        string autoSavePath = harness.Service.GetAutoSaveFilePath(relativePath);
+
+        Assert.That(autoSavePath, Is.EqualTo(Path.GetFullPath(relativePath) + ProjectAutoSaveFiles.Extension));
+    }
+
     private (ProjectState State, EditingService Editing, SelectionState Selection, FakePlaybackState Playback, ProjectLifecycleService Service) CreateHarness(
-        Func<bool>? isOnUiThread = null)
+        Func<bool>? isOnUiThread = null,
+        Func<ProjectSaveSnapshot, string, Task>? writeSnapshotAsync = null)
     {
         var state = new ProjectState();
         _states.Add(state);
@@ -394,7 +718,7 @@ public class ProjectLifecycleServiceTests
         var editing = new EditingService(commandManager, state, registry, () => true);
         var selection = new SelectionState();
         var playback = new FakePlaybackState();
-        var service = new ProjectLifecycleService(state, editing, playback, selection, isOnUiThread);
+        var service = new ProjectLifecycleService(state, editing, playback, selection, isOnUiThread, writeSnapshotAsync: writeSnapshotAsync);
         return (state, editing, selection, playback, service);
     }
 

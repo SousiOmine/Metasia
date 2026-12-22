@@ -25,8 +25,42 @@ public class ProjectSaveLoadManager
     private const string ProjectJsonEntryName = "project.json";
     private const string TimelinesFolderName = "timelines/";
 
-    public static void Save(MetasiaEditorProject editorProject, string projectFilePath)
+    /// <summary>
+    /// プロジェクトをファイルへ書き出せるスナップショットにする。
+    /// プロジェクトのモデルを読み取るため、そのプロジェクトを操作するスレッドで呼ぶ。
+    /// </summary>
+    public static ProjectSaveSnapshot CaptureSnapshot(MetasiaEditorProject editorProject)
     {
+        ArgumentNullException.ThrowIfNull(editorProject);
+
+        // 1. project.jsonの内容
+        var options = new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            IncludeFields = true,
+        };
+        string jsonString = JsonSerializer.Serialize(editorProject.ProjectFile, options);
+
+        // 2. タイムラインをtimelines/以下に保存する内容
+        var timelineFiles = new List<ProjectSaveSnapshotEntry>();
+        foreach (var timeline in editorProject.Timelines)
+        {
+            string timelineFileName = GetTimelineFileName(timeline);
+            string timelineXmlString = MetasiaObjectXmlSerializer.Serialize(timeline);
+            timelineFiles.Add(new ProjectSaveSnapshotEntry(TimelinesFolderName + timelineFileName, timelineXmlString));
+        }
+
+        return new ProjectSaveSnapshot(jsonString, timelineFiles);
+    }
+
+    /// <summary>
+    /// スナップショットをプロジェクトファイルとして書き出す。
+    /// 一時ファイルへ書いてから置き換えるため、途中で失敗しても既存のファイルは壊れない。
+    /// </summary>
+    public static void WriteSnapshot(ProjectSaveSnapshot snapshot, string projectFilePath)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+
         string tempProjectFilePath = projectFilePath + ".tmp";
         string backupProjectFilePath = projectFilePath + ".bak";
 
@@ -40,32 +74,20 @@ public class ProjectSaveLoadManager
             // ZIPアーカイブを作成
             using (var archive = ZipFile.Open(tempProjectFilePath, ZipArchiveMode.Create))
             {
-                // 1. project.jsonを追加
-                var options = new JsonSerializerOptions
-                {
-                    WriteIndented = true,
-                    IncludeFields = true,
-                };
-                string jsonString = JsonSerializer.Serialize(editorProject.ProjectFile, options);
                 var projectEntry = archive.CreateEntry(ProjectJsonEntryName);
                 using (var entryStream = projectEntry.Open())
                 using (var writer = new StreamWriter(entryStream, Encoding.UTF8))
                 {
-                    writer.Write(jsonString);
+                    writer.Write(snapshot.ProjectJson);
                 }
 
-                // 2. タイムラインをtimelines/以下に保存
-                foreach (var timeline in editorProject.Timelines)
+                foreach (ProjectSaveSnapshotEntry timelineFile in snapshot.TimelineFiles)
                 {
-                    string timelineFileName = GetTimelineFileName(timeline);
-                    string timelineXmlString = MetasiaObjectXmlSerializer.Serialize(timeline);
-                    string entryName = TimelinesFolderName + timelineFileName;
-
-                    var timelineEntry = archive.CreateEntry(entryName);
+                    var timelineEntry = archive.CreateEntry(timelineFile.EntryName);
                     using (var entryStream = timelineEntry.Open())
                     using (var writer = new StreamWriter(entryStream, Encoding.UTF8))
                     {
-                        writer.Write(timelineXmlString);
+                        writer.Write(timelineFile.Content);
                     }
                 }
             }
@@ -92,6 +114,11 @@ public class ProjectSaveLoadManager
 
             throw;
         }
+    }
+
+    public static void Save(MetasiaEditorProject editorProject, string projectFilePath)
+    {
+        WriteSnapshot(CaptureSnapshot(editorProject), projectFilePath);
     }
 
     public static MetasiaEditorProject Load(string projectFilePath)

@@ -1,38 +1,53 @@
 using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
-using Metasia.Editor.Models.EditCommands;
 using System;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia.Threading;
-using Metasia.Editor.Models;
+using Metasia.Editor.Services.Projects;
 using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Abstractions.Notification;
 
 namespace Metasia.Editor.Services
 {
+    /// <summary>
+    /// 定期的な自動保存と自動バックアップを行う。
+    /// どちらも IProjectSnapshotService を通して書き出す。
+    /// 自動保存は本体のプロジェクトファイルを上書きせず、リカバリ用の別ファイルへ書き出す。
+    /// </summary>
     public class AutoSaveService : IAutoSaveService, IDisposable
     {
         private readonly ISettingsService _settingsService;
         private readonly IProjectState _projectState;
         private readonly INotificationService _notificationService;
+        private readonly IProjectSnapshotService _snapshotService;
         private readonly ILogger<AutoSaveService> _logger;
         private DispatcherTimer? _autoSaveTimer;
         private DispatcherTimer? _backupTimer;
+        private bool _isAutoSaving;
+        private bool _isBackingUp;
         private bool _disposed;
 
         public AutoSaveService(
             ISettingsService settingsService,
             IProjectState projectState,
             INotificationService notificationService,
+            IProjectSnapshotService snapshotService,
             ILogger<AutoSaveService>? logger = null)
         {
+            ArgumentNullException.ThrowIfNull(settingsService);
+            ArgumentNullException.ThrowIfNull(projectState);
+            ArgumentNullException.ThrowIfNull(notificationService);
+            ArgumentNullException.ThrowIfNull(snapshotService);
+
             _settingsService = settingsService;
             _projectState = projectState;
             _notificationService = notificationService;
+            _snapshotService = snapshotService;
             _logger = logger ?? NullLogger<AutoSaveService>.Instance;
 
             _settingsService.SettingsChanged += OnSettingsChanged;
@@ -129,8 +144,21 @@ namespace Metasia.Editor.Services
             UpdateBackupTimer();
         }
 
-        private void OnAutoSaveTimerTick(object? sender, EventArgs e)
+        private async void OnAutoSaveTimerTick(object? sender, EventArgs e)
         {
+            await AutoSaveNowAsync();
+        }
+
+        /// <summary>
+        /// 今すぐ自動保存の処理を実行する。タイマーとテストから呼ぶ。
+        /// </summary>
+        internal async Task AutoSaveNowAsync()
+        {
+            if (_isAutoSaving)
+            {
+                return;
+            }
+
             var currentProject = _projectState.CurrentProject;
             if (currentProject == null)
             {
@@ -148,10 +176,13 @@ namespace Metasia.Editor.Services
                 return;
             }
 
+            _isAutoSaving = true;
             try
             {
-                ProjectSaveLoadManager.Save(currentProject, projectFilePath);
-                _projectState.IsDirty = false;
+                // 本体の .mtpj は上書きせず、リカバリ用の別ファイルへ書き出す。
+                // ゲートを待つ間にプロジェクトが切り替わったり保存済みになったりした場合は書き出さない
+                string autoSavePath = _snapshotService.GetAutoSaveFilePath(projectFilePath);
+                await _snapshotService.SaveSnapshotAsync(autoSavePath, currentProject, requireUnsavedChanges: true);
             }
             catch (Exception ex)
             {
@@ -161,10 +192,27 @@ namespace Metasia.Editor.Services
                     $"プロジェクトの自動保存に失敗しました。\n{ex.Message}"
                 );
             }
+            finally
+            {
+                _isAutoSaving = false;
+            }
         }
 
-        private void OnBackupTimerTick(object? sender, EventArgs e)
+        private async void OnBackupTimerTick(object? sender, EventArgs e)
         {
+            await BackupNowAsync();
+        }
+
+        /// <summary>
+        /// 今すぐ自動バックアップの処理を実行する。タイマーとテストから呼ぶ。
+        /// </summary>
+        internal async Task BackupNowAsync()
+        {
+            if (_isBackingUp)
+            {
+                return;
+            }
+
             var currentProject = _projectState.CurrentProject;
             if (currentProject == null)
             {
@@ -182,9 +230,10 @@ namespace Metasia.Editor.Services
                 return;
             }
 
+            _isBackingUp = true;
             try
             {
-                CreateBackup(currentProject, projectFilePath);
+                await CreateBackupAsync(currentProject, projectFilePath);
             }
             catch (Exception ex)
             {
@@ -194,9 +243,13 @@ namespace Metasia.Editor.Services
                     $"プロジェクトの自動バックアップに失敗しました。\n{ex.Message}"
                 );
             }
+            finally
+            {
+                _isBackingUp = false;
+            }
         }
 
-        private void CreateBackup(MetasiaEditorProject project, string projectFilePath)
+        private async Task CreateBackupAsync(MetasiaEditorProject project, string projectFilePath)
         {
             var settings = _settingsService.CurrentSettings.General;
             var backupPath = settings.AutoBackupPath;
@@ -221,7 +274,12 @@ namespace Metasia.Editor.Services
             var backupFileName = $"{projectFileName}_{timestamp}.mtpj";
             var backupFilePath = Path.Combine(backupPath, backupFileName);
 
-            ProjectSaveLoadManager.Save(project, backupFilePath);
+            // ゲートを待つ間にプロジェクトが切り替わったり保存済みになったりした場合は書き出さない
+            bool written = await _snapshotService.SaveSnapshotAsync(backupFilePath, project, requireUnsavedChanges: true);
+            if (!written)
+            {
+                return;
+            }
 
             CleanupOldBackups(backupPath, projectFileName, settings.AutoBackupMaxCount);
         }
