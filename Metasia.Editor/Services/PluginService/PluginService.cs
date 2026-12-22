@@ -54,6 +54,7 @@ namespace Metasia.Editor.Services.PluginService
         private readonly TypeRegistry _typeRegistry;
         private readonly INotificationService _notificationService;
         private readonly Func<Task<IEnumerable<IEditorPlugin>>> _pluginLoader;
+        private readonly Action<IEditorPlugin> _pluginUnloader;
         private readonly ILogger<PluginService> _logger;
         private readonly ILoggerFactory _loggerFactory;
         private readonly ISelectionState _selectionState;
@@ -68,6 +69,11 @@ namespace Metasia.Editor.Services.PluginService
         private readonly List<PluginLoadError> _pluginLoadErrors = [];
         private readonly TimeSpan _pluginInitializationTimeout;
         private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
+        private readonly object _lifecycleStateLock = new();
+        private Task? _disposeTask;
+        private int _activeLifecycleOperations;
+        private bool _disposeStarted;
+        private bool _lifecycleGateDisposed;
         private bool _disposed;
 
         /// <summary>
@@ -91,7 +97,8 @@ namespace Metasia.Editor.Services.PluginService
             ILogger<PluginService>? logger = null,
             ILoggerFactory? loggerFactory = null,
             TimeSpan? pluginInitializationTimeout = null,
-            ISettingsService? settingsService = null)
+            ISettingsService? settingsService = null,
+            Action<IEditorPlugin>? pluginUnloader = null)
         {
             _mediaAccessorRouter = mediaAccessorRouter;
             _typeRegistry = typeRegistry;
@@ -109,14 +116,22 @@ namespace Metasia.Editor.Services.PluginService
             _settingsService = settingsService;
             _pluginInitializationTimeout = pluginInitializationTimeout ?? TimeSpan.FromSeconds(30);
             _pluginLoader = pluginLoader ?? (() => PluginLoader.LoadEditorPluginsAsync(error => _pluginLoadErrors.Add(error)));
+            _pluginUnloader = pluginUnloader ?? PluginLoader.UnloadPlugin;
         }
 
         public async Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync()
         {
-            await _lifecycleGate.WaitAsync().ConfigureAwait(true);
+            if (!TryBeginLifecycleOperation())
+            {
+                throw new ObjectDisposedException(nameof(PluginService));
+            }
+
             try
             {
-                ObjectDisposedException.ThrowIf(_disposed, this);
+                await _lifecycleGate.WaitAsync().ConfigureAwait(true);
+                try
+                {
+                    ObjectDisposedException.ThrowIf(_disposed, this);
 
                 _logger.LogInformation("プラグインの読み込みを開始します。");
                 _pluginLoadErrors.Clear();
@@ -154,11 +169,16 @@ namespace Metasia.Editor.Services.PluginService
                         $"{_pluginLoadErrors.Count} 件のプラグインの問題を検出しました。詳細はログを確認してください。");
                 }
 
-                return EditorPlugins;
+                    return EditorPlugins;
+                }
+                finally
+                {
+                    _lifecycleGate.Release();
+                }
             }
             finally
             {
-                _lifecycleGate.Release();
+                EndLifecycleOperation();
             }
         }
 
@@ -216,6 +236,7 @@ namespace Metasia.Editor.Services.PluginService
             {
                 EditorPlugins.Remove(rejectedPlugin);
                 await SafeDisposePluginAsync(rejectedPlugin).ConfigureAwait(true);
+                UnloadPluginContext(rejectedPlugin);
             }
 
             var enabledPlugins = new List<(IEditorPlugin Plugin, PluginIdentity Identity)>();
@@ -227,6 +248,7 @@ namespace Metasia.Editor.Services.PluginService
                     _logger.LogInformation("無効に設定されているためプラグインを読み込みません: {PluginIdentifier}", entry.Identity.Identifier);
                     EditorPlugins.Remove(entry.Plugin);
                     await SafeDisposePluginAsync(entry.Plugin).ConfigureAwait(true);
+                    UnloadPluginContext(entry.Plugin);
                     continue;
                 }
 
@@ -245,8 +267,12 @@ namespace Metasia.Editor.Services.PluginService
             }
 
             var failedPlugins = new List<(IEditorPlugin Plugin, PluginIdentity Identity)>();
+            var timedOutPlugins = new List<(IEditorPlugin Plugin, PluginIdentity Identity, Task InitializationTask, CancellationTokenSource InitializationCts)>();
             foreach (var (plugin, identity) in enabledPlugins)
             {
+                var initializationCts = new CancellationTokenSource();
+                Task? initializationTask = null;
+                var keepCtsForCleanup = false;
                 try
                 {
                     var pluginLogger = _loggerFactory.CreateLogger($"Metasia.Plugin.{identity.Identifier}");
@@ -262,11 +288,9 @@ namespace Metasia.Editor.Services.PluginService
                         _propertyService,
                         _typeCatalog);
 
-                    using var initializationCts = new CancellationTokenSource(_pluginInitializationTimeout);
-                    await plugin.InitializeAsync(hostContext, initializationCts.Token)
-                        .AsTask()
-                        .WaitAsync(_pluginInitializationTimeout)
-                        .ConfigureAwait(true);
+                    // 初期化はUIスレッドから切り離し、同期的にブロックするプラグインでもタイムアウトできるようにする
+                    initializationTask = Task.Run(() => plugin.InitializeAsync(hostContext, initializationCts.Token).AsTask());
+                    await initializationTask.WaitAsync(_pluginInitializationTimeout).ConfigureAwait(true);
 
                     if (plugin is IMediaInputPlugin mediaInputPlugin)
                     {
@@ -283,7 +307,8 @@ namespace Metasia.Editor.Services.PluginService
                 {
                     _logger.LogError("プラグインの初期化がタイムアウトしました。プラグイン: {PluginIdentifier}", identity.Identifier);
                     _pluginLoadErrors.Add(new PluginLoadError(identity.Identifier, "プラグインの初期化がタイムアウトしました。", null));
-                    failedPlugins.Add((plugin, identity));
+                    keepCtsForCleanup = true;
+                    timedOutPlugins.Add((plugin, identity, initializationTask!, initializationCts));
                 }
                 catch (OperationCanceledException)
                 {
@@ -296,6 +321,13 @@ namespace Metasia.Editor.Services.PluginService
                     RecordPluginError(identity, "プラグインの初期化に失敗しました。", ex);
                     failedPlugins.Add((plugin, identity));
                 }
+                finally
+                {
+                    if (!keepCtsForCleanup)
+                    {
+                        initializationCts.Dispose();
+                    }
+                }
             }
 
             foreach (var (failedPlugin, identity) in failedPlugins)
@@ -303,6 +335,58 @@ namespace Metasia.Editor.Services.PluginService
                 EditorPlugins.Remove(failedPlugin);
                 UnregisterPluginTypes(identity);
                 await SafeDisposePluginAsync(failedPlugin).ConfigureAwait(true);
+                UnloadPluginContext(failedPlugin);
+            }
+
+            foreach (var (timedOutPlugin, identity, initializationTask, initializationCts) in timedOutPlugins)
+            {
+                EditorPlugins.Remove(timedOutPlugin);
+                UnregisterPluginTypes(identity);
+                _ = CleanupTimedOutPluginAsync(timedOutPlugin, identity.Identifier, initializationTask, initializationCts);
+            }
+        }
+
+        private async Task CleanupTimedOutPluginAsync(IEditorPlugin plugin, string pluginIdentifier, Task initializationTask, CancellationTokenSource initializationCts)
+        {
+            // キャンセルコールバックをUIスレッドで実行しないよう、バックグラウンドでキャンセルする
+            await Task.Run(() =>
+            {
+                try
+                {
+                    initializationCts.Cancel();
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "タイムアウトしたプラグインのキャンセル処理に失敗しました。プラグイン: {PluginIdentifier}", pluginIdentifier);
+                }
+            }).ConfigureAwait(false);
+
+            try
+            {
+                await initializationTask.ConfigureAwait(false);
+            }
+            catch
+            {
+                // 初期化の失敗はタイムアウトとして記録済み
+            }
+            finally
+            {
+                initializationCts.Dispose();
+            }
+
+            await SafeDisposePluginAsync(plugin).ConfigureAwait(false);
+            UnloadPluginContext(plugin);
+        }
+
+        private void UnloadPluginContext(IEditorPlugin plugin)
+        {
+            try
+            {
+                _pluginUnloader(plugin);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "プラグインの読み込みコンテキストを解放できませんでした: {PluginType}", plugin.GetType().FullName);
             }
         }
 
@@ -348,6 +432,7 @@ namespace Metasia.Editor.Services.PluginService
 
                 _typeRegistry.UnregisterPlugin(identifier);
                 _mediaAccessorRouter.UnregisterAccessor(identifier);
+                UnloadPluginContext(plugin);
             }
 
             EditorPlugins.Clear();
@@ -359,22 +444,81 @@ namespace Metasia.Editor.Services.PluginService
             _detectedPlugins.Clear();
         }
 
-        public async ValueTask DisposeAsync()
+        public ValueTask DisposeAsync()
         {
-            await _lifecycleGate.WaitAsync().ConfigureAwait(false);
+            Task disposeTask;
+            TaskCompletionSource? starter = null;
+            lock (_lifecycleStateLock)
+            {
+                if (_disposeTask is null)
+                {
+                    _disposeStarted = true;
+                    _activeLifecycleOperations++;
+                    starter = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    _disposeTask = starter.Task;
+                }
+                disposeTask = _disposeTask;
+            }
+
+            if (starter is not null)
+            {
+                _ = DisposeCoreAsync(starter);
+            }
+
+            return new ValueTask(disposeTask);
+        }
+
+        private async Task DisposeCoreAsync(TaskCompletionSource starter)
+        {
             try
             {
-                if (_disposed)
+                await _lifecycleGate.WaitAsync().ConfigureAwait(false);
+                try
                 {
-                    return;
+                    _disposed = true;
+                    await UnloadPluginsAsync().ConfigureAwait(false);
+                    _pluginLoadErrors.Clear();
                 }
-
-                _disposed = true;
-                await UnloadPluginsAsync().ConfigureAwait(false);
+                finally
+                {
+                    _lifecycleGate.Release();
+                }
+                starter.TrySetResult();
+            }
+            catch (Exception ex)
+            {
+                starter.TrySetException(ex);
             }
             finally
             {
-                _lifecycleGate.Release();
+                EndLifecycleOperation();
+            }
+        }
+
+        private bool TryBeginLifecycleOperation()
+        {
+            lock (_lifecycleStateLock)
+            {
+                if (_disposeStarted || _lifecycleGateDisposed)
+                {
+                    return false;
+                }
+
+                _activeLifecycleOperations++;
+                return true;
+            }
+        }
+
+        private void EndLifecycleOperation()
+        {
+            lock (_lifecycleStateLock)
+            {
+                _activeLifecycleOperations--;
+                if (_disposeStarted && _activeLifecycleOperations == 0 && !_lifecycleGateDisposed)
+                {
+                    _lifecycleGateDisposed = true;
+                    _lifecycleGate.Dispose();
+                }
             }
         }
 

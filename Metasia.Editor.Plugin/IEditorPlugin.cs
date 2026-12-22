@@ -6,6 +6,10 @@ using Metasia.Editor.Abstractions.Hosting;
 
 namespace Metasia.Editor.Plugin
 {
+    /// <summary>
+    /// エディタプラグインの基本インターフェース。
+    /// 破棄処理はUIスレッド以外から呼ばれることがあるため、DisposeAsyncもUIスレッドに依存してはならない。
+    /// </summary>
     public interface IEditorPlugin : IAsyncDisposable
     {
         /// <summary>
@@ -30,8 +34,11 @@ namespace Metasia.Editor.Plugin
 
         /// <summary>
         /// プラグインを初期化する。キャンセルされた場合はOperationCanceledExceptionを投げる。
+        /// 初期化はホストのUIスレッド以外のスレッドで実行される。
+        /// UIスレッドへの依存やUI要素の直接操作をしてはならない。
+        /// UIスレッドでの処理やUIスレッド限定のホストAPIの呼び出しが必要な場合は、プラグイン自身でUIスレッドへディスパッチすること。
         /// 初期化は速やかにTaskを返し、渡されたCancellationTokenを観測すること。
-        /// 同期的に長時間ブロックするとホスト側のタイムアウトが効かない。
+        /// 同期的に長時間ブロックするとスレッドプールのスレッドを占有し、初期化タスクが完了するまで破棄と読み込みコンテキストの解放が遅れる。
         /// </summary>
         ValueTask InitializeAsync(IEditorHostContext hostContext, CancellationToken cancellationToken);
 

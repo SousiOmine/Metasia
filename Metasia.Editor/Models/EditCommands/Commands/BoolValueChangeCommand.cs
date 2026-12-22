@@ -7,6 +7,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Metasia.Core.Attributes;
 using Metasia.Core.Objects;
 
@@ -19,7 +20,7 @@ public class BoolValueChangeCommand : IEditCommand
     public string Description => "真偽値プロパティを変更";
 
     private readonly IEnumerable<BoolValueChangeInfo> _changeInfos;
-    private static readonly ConcurrentDictionary<(Type Type, string Identifier), PropertyInfo?> _propertyCache = new();
+    private static readonly ConditionalWeakTable<Type, ConcurrentDictionary<string, PropertyInfo?>> _propertyCache = new();
 
     public BoolValueChangeCommand(IEnumerable<BoolValueChangeInfo> changeInfos)
     {
@@ -56,11 +57,11 @@ public class BoolValueChangeCommand : IEditCommand
 
     private static PropertyInfo? ResolveProperty(IMetasiaObject target, string propertyIdentifier)
     {
-        var key = (target.GetType(), propertyIdentifier);
-        return _propertyCache.GetOrAdd(key, static tuple =>
+        var type = target.GetType();
+        var cache = _propertyCache.GetOrCreateValue(type);
+        return cache.GetOrAdd(propertyIdentifier, static (identifier, currentType) =>
         {
-            var (type, identifier) = tuple;
-            foreach (var property in type.GetProperties())
+            foreach (var property in currentType.GetProperties())
             {
                 if (property.PropertyType != typeof(bool))
                 {
@@ -79,6 +80,6 @@ public class BoolValueChangeCommand : IEditCommand
             }
 
             return null;
-        });
+        }, type);
     }
 }

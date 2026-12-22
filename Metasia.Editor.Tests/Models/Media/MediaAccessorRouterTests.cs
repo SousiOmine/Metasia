@@ -87,6 +87,26 @@ namespace Metasia.Editor.Tests.Models.Media
         }
 
         [Test]
+        public async Task UnregisterWhileReading_ContinuesWithSnapshot()
+        {
+            var settingsService = new FakeSettingsService();
+            var router = new MediaAccessorRouter(settingsService);
+            var blocking = new BlockingImageAccessor();
+            router.RegisterAccessor("plugin.blocking", "Blocking Plugin", blocking);
+
+            var task = router.GetImageAsync("missing.file");
+            await blocking.Started.Task.WaitAsync(TimeSpan.FromSeconds(2));
+            router.UnregisterAccessor("plugin.blocking");
+            router.RegisterAccessor("plugin.other", "Other Plugin", new DualAccessor(imageSuccessful: true, videoSuccessful: true));
+            router.ApplyPriorityOrder(["plugin.other"]);
+            blocking.Continue.TrySetResult(true);
+
+            var result = await task.WaitAsync(TimeSpan.FromSeconds(2));
+            Assert.That(result.IsSuccessful, Is.False);
+            Assert.That(router.Accessors.Any(x => ReferenceEquals(x, blocking)), Is.False);
+        }
+
+        [Test]
         public async Task GetAudioAsync_NoAudioAccessor_ReturnsUnsuccessful()
         {
             var settingsService = new FakeSettingsService();
@@ -177,6 +197,19 @@ namespace Metasia.Editor.Tests.Models.Media
             Assert.That(image.IsSuccessful, Is.True);
             Assert.That(accessorB.ImageCallCount, Is.EqualTo(1));
             Assert.That(accessorA.ImageCallCount, Is.EqualTo(0));
+        }
+
+        private sealed class BlockingImageAccessor : IMediaAccessor, IImageFileAccessor
+        {
+            public TaskCompletionSource<bool> Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            public TaskCompletionSource<bool> Continue { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public async Task<ImageFileAccessorResult> GetImageAsync(string path)
+            {
+                Started.TrySetResult(true);
+                await Continue.Task;
+                return new ImageFileAccessorResult { IsSuccessful = false };
+            }
         }
 
         internal sealed class DualAccessor : IMediaAccessor, IImageFileAccessor, IVideoFileAccessor, IAudioFileAccessor

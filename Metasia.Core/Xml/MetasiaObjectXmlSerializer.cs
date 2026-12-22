@@ -18,7 +18,7 @@ namespace Metasia.Core.Xml
         private static readonly object SerializerCacheLock = new();
 
         internal static TypeRegistry Registry { get; private set; } = new();
-        private static readonly Dictionary<Type, XmlSerializer> SerializerCache = new();
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Type, XmlSerializer> SerializerCache = new();
         private static XmlAttributeOverrides? _attributeOverrides;
 
         public static void Initialize(TypeRegistry registry)
@@ -313,7 +313,7 @@ namespace Metasia.Core.Xml
                     root: null,
                     defaultNamespace: null);
 
-                SerializerCache[rootType] = serializer;
+                SerializerCache.Add(rootType, serializer);
                 return serializer;
             }
         }

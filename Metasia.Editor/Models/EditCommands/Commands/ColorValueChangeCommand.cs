@@ -7,6 +7,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Metasia.Core.Attributes;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Parameters.Color;
@@ -20,7 +21,7 @@ public class ColorValueChangeCommand : IEditCommand
     public string Description => "色プロパティを変更";
 
     private readonly IReadOnlyList<ColorValueChangeInfo> _changeInfos;
-    private static readonly ConcurrentDictionary<(Type Type, string Identifier), PropertyInfo?> _propertyCache = new();
+    private static readonly ConditionalWeakTable<Type, ConcurrentDictionary<string, PropertyInfo?>> _propertyCache = new();
 
     public ColorValueChangeCommand(IEnumerable<ColorValueChangeInfo> changeInfos)
     {
@@ -58,11 +59,11 @@ public class ColorValueChangeCommand : IEditCommand
 
     private static PropertyInfo? ResolveProperty(IMetasiaObject target, string propertyIdentifier)
     {
-        var key = (target.GetType(), propertyIdentifier);
-        return _propertyCache.GetOrAdd(key, static tuple =>
+        var type = target.GetType();
+        var cache = _propertyCache.GetOrCreateValue(type);
+        return cache.GetOrAdd(propertyIdentifier, static (identifier, currentType) =>
         {
-            var (type, identifier) = tuple;
-            foreach (var property in type.GetProperties())
+            foreach (var property in currentType.GetProperties())
             {
                 if (property.PropertyType != typeof(ColorRgb8))
                 {
@@ -81,6 +82,6 @@ public class ColorValueChangeCommand : IEditCommand
             }
 
             return null;
-        });
+        }, type);
     }
 }
