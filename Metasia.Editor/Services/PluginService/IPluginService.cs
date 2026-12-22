@@ -23,6 +23,12 @@ namespace Metasia.Editor.Services.PluginService
 
         IReadOnlyList<PluginTypeInfo> PluginAudioEffectTypes { get; }
 
+        /// <summary>
+        /// 検出されたプラグインの識別情報。無効に設定されているプラグインと初期化に失敗したプラグインも含む。
+        /// Identityを取得できなかったプラグインと識別子が重複したプラグインは含まない。
+        /// </summary>
+        IReadOnlyList<PluginIdentity> DetectedPlugins { get; }
+
         Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync();
 
         IEnumerable<LeftPanePanelDefinition> GetLeftPanePanels();

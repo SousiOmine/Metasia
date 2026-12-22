@@ -252,6 +252,7 @@ public class PluginServiceTests
 
         Assert.That(plugin.IsDisposed, Is.True);
         Assert.That(service.EditorPlugins, Is.Empty);
+        Assert.That(service.DetectedPlugins, Is.Empty);
     }
 
     [Test]
@@ -297,7 +298,8 @@ public class PluginServiceTests
         TypeRegistry registry,
         Func<Task<IEnumerable<IEditorPlugin>>>? pluginLoader = null,
         TimeSpan? pluginInitializationTimeout = null,
-        IProjectState? projectState = null)
+        IProjectState? projectState = null,
+        ISettingsService? settingsService = null)
     {
         projectState ??= new ProjectState();
         var editCommandManager = new EditCommandManager(projectState);
@@ -314,7 +316,8 @@ public class PluginServiceTests
             new TypeCatalogService(registry),
             new NotificationService(),
             pluginLoader,
-            pluginInitializationTimeout: pluginInitializationTimeout);
+            pluginInitializationTimeout: pluginInitializationTimeout,
+            settingsService: settingsService);
     }
 
     private static void InvokePrivateRegisterMediaInputPlugins(EditorPluginService service)
@@ -380,8 +383,11 @@ public class PluginServiceTests
 
         public bool IsDisposed { get; private set; }
 
+        public bool IsInitialized { get; private set; }
+
         public virtual ValueTask InitializeAsync(IEditorHostContext hostContext, CancellationToken cancellationToken)
         {
+            IsInitialized = true;
             return ValueTask.CompletedTask;
         }
 
@@ -437,6 +443,120 @@ public class PluginServiceTests
 
         Assert.That(plugin.SeenTypeIds, Does.Contain("plugin.catalog:CatalogClip"));
         Assert.That(plugin.FoundOwnType, Is.True);
+    }
+
+    [Test]
+    public async Task LoadPluginsAsync_SkipsDisabledPlugin()
+    {
+        var settingsService = new FakeSettingsService();
+        var settings = new EditorSettings();
+        settings.Plugins.DisabledPlugins.Add("plugin.disabled");
+        settingsService.UpdateSettingsSilent(settings);
+        var router = new MediaAccessorRouter(settingsService);
+        var registry = new TypeRegistry();
+        var disabledPlugin = new DisabledPlugin();
+        var enabledPlugin = new FakeEditorPlugin("plugin.enabled", "Enabled Plugin");
+        var service = CreateService(
+            router,
+            registry,
+            () => Task.FromResult<IEnumerable<IEditorPlugin>>([disabledPlugin, enabledPlugin]),
+            settingsService: settingsService);
+
+        await service.LoadPluginsAsync();
+
+        Assert.That(disabledPlugin.IsInitialized, Is.False);
+        Assert.That(disabledPlugin.IsDisposed, Is.True);
+        Assert.That(enabledPlugin.IsInitialized, Is.True);
+        Assert.That(service.EditorPlugins, Is.EqualTo(new IEditorPlugin[] { enabledPlugin }));
+        Assert.That(service.DetectedPlugins.Select(x => x.Identifier), Is.EqualTo(new[] { "plugin.disabled", "plugin.enabled" }));
+        Assert.That(registry.GetType("plugin.disabled:DisabledClip"), Is.Null);
+        Assert.That(service.PluginClipTypes, Is.Empty);
+    }
+
+    [Test]
+    public async Task LoadPluginsAsync_DisabledDuplicateIdentifier_IsNotReportedAsError()
+    {
+        var settingsService = new FakeSettingsService();
+        var settings = new EditorSettings();
+        settings.Plugins.DisabledPlugins.Add("plugin.same");
+        settingsService.UpdateSettingsSilent(settings);
+        var router = new MediaAccessorRouter(settingsService);
+        var first = new FakeEditorPlugin("plugin.same", "First");
+        var second = new FakeEditorPlugin("plugin.same", "Second");
+        var service = CreateService(
+            router,
+            new TypeRegistry(),
+            () => Task.FromResult<IEnumerable<IEditorPlugin>>([first, second]),
+            settingsService: settingsService);
+
+        await service.LoadPluginsAsync();
+
+        Assert.That(service.EditorPlugins, Is.Empty);
+        Assert.That(service.PluginLoadErrors, Is.Empty);
+        Assert.That(service.DetectedPlugins, Has.Count.EqualTo(1));
+        Assert.That(first.IsDisposed, Is.True);
+        Assert.That(second.IsDisposed, Is.True);
+    }
+
+    [Test]
+    public async Task LoadPluginsAsync_WhenPluginSettingsAreNull_LoadsPlugins()
+    {
+        var settingsService = new FakeSettingsService();
+        var settings = new EditorSettings();
+        settings.Plugins = null!;
+        settingsService.UpdateSettingsSilent(settings);
+        var router = new MediaAccessorRouter(settingsService);
+        var plugin = new FakeEditorPlugin("plugin.a", "Plugin A");
+        var service = CreateService(
+            router,
+            new TypeRegistry(),
+            () => Task.FromResult<IEnumerable<IEditorPlugin>>([plugin]),
+            settingsService: settingsService);
+
+        await service.LoadPluginsAsync();
+
+        Assert.That(service.EditorPlugins, Is.EqualTo(new IEditorPlugin[] { plugin }));
+        Assert.That(plugin.IsInitialized, Is.True);
+    }
+
+    [Test]
+    public async Task LoadPluginsAsync_EnablesPluginThatIsNotInDisabledList()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var plugin = new FakeEditorPlugin("plugin.a", "Plugin A");
+        var service = CreateService(
+            router,
+            new TypeRegistry(),
+            () => Task.FromResult<IEnumerable<IEditorPlugin>>([plugin]),
+            settingsService: settingsService);
+
+        await service.LoadPluginsAsync();
+
+        Assert.That(service.EditorPlugins, Has.Count.EqualTo(1));
+        Assert.That(plugin.IsInitialized, Is.True);
+        Assert.That(service.DetectedPlugins, Has.Count.EqualTo(1));
+    }
+
+    private sealed class DisabledPlugin : FakeEditorPlugin, IClipTypeProvider
+    {
+        public DisabledPlugin()
+            : base("plugin.disabled", "Disabled Plugin")
+        {
+        }
+
+        public IEnumerable<Type> GetClipTypes()
+        {
+            yield return typeof(DisabledClip);
+        }
+    }
+
+    [ClipTypeIdentifier("DisabledClip")]
+    private sealed class DisabledClip : ClipObject
+    {
+        public DisabledClip()
+        {
+        }
     }
 
     [Test]

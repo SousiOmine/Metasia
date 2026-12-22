@@ -177,6 +177,7 @@ public class MenuViewModelTests
         public IReadOnlyList<PluginTypeInfo> PluginClipTypes => [];
         public IReadOnlyList<PluginTypeInfo> PluginVisualEffectTypes => [];
         public IReadOnlyList<PluginTypeInfo> PluginAudioEffectTypes => [];
+        public IReadOnlyList<PluginIdentity> DetectedPlugins => [];
 
         public Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync() => Task.FromResult<IEnumerable<IEditorPlugin>>(EditorPlugins);
         public IEnumerable<LeftPanePanelDefinition> GetLeftPanePanels() => [];

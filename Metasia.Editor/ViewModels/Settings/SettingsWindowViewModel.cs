@@ -11,6 +11,7 @@ using RxVoid = ReactiveUI.Primitives.RxVoid;
 using Metasia.Editor.Models.Settings;
 using Metasia.Editor.ViewModels.Settings;
 using Metasia.Editor.Services;
+using Metasia.Editor.Services.PluginService;
 
 namespace Metasia.Editor.ViewModels
 {
@@ -42,7 +43,7 @@ namespace Metasia.Editor.ViewModels
         public ReactiveCommand<RxVoid, RxVoid> CancelCommand { get; }
         public ReactiveCommand<RxVoid, RxVoid> ResetToDefaultsCommand { get; }
 
-        public SettingsWindowViewModel(ISettingsService settingsService, MediaAccessorRouter mediaAccessorRouter, IFileDialogService fileDialogService)
+        public SettingsWindowViewModel(ISettingsService settingsService, MediaAccessorRouter mediaAccessorRouter, IFileDialogService fileDialogService, IPluginService pluginService)
         {
             _settingsService = settingsService;
             _mediaAccessorRouter = mediaAccessorRouter;
@@ -52,6 +53,7 @@ namespace Metasia.Editor.ViewModels
 
             Categories.Add(new GeneralSettingsViewModel(_workingSettings, _fileDialogService));
             Categories.Add(new EditorSettingsViewModel(_workingSettings, _mediaAccessorRouter));
+            Categories.Add(new PluginSettingsViewModel(_workingSettings, pluginService.DetectedPlugins));
 
             foreach (var category in Categories)
             {

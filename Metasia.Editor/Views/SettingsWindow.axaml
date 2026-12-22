@@ -33,6 +33,9 @@
                 <DataTemplate DataType="vm_settings:EditorSettingsViewModel">
                     <views_settings:EditorSettingsView/>
                 </DataTemplate>
+                <DataTemplate DataType="vm_settings:PluginSettingsViewModel">
+                    <views_settings:PluginSettingsView/>
+                </DataTemplate>
             </ContentControl.DataTemplates>
         </ContentControl>
         <StackPanel Grid.Column="1" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,10,15,15">
