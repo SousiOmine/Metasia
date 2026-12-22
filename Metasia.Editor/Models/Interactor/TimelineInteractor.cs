@@ -71,6 +71,50 @@ namespace Metasia.Editor.Models.Interactor
             return false;
         }
 
+        /// <summary>
+        /// 編集可能プロパティの所有者と現在値
+        /// </summary>
+        public record EditablePropertyTarget(IMetasiaObject Owner, object PropertyValue);
+
+        /// <summary>
+        /// 指定したオブジェクトが持つ編集可能プロパティから、識別子と型が一致するものを探して、所有者と現在値を返す。
+        /// 一致するプロパティが見つからない場合はnull。
+        /// </summary>
+        public static EditablePropertyTarget? FindEditablePropertyTarget(IMetasiaObject owner, string propertyIdentifier, Type propertyType)
+        {
+            ArgumentNullException.ThrowIfNull(owner);
+            ArgumentException.ThrowIfNullOrWhiteSpace(propertyIdentifier);
+            ArgumentNullException.ThrowIfNull(propertyType);
+
+            var property = ObjectPropertyFinder
+                .FindEditableProperties(owner)
+                .FirstOrDefault(x => x.Identifier == propertyIdentifier && x.Type == propertyType);
+
+            return property?.PropertyValue is { } value
+                ? new EditablePropertyTarget(owner, value)
+                : null;
+        }
+
+        /// <summary>
+        /// クリップ本体とそのエフェクトの中から、識別子と型が一致する編集可能プロパティを持つ所有者と現在値を返す。
+        /// 見つからない場合はnull。
+        /// </summary>
+        public static EditablePropertyTarget? FindEditablePropertyTargetInClip(ClipObject clip, string propertyIdentifier, Type propertyType)
+        {
+            ArgumentNullException.ThrowIfNull(clip);
+
+            foreach (var owner in EnumeratePropertyOwners(clip))
+            {
+                var target = FindEditablePropertyTarget(owner, propertyIdentifier, propertyType);
+                if (target is not null)
+                {
+                    return target;
+                }
+            }
+
+            return null;
+        }
+
         public static IEnumerable<EditableMetaNumberParamInfo> EnumerateEditableMetaNumberParams(ClipObject clip)
         {
             ArgumentNullException.ThrowIfNull(clip);

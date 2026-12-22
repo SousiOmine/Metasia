@@ -5,6 +5,7 @@ using System;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Parameters;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Services;
 
@@ -13,23 +14,23 @@ namespace Metasia.Editor.ViewModels.Inspector.Properties;
 public class MetaFontParamPropertyViewModelFactory : IMetaFontParamPropertyViewModelFactory
 {
     private readonly ISelectionState _selectionState;
-    private readonly IEditCommandManager _editCommandManager;
+    private readonly IEditingService _editingService;
     private readonly IProjectState _projectState;
     private readonly IFontCatalogService _fontCatalogService;
 
     public MetaFontParamPropertyViewModelFactory(
         ISelectionState selectionState,
-        IEditCommandManager editCommandManager,
+        IEditingService editingService,
         IProjectState projectState,
         IFontCatalogService fontCatalogService)
     {
         ArgumentNullException.ThrowIfNull(selectionState);
-        ArgumentNullException.ThrowIfNull(editCommandManager);
+        ArgumentNullException.ThrowIfNull(editingService);
         ArgumentNullException.ThrowIfNull(projectState);
         ArgumentNullException.ThrowIfNull(fontCatalogService);
 
         _selectionState = selectionState;
-        _editCommandManager = editCommandManager;
+        _editingService = editingService;
         _projectState = projectState;
         _fontCatalogService = fontCatalogService;
     }
@@ -41,7 +42,7 @@ public class MetaFontParamPropertyViewModelFactory : IMetaFontParamPropertyViewM
         var fonts = _fontCatalogService.GetInstalledFonts();
         return new MetaFontParamPropertyViewModel(
             _selectionState,
-            _editCommandManager,
+            _editingService,
             _projectState,
             propertyIdentifier,
             target,

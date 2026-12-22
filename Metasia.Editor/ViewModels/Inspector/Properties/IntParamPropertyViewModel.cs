@@ -1,6 +1,7 @@
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Parameters;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Models;
 using Metasia.Editor.Models.EditCommands;
@@ -10,6 +11,7 @@ using Metasia.Editor.Models.States;
 using Metasia.Editor.Services.Notification;
 using ReactiveUI;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Windows.Input;
@@ -140,6 +142,7 @@ public class IntParamPropertyViewModel : ViewModelBase, IDisposable
     private MetaIntParam _targetParam;
     private ISelectionState _selectionState;
     private IEditCommandManager _editCommandManager;
+    private IEditingService _editingService;
     private IProjectState _projectState;
     private bool _allowMultiClipApply;
     private IMetasiaObject? _owner;
@@ -152,6 +155,7 @@ public class IntParamPropertyViewModel : ViewModelBase, IDisposable
         ISelectionState selectionState,
         string propertyIdentifier,
         IEditCommandManager editCommandManager,
+        IEditingService editingService,
         IProjectState projectState,
         MetaIntParam target,
         int min = int.MinValue,
@@ -173,6 +177,7 @@ public class IntParamPropertyViewModel : ViewModelBase, IDisposable
         _recommendMax = recommendMax;
         _selectionState = selectionState;
         _editCommandManager = editCommandManager;
+        _editingService = editingService;
         _projectState = projectState;
         _allowMultiClipApply = allowMultiClipApply;
         _owner = owner;
@@ -279,10 +284,50 @@ public class IntParamPropertyViewModel : ViewModelBase, IDisposable
 
     private void UpdateIntValue(int beforeValue, int value)
     {
-        var command = CreateIntValueChangeCommand(beforeValue, value);
-        if (command is not null)
+        var targets = GetTargetParams().ToList();
+        if (targets.Count == 0)
         {
-            _editCommandManager.Execute(command);
+            return;
+        }
+
+        var difference = value - beforeValue;
+        _editingService.Edit("整数プロパティを変更", session =>
+        {
+            foreach (var target in targets)
+            {
+                if (target.PropertyValue is MetaIntParam param)
+                {
+                    session.SetIntParamValue(param, param.Value + difference);
+                }
+            }
+        });
+    }
+
+    private IEnumerable<TimelineInteractor.EditablePropertyTarget> GetTargetParams()
+    {
+        if (_allowMultiClipApply)
+        {
+            foreach (var clip in _selectionState.SelectedClips)
+            {
+                var target = TimelineInteractor.FindEditablePropertyTargetInClip(clip, _propertyIdentifier, typeof(MetaIntParam));
+                if (target is not null)
+                {
+                    yield return target;
+                }
+            }
+            yield break;
+        }
+
+        var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
+        if (owner is null)
+        {
+            yield break;
+        }
+
+        var single = TimelineInteractor.FindEditablePropertyTarget(owner, _propertyIdentifier, typeof(MetaIntParam));
+        if (single is not null)
+        {
+            yield return single;
         }
     }
 

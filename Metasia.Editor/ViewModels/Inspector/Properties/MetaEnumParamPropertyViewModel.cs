@@ -8,6 +8,7 @@ using Metasia.Core.Objects;
 using Metasia.Core.Objects.Parameters;
 using Metasia.Editor.Models;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Interactor;
 using Metasia.Editor.Abstractions.States;
@@ -56,7 +57,7 @@ public class MetaEnumParamPropertyViewModel : ViewModelBase
     private string _propertyIdentifier = string.Empty;
     private MetaEnumParam? _propertyValue;
     private ISelectionState _selectionState;
-    private IEditCommandManager _editCommandManager;
+    private IEditingService _editingService;
     private IProjectState _projectState;
     private bool _allowMultiClipApply;
     private IMetasiaObject? _owner;
@@ -64,7 +65,7 @@ public class MetaEnumParamPropertyViewModel : ViewModelBase
     public MetaEnumParamPropertyViewModel(
         ISelectionState selectionState,
         string propertyIdentifier,
-        IEditCommandManager editCommandManager,
+        IEditingService editingService,
         IProjectState projectState,
         MetaEnumParam target,
         bool allowMultiClipApply = true,
@@ -74,7 +75,7 @@ public class MetaEnumParamPropertyViewModel : ViewModelBase
         _propertyIdentifier = propertyIdentifier;
         _propertyValue = target;
         _selectionState = selectionState;
-        _editCommandManager = editCommandManager;
+        _editingService = editingService;
         _projectState = projectState;
         _allowMultiClipApply = allowMultiClipApply;
         _owner = owner;
@@ -86,11 +87,7 @@ public class MetaEnumParamPropertyViewModel : ViewModelBase
     {
         if (_propertyValue is not null && oldIndex != newIndex)
         {
-            var command = new EnumValueChangeCommand(_propertyIdentifier, _propertyValue, oldIndex, newIndex);
-            if (command is not null)
-            {
-                _editCommandManager.Execute(command);
-            }
+            _editingService.Edit("選択値を変更", session => session.SetEnumParamIndex(_propertyValue, newIndex));
         }
     }
 

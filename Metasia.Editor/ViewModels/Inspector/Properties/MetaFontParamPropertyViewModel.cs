@@ -9,6 +9,7 @@ using Metasia.Core.Objects;
 using Metasia.Core.Objects.Parameters;
 using Metasia.Editor.Models;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Interactor;
 using Metasia.Editor.Abstractions.States;
@@ -139,7 +140,7 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
     private readonly Dictionary<string, FontListItem> _recentFontItems = new(StringComparer.CurrentCultureIgnoreCase);
 
     private readonly ISelectionState _selectionState;
-    private readonly IEditCommandManager _editCommandManager;
+    private readonly IEditingService _editingService;
     private readonly IProjectState _projectState;
     private readonly IFontCatalogService _fontCatalogService;
     private readonly bool _allowMultiClipApply;
@@ -147,7 +148,7 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
 
     public MetaFontParamPropertyViewModel(
         ISelectionState selectionState,
-        IEditCommandManager editCommandManager,
+        IEditingService editingService,
         IProjectState projectState,
         string propertyIdentifier,
         MetaFontParam target,
@@ -157,7 +158,7 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
         IMetasiaObject? owner = null)
     {
         ArgumentNullException.ThrowIfNull(selectionState);
-        ArgumentNullException.ThrowIfNull(editCommandManager);
+        ArgumentNullException.ThrowIfNull(editingService);
         ArgumentNullException.ThrowIfNull(projectState);
         ArgumentNullException.ThrowIfNull(propertyIdentifier);
         ArgumentNullException.ThrowIfNull(target);
@@ -165,7 +166,7 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
         ArgumentNullException.ThrowIfNull(fontCatalogService);
 
         _selectionState = selectionState;
-        _editCommandManager = editCommandManager;
+        _editingService = editingService;
         _projectState = projectState;
         _fontCatalogService = fontCatalogService;
         _allowMultiClipApply = allowMultiClipApply;
@@ -209,24 +210,49 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
             return;
         }
 
-        var before = _propertyValue.Clone();
         var after = nextValue.Clone();
+        var owners = GetTargetOwners().ToList();
+        if (owners.Count == 0)
+        {
+            return;
+        }
+
+        _editingService.Edit("フォント設定を変更", session =>
+        {
+            foreach (var owner in owners)
+            {
+                session.SetFont(owner, _propertyIdentifier, after);
+            }
+        });
+        _propertyValue = after;
+    }
+
+    private IEnumerable<IMetasiaObject> GetTargetOwners()
+    {
         if (_allowMultiClipApply)
         {
-            var command = TimelineInteractor.CreateFontParamValueChangeCommand(_propertyIdentifier, before, after, _selectionState.SelectedClips);
-            if (command is not null)
+            foreach (var clip in _selectionState.SelectedClips)
             {
-                _editCommandManager.Execute(command);
+                var target = TimelineInteractor.FindEditablePropertyTargetInClip(clip, _propertyIdentifier, typeof(MetaFontParam));
+                if (target is not null)
+                {
+                    yield return target.Owner;
+                }
             }
+            yield break;
         }
-        else
+
+        var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
+        if (owner is null)
         {
-            var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
-            if (owner is null) return;
-            var command = new FontParamValueChangeCommand([new FontParamValueChangeCommand.FontParamValueChangeInfo(owner, _propertyIdentifier, before, after)]);
-            _editCommandManager.Execute(command);
+            yield break;
         }
-        _propertyValue = after;
+
+        var single = TimelineInteractor.FindEditablePropertyTarget(owner, _propertyIdentifier, typeof(MetaFontParam));
+        if (single is not null)
+        {
+            yield return single.Owner;
+        }
     }
 
     private MetaFontParam BuildCurrentFontParam()

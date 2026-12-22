@@ -2,6 +2,7 @@ using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Timers;
 using Avalonia.Threading;
@@ -10,6 +11,7 @@ using Metasia.Core.Objects;
 using Metasia.Core.Objects.Parameters;
 using Metasia.Editor.Models;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Interactor;
 using Metasia.Editor.Abstractions.States;
@@ -92,6 +94,7 @@ public class LayerTargetPropertyViewModel : ViewModelBase, IDisposable
     private int _layerCount = 5;
     private ISelectionState _selectionState;
     private IEditCommandManager _editCommandManager;
+    private IEditingService _editingService;
     private IProjectState _projectState;
     private bool _allowMultiClipApply;
     private IMetasiaObject? _owner;
@@ -106,6 +109,7 @@ public class LayerTargetPropertyViewModel : ViewModelBase, IDisposable
         ISelectionState selectionState,
         string propertyIdentifier,
         IEditCommandManager editCommandManager,
+        IEditingService editingService,
         IProjectState projectState,
         LayerTarget target,
         bool allowMultiClipApply = true,
@@ -117,6 +121,7 @@ public class LayerTargetPropertyViewModel : ViewModelBase, IDisposable
         _layerCount = target.IsInfinite ? 5 : target.LayerCount;
         _selectionState = selectionState;
         _editCommandManager = editCommandManager;
+        _editingService = editingService;
         _projectState = projectState;
         _allowMultiClipApply = allowMultiClipApply;
         _owner = owner;
@@ -213,10 +218,46 @@ public class LayerTargetPropertyViewModel : ViewModelBase, IDisposable
 
     private void UpdateLayerTargetValue(LayerTarget beforeValue, LayerTarget value)
     {
-        var command = CreateLayerTargetValueChangeCommand(beforeValue, value);
-        if (command is not null)
+        var owners = GetTargetOwners().ToList();
+        if (owners.Count == 0)
         {
-            _editCommandManager.Execute(command);
+            return;
+        }
+
+        _editingService.Edit("対象レイヤー指定を変更", session =>
+        {
+            foreach (var owner in owners)
+            {
+                session.SetLayerTarget(owner, _propertyIdentifier, value);
+            }
+        });
+    }
+
+    private IEnumerable<IMetasiaObject> GetTargetOwners()
+    {
+        if (_allowMultiClipApply)
+        {
+            foreach (var clip in _selectionState.SelectedClips)
+            {
+                var target = TimelineInteractor.FindEditablePropertyTargetInClip(clip, _propertyIdentifier, typeof(LayerTarget));
+                if (target is not null)
+                {
+                    yield return target.Owner;
+                }
+            }
+            yield break;
+        }
+
+        var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
+        if (owner is null)
+        {
+            yield break;
+        }
+
+        var single = TimelineInteractor.FindEditablePropertyTarget(owner, _propertyIdentifier, typeof(LayerTarget));
+        if (single is not null)
+        {
+            yield return single.Owner;
         }
     }
 

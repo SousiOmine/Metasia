@@ -3,6 +3,7 @@ using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using Metasia.Editor.Models;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Parameters;
@@ -12,16 +13,16 @@ namespace Metasia.Editor.ViewModels.Inspector.Properties;
 public class MetaEnumParamPropertyViewModelFactory : IMetaEnumParamPropertyViewModelFactory
 {
     private readonly ISelectionState _selectionState;
-    private readonly IEditCommandManager _editCommandManager;
+    private readonly IEditingService _editingService;
     private readonly IProjectState _projectState;
 
     public MetaEnumParamPropertyViewModelFactory(
         ISelectionState selectionState,
-        IEditCommandManager editCommandManager,
+        IEditingService editingService,
         IProjectState projectState)
     {
         _selectionState = selectionState;
-        _editCommandManager = editCommandManager;
+        _editingService = editingService;
         _projectState = projectState;
     }
 
@@ -30,7 +31,7 @@ public class MetaEnumParamPropertyViewModelFactory : IMetaEnumParamPropertyViewM
         return new MetaEnumParamPropertyViewModel(
             _selectionState,
             propertyIdentifier,
-            _editCommandManager,
+            _editingService,
             _projectState,
             target,
             allowMultiClipApply,

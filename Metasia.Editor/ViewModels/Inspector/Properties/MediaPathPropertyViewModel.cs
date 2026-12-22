@@ -1,6 +1,7 @@
 using Metasia.Core.Media;
 using Metasia.Core.Objects;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Settings;
@@ -34,7 +35,7 @@ public class MediaPathPropertyViewModel : ViewModelBase
     private string _fileName;
 
     private readonly MediaPath _target;
-    private readonly IEditCommandManager _editCommandManager;
+    private readonly IEditingService _editingService;
     private readonly IFileDialogService _fileDialogService;
     private readonly IProjectState _projectState;
     private readonly ISettingsService _settingsService;
@@ -44,7 +45,7 @@ public class MediaPathPropertyViewModel : ViewModelBase
     public MediaPathPropertyViewModel(
         string propertyIdentifier,
         MediaPath target,
-        IEditCommandManager editCommandManager,
+        IEditingService editingService,
         IFileDialogService fileDialogService,
         IProjectState projectState,
         ISettingsService settingsService,
@@ -53,14 +54,14 @@ public class MediaPathPropertyViewModel : ViewModelBase
     )
     {
         ArgumentNullException.ThrowIfNull(target);
-        ArgumentNullException.ThrowIfNull(editCommandManager);
+        ArgumentNullException.ThrowIfNull(editingService);
         ArgumentNullException.ThrowIfNull(fileDialogService);
         ArgumentNullException.ThrowIfNull(projectState);
         ArgumentNullException.ThrowIfNull(settingsService);
 
         _propertyDisplayName = propertyIdentifier;
         _target = target;
-        _editCommandManager = editCommandManager;
+        _editingService = editingService;
         _fileDialogService = fileDialogService;
         _projectState = projectState;
         _settingsService = settingsService;
@@ -97,7 +98,7 @@ public class MediaPathPropertyViewModel : ViewModelBase
         var projectDir = _projectState.CurrentProject?.ProjectPath.Path;
         var mediaPath = MediaPath.CreateFromPath(directory, fileName, projectDir, saveAsRelative);
 
-        _editCommandManager.Execute(new MediaPathChangeCommand(_target, mediaPath));
+        _editingService.Edit("メディアパスを変更", session => session.SetMediaPath(_target, mediaPath));
     }
 
     private string[] GetFilePatterns()

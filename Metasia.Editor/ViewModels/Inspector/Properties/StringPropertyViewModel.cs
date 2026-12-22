@@ -2,11 +2,14 @@ using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Timers;
+using Avalonia.Threading;
 using Metasia.Core.Objects;
 using Metasia.Editor.Models;
 using Metasia.Editor.Abstractions.EditCommands;
+using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Interactor;
 using Metasia.Editor.Abstractions.States;
@@ -51,6 +54,7 @@ public class StringPropertyViewModel : ViewModelBase
     private string _propertyIdentifier = string.Empty;
     private ISelectionState _selectionState;
     private IEditCommandManager _editCommandManager;
+    private IEditingService _editingService;
     private IProjectState _projectState;
     private bool _allowMultiClipApply;
     private IMetasiaObject? _owner;
@@ -65,6 +69,7 @@ public class StringPropertyViewModel : ViewModelBase
         ISelectionState selectionState,
         string propertyIdentifier,
         IEditCommandManager editCommandManager,
+        IEditingService editingService,
         IProjectState projectState,
         string target,
         bool allowMultiClipApply = true,
@@ -75,6 +80,7 @@ public class StringPropertyViewModel : ViewModelBase
         _propertyIdentifier = propertyIdentifier;
         _selectionState = selectionState;
         _editCommandManager = editCommandManager;
+        _editingService = editingService;
         _projectState = projectState;
         _allowMultiClipApply = allowMultiClipApply;
         _owner = owner;
@@ -122,12 +128,15 @@ public class StringPropertyViewModel : ViewModelBase
         };
         _valueEnterTimer.Elapsed += (_, _) =>
         {
-            if (PropertyValue != _beforeValue)
+            Dispatcher.UIThread.Post(() =>
             {
-                UpdateStringValue(_beforeValue, PropertyValue);
-            }
+                if (PropertyValue != _beforeValue)
+                {
+                    UpdateStringValue(_beforeValue, PropertyValue);
+                }
 
-            _isValueEnteringFlag = false;
+                _isValueEnteringFlag = false;
+            });
         };
     }
 
@@ -138,10 +147,46 @@ public class StringPropertyViewModel : ViewModelBase
 
     private void UpdateStringValue(string beforeValue, string value)
     {
-        var command = CreateStringValueChangeCommand(beforeValue, value);
-        if (command is not null)
+        var owners = GetTargetOwners().ToList();
+        if (owners.Count == 0)
         {
-            _editCommandManager.Execute(command);
+            return;
+        }
+
+        _editingService.Edit("文字列プロパティを変更", session =>
+        {
+            foreach (var owner in owners)
+            {
+                session.SetString(owner, _propertyIdentifier, value);
+            }
+        });
+    }
+
+    private IEnumerable<IMetasiaObject> GetTargetOwners()
+    {
+        if (_allowMultiClipApply)
+        {
+            foreach (var clip in _selectionState.SelectedClips)
+            {
+                var target = TimelineInteractor.FindEditablePropertyTargetInClip(clip, _propertyIdentifier, typeof(string));
+                if (target is not null)
+                {
+                    yield return target.Owner;
+                }
+            }
+            yield break;
+        }
+
+        var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
+        if (owner is null)
+        {
+            yield break;
+        }
+
+        var single = TimelineInteractor.FindEditablePropertyTarget(owner, _propertyIdentifier, typeof(string));
+        if (single is not null)
+        {
+            yield return single.Owner;
         }
     }
 
