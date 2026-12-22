@@ -15,6 +15,11 @@ tasks:
   default:
     cmd: task -l
 
+  release-preview:
+    desc: versions.props のプレビュー版で4パッケージとエディタのタグをまとめて push する
+    cmds:
+      - bash scripts/release-preview.sh {{.CLI_ARGS}}
+
   publish:
     desc: dotnet publishを実行する
     cmds:

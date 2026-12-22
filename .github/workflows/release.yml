@@ -14,15 +14,16 @@ on:
     workflow_dispatch:
         inputs:
             package:
-                description: 'Publish only the NuGet package for this target.'
+                description: 'Publish this target. editor builds the apps and creates a GitHub Release.'
                 required: true
                 type: choice
                 options:
+                    - editor
                     - core
                     - abstractions
                     - plugin
             version:
-                description: 'Version to publish (e.g. 0.7.0-preview.1).'
+                description: 'Version to publish (e.g. 0.7.0-preview.1). Versions with a prerelease suffix are marked as prerelease.'
                 required: true
                 type: string
 
@@ -52,7 +53,7 @@ jobs:
 
     build:
         needs: test
-        if: startsWith(github.ref, 'refs/tags/editor-v')
+        if: startsWith(github.ref, 'refs/tags/editor-v') || (github.event_name == 'workflow_dispatch' && inputs.package == 'editor')
         name: Build (${{ matrix.rid }})
         runs-on: ${{ matrix.os }}
         permissions:
@@ -87,10 +88,25 @@ jobs:
               with:
                 repo-token: ${{ secrets.GITHUB_TOKEN }}
 
-            - name: Extract version from tag
+            - name: Determine version
+              env:
+                INPUT_VERSION: ${{ inputs.version }}
               run: |
-                VERSION=${GITHUB_REF#refs/tags/editor-v}
-                echo "VERSION=$VERSION" >> $GITHUB_ENV
+                if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+                  VERSION="$INPUT_VERSION"
+                else
+                  VERSION="${GITHUB_REF#refs/tags/editor-v}"
+                fi
+                if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?(\+[0-9A-Za-z][0-9A-Za-z.-]*)?$ ]]; then
+                  echo "Invalid version: $VERSION" >&2
+                  exit 1
+                fi
+                echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+                if [[ "$VERSION" == *-* ]]; then
+                  echo "PRERELEASE=true" >> "$GITHUB_ENV"
+                else
+                  echo "PRERELEASE=false" >> "$GITHUB_ENV"
+                fi
                 perl -i -pe "s|<MetasiaEditorVersion>.*</MetasiaEditorVersion>|<MetasiaEditorVersion>$VERSION</MetasiaEditorVersion>|" versions.props
               shell: bash
 
@@ -132,13 +148,34 @@ jobs:
 
     release:
         needs: build
-        if: startsWith(github.ref, 'refs/tags/editor-v')
+        if: startsWith(github.ref, 'refs/tags/editor-v') || (github.event_name == 'workflow_dispatch' && inputs.package == 'editor')
         name: Create GitHub Release
         runs-on: ubuntu-latest
         permissions:
             contents: write
 
         steps:
+            - name: Determine version
+              env:
+                INPUT_VERSION: ${{ inputs.version }}
+              run: |
+                if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+                  VERSION="$INPUT_VERSION"
+                else
+                  VERSION="${GITHUB_REF#refs/tags/editor-v}"
+                fi
+                if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?(\+[0-9A-Za-z][0-9A-Za-z.-]*)?$ ]]; then
+                  echo "Invalid version: $VERSION" >&2
+                  exit 1
+                fi
+                echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+                if [[ "$VERSION" == *-* ]]; then
+                  echo "PRERELEASE=true" >> "$GITHUB_ENV"
+                else
+                  echo "PRERELEASE=false" >> "$GITHUB_ENV"
+                fi
+              shell: bash
+
             - name: Download release asset
               uses: actions/download-artifact@v4
               with:
@@ -153,6 +190,11 @@ jobs:
             - name: Create GitHub Release
               uses: softprops/action-gh-release@v2
               with:
+                name: ${{ env.APP_NAME }} v${{ env.VERSION }}
+                tag_name: editor-v${{ env.VERSION }}
+                target_commitish: ${{ github.sha }}
+                prerelease: ${{ env.PRERELEASE }}
+                generate_release_notes: true
                 files: upload/*.zip
 
     publish_core:
