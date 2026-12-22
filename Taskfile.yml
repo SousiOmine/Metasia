@@ -5,36 +5,188 @@ version: '3'
 silent: true
 
 vars:
+  CONFIG: '{{.CONFIG | default "Debug"}}'
+  VERSION: '{{.VERSION | default ""}}'
+  RID: '{{if eq OS "windows"}}win-x64{{else if eq OS "darwin"}}osx-arm64{{else}}linux-x64{{end}}'
+  SOLUTION: Metasia.sln
+  OUTPUT_DIR: output
+  DIST_DIR: dist
+  ARTIFACTS_DIR: artifacts
+  DEVTOOLS: tools/Metasia.DevTools/Metasia.DevTools.csproj
   APP_NAME: dist/MetasiaEditor.app
-  PUBLISH_OUTPUT_DIRECTORY: output
   INFO_PLIST: Metasia.Editor/Assets/osx/Info.plist
   ICON_FILE: Metasia.Editor/Assets/osx/metasia-icon.icns
 
-
 tasks:
   default:
-    cmd: task -l
-
-  release-preview:
-    desc: versions.props のプレビュー版で4パッケージとエディタのタグをまとめて push する
+    desc: タスク一覧を表示する
     cmds:
-      - bash scripts/release-preview.sh {{.CLI_ARGS}}
+      - task -l
+
+  doctor:
+    desc: ビルド環境を確認する（dotnet、task、ffmpeg、ffprobe）
+    cmds:
+      - dotnet --version
+      - task --version
+      - dotnet run --project {{.DEVTOOLS}} -v quiet -- doctor
+
+  restore:
+    desc: NuGetパッケージを復元する
+    cmds:
+      - dotnet restore {{.SOLUTION}} --nologo
+
+  build:
+    desc: ソリューションをビルドする（CONFIG=Debug|Release）
+    cmds:
+      - dotnet build {{.SOLUTION}} -c {{.CONFIG}} --nologo
+
+  clean:
+    desc: ビルド生成物と配布物を削除する
+    cmds:
+      - dotnet clean {{.SOLUTION}} --nologo -v quiet
+      - dotnet clean {{.SOLUTION}} -c Release --nologo -v quiet
+      - dotnet run --project {{.DEVTOOLS}} -v quiet -- remove {{.OUTPUT_DIR}} {{.DIST_DIR}} {{.ARTIFACTS_DIR}} TestResults
+      - dotnet clean {{.DEVTOOLS}} --nologo -v quiet
+
+  format:
+    desc: dotnet formatでコードを整形する
+    cmds:
+      - dotnet format {{.SOLUTION}} --no-restore
+
+  format:check:
+    desc: 整形差分がないか確認する
+    cmds:
+      - dotnet format {{.SOLUTION}} --verify-no-changes --no-restore
+
+  test:
+    desc: 全テストを実行する（CONFIG=Debug|Release、追加引数は -- のあとへ）
+    deps:
+      - task: build
+        vars:
+          CONFIG: '{{.CONFIG}}'
+    cmds:
+      - dotnet test {{.SOLUTION}} -c {{.CONFIG}} --no-build --nologo {{.CLI_ARGS}}
+
+  test:core:
+    desc: Metasia.Core.Testsを実行する
+    deps:
+      - task: build
+        vars:
+          CONFIG: '{{.CONFIG}}'
+    cmds:
+      - dotnet test Metasia.Core.Tests/Metasia.Core.Tests.csproj -c {{.CONFIG}} --no-build --nologo {{.CLI_ARGS}}
+
+  test:editor:
+    desc: Metasia.Editor.Testsを実行する
+    deps:
+      - task: build
+        vars:
+          CONFIG: '{{.CONFIG}}'
+    cmds:
+      - dotnet test Metasia.Editor.Tests/Metasia.Editor.Tests.csproj -c {{.CONFIG}} --no-build --nologo {{.CLI_ARGS}}
+
+  test:coverage:
+    desc: 全テストを実行してカバレッジをTestResultsへ出す
+    deps:
+      - task: build
+        vars:
+          CONFIG: '{{.CONFIG}}'
+    cmds:
+      - dotnet test {{.SOLUTION}} -c {{.CONFIG}} --no-build --nologo --collect:"XPlat Code Coverage" --results-directory TestResults
+
+  smoke:
+    desc: 描画サービスのスモークテストを実行する
+    deps:
+      - task: build
+        vars:
+          CONFIG: '{{.CONFIG}}'
+    cmds:
+      - dotnet test Metasia.Editor.Tests/Metasia.Editor.Tests.csproj -c {{.CONFIG}} --no-build --nologo --filter "FullyQualifiedName~RenderServiceTests"
+
+  contract:update:
+    desc: プラグイン契約スナップショットを現在の公開シグネチャで更新する
+    cmds:
+      - dotnet run --project {{.DEVTOOLS}} -v quiet -- contract-update Metasia.Editor.Plugin.Contract/PluginContract.snapshot.txt
+
+  run:
+    desc: エディタを起動する（プロジェクトファイルは -- <path> で渡す）
+    interactive: true
+    cmds:
+      - dotnet run --project Metasia.Editor --configuration {{.CONFIG}} -- {{.CLI_ARGS}}
 
   publish:
-    desc: dotnet publishを実行する
+    desc: 指定したRID向けにself-containedでpublishする（RID=win-x64|linux-x64|osx-arm64）
     cmds:
-      #macOS
-      - dotnet publish Metasia.Editor -c Release -r osx-arm64 --self-contained true -o ./output
+      - dotnet publish Metasia.Editor/Metasia.Editor.csproj -c Release -r {{.RID}} --self-contained true -o {{.OUTPUT_DIR}} --nologo
 
   macos-packaging:
     desc: macOS用に.appを構築する
-    cmds:
+    platforms: [darwin]
+    deps:
       - task: publish
+        vars:
+          RID: osx-arm64
+    cmds:
       - rm -rf "{{.APP_NAME}}"
-      - mkdir -p "{{.APP_NAME}}"
-      - mkdir -p "{{.APP_NAME}}/Contents"
       - mkdir -p "{{.APP_NAME}}/Contents/MacOS"
       - mkdir -p "{{.APP_NAME}}/Contents/Resources"
       - cp "{{.INFO_PLIST}}" "{{.APP_NAME}}/Contents/Info.plist"
       - cp "{{.ICON_FILE}}" "{{.APP_NAME}}/Contents/Resources/metasia-icon.icns"
-      - cp -a "{{.PUBLISH_OUTPUT_DIRECTORY}}/." "{{.APP_NAME}}/Contents/MacOS/"
+      - cp -a "{{.OUTPUT_DIR}}/." "{{.APP_NAME}}/Contents/MacOS/"
+
+  package:
+    desc: ホストOS向けの配布zipをdistへ作る
+    cmds:
+      - task package:{{OS}}
+
+  package:windows:
+    desc: Windows x64向けの配布zipを作る
+    platforms: [windows]
+    deps:
+      - task: publish
+        vars:
+          RID: win-x64
+    cmds:
+      - dotnet run --project {{.DEVTOOLS}} -v quiet -- zip {{.DIST_DIR}}/MetasiaEditor-windows-x64.zip {{.OUTPUT_DIR}}
+
+  package:linux:
+    desc: Linux x64向けの配布zipを作る
+    platforms: [linux]
+    deps:
+      - task: publish
+        vars:
+          RID: linux-x64
+    cmds:
+      - dotnet run --project {{.DEVTOOLS}} -v quiet -- zip {{.DIST_DIR}}/MetasiaEditor-linux-x64.zip {{.OUTPUT_DIR}}
+
+  package:darwin:
+    desc: macOS arm64向けの配布zipを作る
+    platforms: [darwin]
+    deps:
+      - task: macos-packaging
+    cmds:
+      - dotnet run --project {{.DEVTOOLS}} -v quiet -- zip {{.DIST_DIR}}/MetasiaEditor-osx-arm64.zip {{.APP_NAME}} --include-root
+
+  pack:
+    desc: Core、Abstractions、PluginのNuGetパッケージをartifacts/packagesへ作る（VERSION指定可）
+    cmds:
+      - dotnet pack Metasia.Core/Metasia.Core.csproj -c Release -o {{.ARTIFACTS_DIR}}/packages --nologo {{if .VERSION}}-p:Version={{.VERSION}}{{end}}
+      - dotnet pack Metasia.Editor.Abstractions/Metasia.Editor.Abstractions.csproj -c Release -o {{.ARTIFACTS_DIR}}/packages --nologo {{if .VERSION}}-p:Version={{.VERSION}}{{end}}
+      - dotnet pack Metasia.Editor.Plugin/Metasia.Editor.Plugin.csproj -c Release -o {{.ARTIFACTS_DIR}}/packages --nologo {{if .VERSION}}-p:Version={{.VERSION}}{{end}}
+
+  release:preview:
+    desc: versions.props のプレビュー版で4パッケージとエディタのタグをまとめて push する
+    platforms: [linux, darwin]
+    cmds:
+      - bash scripts/release-preview.sh {{.CLI_ARGS}}
+
+  ci:
+    desc: CIとローカルで実行する検証（restore、Releaseビルド、全テスト）
+    cmds:
+      - task: restore
+      - task: build
+        vars:
+          CONFIG: Release
+      - task: test
+        vars:
+          CONFIG: Release
