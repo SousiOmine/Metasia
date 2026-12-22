@@ -12,18 +12,15 @@ namespace Metasia.Editor.ViewModels.Inspector.Properties;
 public class StringPropertyViewModelFactory : IStringPropertyViewModelFactory
 {
     private readonly ISelectionState selectionState;
-    private readonly IEditCommandManager editCommandManager;
     private readonly IEditingService editingService;
     private readonly IProjectState projectState;
 
-    public StringPropertyViewModelFactory(ISelectionState selectionState, IEditCommandManager editCommandManager, IEditingService editingService, IProjectState projectState)
+    public StringPropertyViewModelFactory(ISelectionState selectionState, IEditingService editingService, IProjectState projectState)
     {
         ArgumentNullException.ThrowIfNull(selectionState);
-        ArgumentNullException.ThrowIfNull(editCommandManager);
         ArgumentNullException.ThrowIfNull(editingService);
         ArgumentNullException.ThrowIfNull(projectState);
         this.selectionState = selectionState;
-        this.editCommandManager = editCommandManager;
         this.editingService = editingService;
         this.projectState = projectState;
     }
@@ -32,6 +29,6 @@ public class StringPropertyViewModelFactory : IStringPropertyViewModelFactory
     {
         ArgumentNullException.ThrowIfNull(propertyIdentifier);
         ArgumentNullException.ThrowIfNull(target);
-        return new StringPropertyViewModel(selectionState, propertyIdentifier, editCommandManager, editingService, projectState, target, allowMultiClipApply, owner);
+        return new StringPropertyViewModel(selectionState, propertyIdentifier, editingService, projectState, target, allowMultiClipApply, owner);
     }
 }

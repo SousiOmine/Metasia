@@ -73,7 +73,7 @@ public class BoolPropertyViewModel : ViewModelBase
 
     private void UpdateBoolValue(bool beforeValue, bool afterValue)
     {
-        var owners = GetTargetOwners().ToList();
+        var owners = ResolveTargetOwners();
         if (owners.Count == 0)
         {
             return;
@@ -88,31 +88,11 @@ public class BoolPropertyViewModel : ViewModelBase
         });
     }
 
-    private IEnumerable<IMetasiaObject> GetTargetOwners()
+    private List<IMetasiaObject> ResolveTargetOwners()
     {
-        if (_allowMultiClipApply)
-        {
-            foreach (var clip in _selectionState.SelectedClips)
-            {
-                var target = TimelineInteractor.FindEditablePropertyTargetInClip(clip, _propertyIdentifier, typeof(bool));
-                if (target is not null)
-                {
-                    yield return target.Owner;
-                }
-            }
-            yield break;
-        }
-
-        var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
-        if (owner is null)
-        {
-            yield break;
-        }
-
-        var single = TimelineInteractor.FindEditablePropertyTarget(owner, _propertyIdentifier, typeof(bool));
-        if (single is not null)
-        {
-            yield return single.Owner;
-        }
+        return TimelineInteractor
+            .ResolveEditablePropertyTargets(_selectionState, _owner, _propertyIdentifier, typeof(bool), _allowMultiClipApply)
+            .Select(target => target.Owner)
+            .ToList();
     }
 }

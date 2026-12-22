@@ -12,21 +12,18 @@ namespace Metasia.Editor.ViewModels.Inspector.Properties;
 public class IntParamPropertyViewModelFactory : IIntParamPropertyViewModelFactory
 {
     private readonly ISelectionState _selectionState;
-    private readonly IEditCommandManager _editCommandManager;
     private readonly IEditingService _editingService;
     private readonly IProjectState _projectState;
 
     public IntParamPropertyViewModelFactory(
         ISelectionState selectionState,
-        IEditCommandManager editCommandManager,
         IEditingService editingService,
         IProjectState projectState)
     {
         ArgumentNullException.ThrowIfNull(selectionState);
-        ArgumentNullException.ThrowIfNull(editCommandManager);
         ArgumentNullException.ThrowIfNull(projectState);
         _selectionState = selectionState;
-        _editCommandManager = editCommandManager;
+        ArgumentNullException.ThrowIfNull(editingService);
         _editingService = editingService;
         _projectState = projectState;
     }
@@ -36,7 +33,6 @@ public class IntParamPropertyViewModelFactory : IIntParamPropertyViewModelFactor
         return new IntParamPropertyViewModel(
             _selectionState,
             propertyIdentifier,
-            _editCommandManager,
             _editingService,
             _projectState,
             target,

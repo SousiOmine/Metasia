@@ -53,7 +53,6 @@ public class StringPropertyViewModel : ViewModelBase
     private string _propertyValue = string.Empty;
     private string _propertyIdentifier = string.Empty;
     private ISelectionState _selectionState;
-    private IEditCommandManager _editCommandManager;
     private IEditingService _editingService;
     private IProjectState _projectState;
     private bool _allowMultiClipApply;
@@ -68,7 +67,6 @@ public class StringPropertyViewModel : ViewModelBase
     public StringPropertyViewModel(
         ISelectionState selectionState,
         string propertyIdentifier,
-        IEditCommandManager editCommandManager,
         IEditingService editingService,
         IProjectState projectState,
         string target,
@@ -79,7 +77,6 @@ public class StringPropertyViewModel : ViewModelBase
         _propertyValue = target;
         _propertyIdentifier = propertyIdentifier;
         _selectionState = selectionState;
-        _editCommandManager = editCommandManager;
         _editingService = editingService;
         _projectState = projectState;
         _allowMultiClipApply = allowMultiClipApply;
@@ -147,72 +144,45 @@ public class StringPropertyViewModel : ViewModelBase
 
     private void UpdateStringValue(string beforeValue, string value)
     {
-        var owners = GetTargetOwners().ToList();
+        ApplyStringValue(value, preview: false);
+    }
+
+    private void PreviewUpdateStringValue(string beforeValue, string value)
+    {
+        ApplyStringValue(value, preview: true);
+    }
+
+    private void ApplyStringValue(string value, bool preview)
+    {
+        var owners = ResolveTargetOwners();
         if (owners.Count == 0)
         {
             return;
         }
 
-        _editingService.Edit("文字列プロパティを変更", session =>
+        void Apply(IEditSession session)
         {
             foreach (var owner in owners)
             {
                 session.SetString(owner, _propertyIdentifier, value);
             }
-        });
-    }
-
-    private IEnumerable<IMetasiaObject> GetTargetOwners()
-    {
-        if (_allowMultiClipApply)
-        {
-            foreach (var clip in _selectionState.SelectedClips)
-            {
-                var target = TimelineInteractor.FindEditablePropertyTargetInClip(clip, _propertyIdentifier, typeof(string));
-                if (target is not null)
-                {
-                    yield return target.Owner;
-                }
-            }
-            yield break;
         }
 
-        var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
-        if (owner is null)
+        if (preview)
         {
-            yield break;
+            _editingService.PreviewEdit("文字列プロパティを変更", Apply);
         }
-
-        var single = TimelineInteractor.FindEditablePropertyTarget(owner, _propertyIdentifier, typeof(string));
-        if (single is not null)
+        else
         {
-            yield return single.Owner;
+            _editingService.Edit("文字列プロパティを変更", Apply);
         }
     }
 
-    private void PreviewUpdateStringValue(string beforeValue, string value)
+    private List<IMetasiaObject> ResolveTargetOwners()
     {
-        var command = CreateStringValueChangeCommand(beforeValue, value);
-        if (command is not null)
-        {
-            _editCommandManager.PreviewExecute(command);
-        }
-    }
-
-    private IEditCommand? CreateStringValueChangeCommand(string beforeValue, string value)
-    {
-        if (_allowMultiClipApply)
-        {
-            return TimelineInteractor.CreateStringValueChangeCommand(
-                _propertyIdentifier,
-                beforeValue,
-                value,
-                _selectionState.SelectedClips);
-        }
-
-        var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
-        if (owner is null) return null;
-
-        return new StringValueChangeCommand([new StringValueChangeCommand.StringValueChangeInfo(owner, _propertyIdentifier, beforeValue, value)]);
+        return TimelineInteractor
+            .ResolveEditablePropertyTargets(_selectionState, _owner, _propertyIdentifier, typeof(string), _allowMultiClipApply)
+            .Select(target => target.Owner)
+            .ToList();
     }
 }

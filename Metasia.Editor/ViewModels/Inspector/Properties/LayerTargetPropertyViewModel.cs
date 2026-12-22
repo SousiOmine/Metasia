@@ -93,7 +93,6 @@ public class LayerTargetPropertyViewModel : ViewModelBase, IDisposable
     private bool _isInfinite = true;
     private int _layerCount = 5;
     private ISelectionState _selectionState;
-    private IEditCommandManager _editCommandManager;
     private IEditingService _editingService;
     private IProjectState _projectState;
     private bool _allowMultiClipApply;
@@ -108,7 +107,6 @@ public class LayerTargetPropertyViewModel : ViewModelBase, IDisposable
     public LayerTargetPropertyViewModel(
         ISelectionState selectionState,
         string propertyIdentifier,
-        IEditCommandManager editCommandManager,
         IEditingService editingService,
         IProjectState projectState,
         LayerTarget target,
@@ -120,7 +118,6 @@ public class LayerTargetPropertyViewModel : ViewModelBase, IDisposable
         _isInfinite = target.IsInfinite;
         _layerCount = target.IsInfinite ? 5 : target.LayerCount;
         _selectionState = selectionState;
-        _editCommandManager = editCommandManager;
         _editingService = editingService;
         _projectState = projectState;
         _allowMultiClipApply = allowMultiClipApply;
@@ -218,74 +215,46 @@ public class LayerTargetPropertyViewModel : ViewModelBase, IDisposable
 
     private void UpdateLayerTargetValue(LayerTarget beforeValue, LayerTarget value)
     {
-        var owners = GetTargetOwners().ToList();
+        ApplyLayerTargetValue(value, preview: false);
+    }
+
+    private void PreviewUpdateLayerTargetValue(LayerTarget beforeValue, LayerTarget value)
+    {
+        ApplyLayerTargetValue(value, preview: true);
+    }
+
+    private void ApplyLayerTargetValue(LayerTarget value, bool preview)
+    {
+        var owners = ResolveTargetOwners();
         if (owners.Count == 0)
         {
             return;
         }
 
-        _editingService.Edit("対象レイヤー指定を変更", session =>
+        void Apply(IEditSession session)
         {
             foreach (var owner in owners)
             {
                 session.SetLayerTarget(owner, _propertyIdentifier, value);
             }
-        });
-    }
-
-    private IEnumerable<IMetasiaObject> GetTargetOwners()
-    {
-        if (_allowMultiClipApply)
-        {
-            foreach (var clip in _selectionState.SelectedClips)
-            {
-                var target = TimelineInteractor.FindEditablePropertyTargetInClip(clip, _propertyIdentifier, typeof(LayerTarget));
-                if (target is not null)
-                {
-                    yield return target.Owner;
-                }
-            }
-            yield break;
         }
 
-        var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
-        if (owner is null)
+        if (preview)
         {
-            yield break;
+            _editingService.PreviewEdit("対象レイヤー指定を変更", Apply);
         }
-
-        var single = TimelineInteractor.FindEditablePropertyTarget(owner, _propertyIdentifier, typeof(LayerTarget));
-        if (single is not null)
+        else
         {
-            yield return single.Owner;
+            _editingService.Edit("対象レイヤー指定を変更", Apply);
         }
     }
 
-    private void PreviewUpdateLayerTargetValue(LayerTarget beforeValue, LayerTarget value)
+    private List<IMetasiaObject> ResolveTargetOwners()
     {
-        var command = CreateLayerTargetValueChangeCommand(beforeValue, value);
-        if (command is not null)
-        {
-            _editCommandManager.PreviewExecute(command);
-        }
-    }
-
-    private IEditCommand? CreateLayerTargetValueChangeCommand(LayerTarget beforeValue, LayerTarget value)
-    {
-        if (_allowMultiClipApply)
-        {
-            return TimelineInteractor.CreateLayerTargetValueChangeCommand(
-                _propertyIdentifier,
-                beforeValue,
-                value,
-                _selectionState.SelectedClips);
-        }
-
-        var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
-        if (owner is null) return null;
-
-        return new LayerTargetValueChangeCommand([new LayerTargetValueChangeCommand.LayerTargetValueChangeInfo(
-            owner, _propertyIdentifier, beforeValue.Clone(), value.Clone())]);
+        return TimelineInteractor
+            .ResolveEditablePropertyTargets(_selectionState, _owner, _propertyIdentifier, typeof(LayerTarget), _allowMultiClipApply)
+            .Select(target => target.Owner)
+            .ToList();
     }
 
     public void Dispose()

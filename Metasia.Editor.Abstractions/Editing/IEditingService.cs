@@ -19,6 +19,21 @@ public interface IEditingService
     void Edit(string description, Action<IEditSession> edit);
 
     /// <summary>
+    /// 編集中の変更を履歴に残さずにプレビューとして反映する。
+    /// すでにプレビュー中の変更があれば取り消してから、editの操作を反映する。
+    /// 確定するときはEditを呼ぶ。Editは先にプレビューを取り消してから操作を適用する。
+    /// editの中で例外が発生した場合は操作を反映せずに例外を再スローする。
+    /// </summary>
+    /// <param name="description">プレビューの説明</param>
+    /// <param name="edit">編集操作を登録するコールバック</param>
+    void PreviewEdit(string description, Action<IEditSession> edit);
+
+    /// <summary>
+    /// プレビュー中の変更を取り消す。
+    /// </summary>
+    void CancelPreview();
+
+    /// <summary>
     /// Undoできるかどうか
     /// </summary>
     bool CanUndo { get; }

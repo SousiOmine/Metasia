@@ -108,7 +108,7 @@ public class BlendModeParamPropertyViewModel : ViewModelBase
         }
 
         var newValue = BlendModeParam.AllOptions[newIndex];
-        var targets = GetTargetParams().ToList();
+        var targets = ResolveTargets();
         if (targets.Count == 0)
         {
             return;
@@ -126,32 +126,10 @@ public class BlendModeParamPropertyViewModel : ViewModelBase
         });
     }
 
-    private IEnumerable<TimelineInteractor.EditablePropertyTarget> GetTargetParams()
+    private List<TimelineInteractor.EditablePropertyTarget> ResolveTargets()
     {
-        if (_allowMultiClipApply)
-        {
-            foreach (var clip in _selectionState.SelectedClips)
-            {
-                var target = TimelineInteractor.FindEditablePropertyTargetInClip(clip, _propertyIdentifier, typeof(BlendModeParam));
-                if (target is not null)
-                {
-                    yield return target;
-                }
-            }
-            yield break;
-        }
-
-        var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
-        if (owner is null)
-        {
-            yield break;
-        }
-
-        var single = TimelineInteractor.FindEditablePropertyTarget(owner, _propertyIdentifier, typeof(BlendModeParam));
-        if (single is not null)
-        {
-            yield return single;
-        }
+        return TimelineInteractor.ResolveEditablePropertyTargets(
+            _selectionState, _owner, _propertyIdentifier, typeof(BlendModeParam), _allowMultiClipApply);
     }
 
     private void UpdateSelectedIndexFromValue()

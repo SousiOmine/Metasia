@@ -211,7 +211,7 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
         }
 
         var after = nextValue.Clone();
-        var owners = GetTargetOwners().ToList();
+        var owners = ResolveTargetOwners();
         if (owners.Count == 0)
         {
             return;
@@ -227,32 +227,12 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
         _propertyValue = after;
     }
 
-    private IEnumerable<IMetasiaObject> GetTargetOwners()
+    private List<IMetasiaObject> ResolveTargetOwners()
     {
-        if (_allowMultiClipApply)
-        {
-            foreach (var clip in _selectionState.SelectedClips)
-            {
-                var target = TimelineInteractor.FindEditablePropertyTargetInClip(clip, _propertyIdentifier, typeof(MetaFontParam));
-                if (target is not null)
-                {
-                    yield return target.Owner;
-                }
-            }
-            yield break;
-        }
-
-        var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
-        if (owner is null)
-        {
-            yield break;
-        }
-
-        var single = TimelineInteractor.FindEditablePropertyTarget(owner, _propertyIdentifier, typeof(MetaFontParam));
-        if (single is not null)
-        {
-            yield return single.Owner;
-        }
+        return TimelineInteractor
+            .ResolveEditablePropertyTargets(_selectionState, _owner, _propertyIdentifier, typeof(MetaFontParam), _allowMultiClipApply)
+            .Select(target => target.Owner)
+            .ToList();
     }
 
     private MetaFontParam BuildCurrentFontParam()

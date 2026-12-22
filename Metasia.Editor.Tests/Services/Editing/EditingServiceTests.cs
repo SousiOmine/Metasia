@@ -174,6 +174,8 @@ public class EditingServiceTests
         var service = new EditingService(_editCommandManager, _projectState, _typeRegistry, () => false);
 
         Assert.Throws<InvalidOperationException>(() => service.Edit("編集", _ => { }));
+        Assert.Throws<InvalidOperationException>(() => service.PreviewEdit("プレビュー", _ => { }));
+        Assert.Throws<InvalidOperationException>(() => service.CancelPreview());
         Assert.Throws<InvalidOperationException>(() => service.Undo());
         Assert.Throws<InvalidOperationException>(() => service.Redo());
     }
@@ -765,6 +767,58 @@ public class EditingServiceTests
 
         Assert.That(_layer.Objects, Is.Empty);
         Assert.That(text.Contents, Is.EqualTo(string.Empty));
+    }
+
+    [Test]
+    public void PreviewEdit_AppliesWithoutHistoryAndCancelPreviewRestores()
+    {
+        var clip = new TextClip { Contents = "before" };
+        int previewEvents = 0;
+        int executedEvents = 0;
+        _editCommandManager.CommandPreviewExecuted += (_, _) => previewEvents++;
+        _editCommandManager.CommandExecuted += (_, _) => executedEvents++;
+
+        _editingService.PreviewEdit("プレビュー", session => session.SetString(clip, "TextContents", "preview"));
+
+        Assert.That(clip.Contents, Is.EqualTo("preview"));
+        Assert.That(_editingService.CanUndo, Is.False);
+        Assert.That(previewEvents, Is.EqualTo(1));
+        Assert.That(executedEvents, Is.EqualTo(0));
+
+        _editingService.CancelPreview();
+
+        Assert.That(clip.Contents, Is.EqualTo("before"));
+    }
+
+    [Test]
+    public void PreviewEdit_ReplacesPreviousPreview()
+    {
+        var clip = new TextClip { Contents = "before" };
+
+        _editingService.PreviewEdit("preview1", session => session.SetString(clip, "TextContents", "one"));
+        _editingService.PreviewEdit("preview2", session => session.SetString(clip, "TextContents", "two"));
+
+        Assert.That(clip.Contents, Is.EqualTo("two"));
+
+        _editingService.CancelPreview();
+
+        Assert.That(clip.Contents, Is.EqualTo("before"));
+    }
+
+    [Test]
+    public void PreviewEdit_ThenEdit_UndoReturnsToStateBeforePreview()
+    {
+        var clip = new TextClip { Contents = "before" };
+
+        _editingService.PreviewEdit("preview", session => session.SetString(clip, "TextContents", "preview"));
+        _editingService.Edit("確定", session => session.SetString(clip, "TextContents", "final"));
+
+        Assert.That(clip.Contents, Is.EqualTo("final"));
+        Assert.That(_editingService.CanUndo, Is.True);
+
+        _editingService.Undo();
+
+        Assert.That(clip.Contents, Is.EqualTo("before"));
     }
 
     private MetasiaEditorProject CreateProject(string rootTimelineId)

@@ -68,7 +68,6 @@ public class MetaNumberParamPropertyViewModel : ViewModelBase
     private double _recommendedMin = double.MinValue;
     private double _recommendedMax = double.MaxValue;
     private ISelectionState _selectionState;
-    private IEditCommandManager _editCommandManager;
     private IEditingService _editingService;
     private IProjectState _projectState;
     private bool _isMovable;
@@ -78,7 +77,6 @@ public class MetaNumberParamPropertyViewModel : ViewModelBase
         IMetaNumberCoordPointViewModelFactory coordPointViewModelFactory,
         ISelectionState selectionState,
         string propertyIdentifier,
-        IEditCommandManager editCommandManager,
         IEditingService editingService,
         IProjectState projectState,
         MetaNumberParam<double> target,
@@ -99,7 +97,6 @@ public class MetaNumberParamPropertyViewModel : ViewModelBase
         _recommendedMin = recommendedMin;
         _recommendedMax = recommendedMax;
         _selectionState = selectionState;
-        _editCommandManager = editCommandManager;
         _editingService = editingService;
         _projectState = projectState;
         _allowMultiClipApply = allowMultiClipApply;
@@ -150,10 +147,11 @@ public class MetaNumberParamPropertyViewModel : ViewModelBase
     private List<(MetaNumberParam<double> Param, CoordPoint Point)> GetTargetPointParams(CoordPoint sourcePoint)
     {
         var targets = new List<(MetaNumberParam<double>, CoordPoint)>();
-        foreach (var clip in _selectionState.SelectedClips)
+        var resolved = TimelineInteractor.ResolveEditablePropertyTargets(
+            _selectionState, _owner, _propertyIdentifier, typeof(MetaNumberParam<double>), allowMultiClipApply: true);
+        foreach (var target in resolved)
         {
-            var target = TimelineInteractor.FindEditablePropertyTargetInClip(clip, _propertyIdentifier, typeof(MetaNumberParam<double>));
-            if (target?.PropertyValue is not MetaNumberParam<double> param)
+            if (target.PropertyValue is not MetaNumberParam<double> param)
             {
                 continue;
             }
@@ -179,22 +177,33 @@ public class MetaNumberParamPropertyViewModel : ViewModelBase
         var points = new List<CoordPoint> { _propertyValue.StartPoint, _propertyValue.EndPoint };
         points.AddRange(_propertyValue.Params);
         var targetPoint = points.FirstOrDefault(x => x.Id == targetCoordPoint.Id);
-        if (targetPoint is not null)
+        if (targetPoint is null)
         {
-            var valueDifference = value - beforeValue;
-            IEditCommand? command;
-            if (_allowMultiClipApply)
+            return;
+        }
+
+        if (_allowMultiClipApply)
+        {
+            var targets = GetTargetPointParams(targetPoint);
+            if (targets.Count == 0)
             {
-                command = TimelineInteractor.CreateCoordPointsValueChangeCommand(_propertyIdentifier, targetCoordPoint, beforeValue, value, _selectionState.SelectedClips);
+                return;
             }
-            else
+
+            var difference = value - beforeValue;
+            _editingService.PreviewEdit("キーフレームの値を変更", session =>
             {
-                command = new CoordPointsValueChangeCommand([new CoordPointsValueChangeCommand.CoordPointValueChangeInfo(_propertyValue, targetCoordPoint, valueDifference)]);
-            }
-            if (command is not null)
-            {
-                _editCommandManager.PreviewExecute(command);
-            }
+                foreach (var target in targets)
+                {
+                    session.SetNumberPointValue(target.Param, target.Point, target.Point.Value + difference);
+                }
+            });
+        }
+        else
+        {
+            var difference = value - beforeValue;
+            _editingService.PreviewEdit("キーフレームの値を変更", session =>
+                session.SetNumberPointValue(_propertyValue, targetPoint, targetPoint.Value + difference));
         }
     }
 
@@ -216,8 +225,7 @@ public class MetaNumberParamPropertyViewModel : ViewModelBase
         var targetPoint = points.FirstOrDefault(x => x.Id == targetCoordPoint.Id);
         if (targetPoint is not null)
         {
-            var command = new CoordPointFrameChangeCommand(_propertyValue, targetCoordPoint, beforeFrame, frame);
-            _editCommandManager.PreviewExecute(command);
+            _editingService.PreviewEdit("キーフレームのフレームを変更", session => session.MoveNumberPoint(_propertyValue, targetPoint, frame));
         }
     }
 

@@ -141,7 +141,6 @@ public class IntParamPropertyViewModel : ViewModelBase, IDisposable
     private int _recommendMax = int.MaxValue;
     private MetaIntParam _targetParam;
     private ISelectionState _selectionState;
-    private IEditCommandManager _editCommandManager;
     private IEditingService _editingService;
     private IProjectState _projectState;
     private bool _allowMultiClipApply;
@@ -154,7 +153,6 @@ public class IntParamPropertyViewModel : ViewModelBase, IDisposable
     public IntParamPropertyViewModel(
         ISelectionState selectionState,
         string propertyIdentifier,
-        IEditCommandManager editCommandManager,
         IEditingService editingService,
         IProjectState projectState,
         MetaIntParam target,
@@ -176,7 +174,6 @@ public class IntParamPropertyViewModel : ViewModelBase, IDisposable
         _recommendMin = recommendMin;
         _recommendMax = recommendMax;
         _selectionState = selectionState;
-        _editCommandManager = editCommandManager;
         _editingService = editingService;
         _projectState = projectState;
         _allowMultiClipApply = allowMultiClipApply;
@@ -284,14 +281,24 @@ public class IntParamPropertyViewModel : ViewModelBase, IDisposable
 
     private void UpdateIntValue(int beforeValue, int value)
     {
-        var targets = GetTargetParams().ToList();
+        ApplyIntValue(beforeValue, value, preview: false);
+    }
+
+    private void PreviewUpdateIntValue(int beforeValue, int value)
+    {
+        ApplyIntValue(beforeValue, value, preview: true);
+    }
+
+    private void ApplyIntValue(int beforeValue, int value, bool preview)
+    {
+        var targets = ResolveTargets();
         if (targets.Count == 0)
         {
             return;
         }
 
         var difference = value - beforeValue;
-        _editingService.Edit("整数プロパティを変更", session =>
+        void Apply(IEditSession session)
         {
             foreach (var target in targets)
             {
@@ -300,62 +307,22 @@ public class IntParamPropertyViewModel : ViewModelBase, IDisposable
                     session.SetIntParamValue(param, param.Value + difference);
                 }
             }
-        });
-    }
-
-    private IEnumerable<TimelineInteractor.EditablePropertyTarget> GetTargetParams()
-    {
-        if (_allowMultiClipApply)
-        {
-            foreach (var clip in _selectionState.SelectedClips)
-            {
-                var target = TimelineInteractor.FindEditablePropertyTargetInClip(clip, _propertyIdentifier, typeof(MetaIntParam));
-                if (target is not null)
-                {
-                    yield return target;
-                }
-            }
-            yield break;
         }
 
-        var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
-        if (owner is null)
+        if (preview)
         {
-            yield break;
+            _editingService.PreviewEdit("整数プロパティを変更", Apply);
         }
-
-        var single = TimelineInteractor.FindEditablePropertyTarget(owner, _propertyIdentifier, typeof(MetaIntParam));
-        if (single is not null)
+        else
         {
-            yield return single;
+            _editingService.Edit("整数プロパティを変更", Apply);
         }
     }
 
-    private void PreviewUpdateIntValue(int beforeValue, int value)
+    private List<TimelineInteractor.EditablePropertyTarget> ResolveTargets()
     {
-        var command = CreateIntValueChangeCommand(beforeValue, value);
-        if (command is not null)
-        {
-            _editCommandManager.PreviewExecute(command);
-        }
-    }
-
-    private IEditCommand? CreateIntValueChangeCommand(int beforeValue, int value)
-    {
-        if (_allowMultiClipApply)
-        {
-            return TimelineInteractor.CreateIntValueChangeCommand(
-                _propertyIdentifier,
-                beforeValue,
-                value,
-                _selectionState.SelectedClips);
-        }
-
-        var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
-        if (owner is null) return null;
-
-        var valueDifference = value - beforeValue;
-        return new IntValueChangeCommand([new IntValueChangeCommand.IntValueChangeInfo(owner, _propertyIdentifier, valueDifference)]);
+        return TimelineInteractor.ResolveEditablePropertyTargets(
+            _selectionState, _owner, _propertyIdentifier, typeof(MetaIntParam), _allowMultiClipApply);
     }
 
     public void Dispose()

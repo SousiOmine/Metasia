@@ -140,7 +140,6 @@ public class MetaDoubleParamPropertyViewModel : ViewModelBase, IDisposable
     private double _recommendMax = double.MaxValue;
     private MetaDoubleParam _targetParam;
     private ISelectionState _selectionState;
-    private IEditCommandManager _editCommandManager;
     private IEditingService _editingService;
     private IProjectState _projectState;
     private bool _allowMultiClipApply;
@@ -153,7 +152,6 @@ public class MetaDoubleParamPropertyViewModel : ViewModelBase, IDisposable
     public MetaDoubleParamPropertyViewModel(
         ISelectionState selectionState,
         string propertyIdentifier,
-        IEditCommandManager editCommandManager,
         IEditingService editingService,
         IProjectState projectState,
         MetaDoubleParam target,
@@ -175,7 +173,6 @@ public class MetaDoubleParamPropertyViewModel : ViewModelBase, IDisposable
         _recommendMin = recommendMin;
         _recommendMax = recommendMax;
         _selectionState = selectionState;
-        _editCommandManager = editCommandManager;
         _editingService = editingService;
         _projectState = projectState;
         _allowMultiClipApply = allowMultiClipApply;
@@ -283,14 +280,24 @@ public class MetaDoubleParamPropertyViewModel : ViewModelBase, IDisposable
 
     private void UpdateDoubleValue(double beforeValue, double value)
     {
-        var targets = GetTargetParams().ToList();
+        ApplyDoubleValue(beforeValue, value, preview: false);
+    }
+
+    private void PreviewUpdateDoubleValue(double beforeValue, double value)
+    {
+        ApplyDoubleValue(beforeValue, value, preview: true);
+    }
+
+    private void ApplyDoubleValue(double beforeValue, double value, bool preview)
+    {
+        var targets = ResolveTargets();
         if (targets.Count == 0)
         {
             return;
         }
 
         var difference = value - beforeValue;
-        _editingService.Edit("数値プロパティを変更", session =>
+        void Apply(IEditSession session)
         {
             foreach (var target in targets)
             {
@@ -299,62 +306,22 @@ public class MetaDoubleParamPropertyViewModel : ViewModelBase, IDisposable
                     session.SetDoubleParamValue(param, param.Value + difference);
                 }
             }
-        });
-    }
-
-    private IEnumerable<TimelineInteractor.EditablePropertyTarget> GetTargetParams()
-    {
-        if (_allowMultiClipApply)
-        {
-            foreach (var clip in _selectionState.SelectedClips)
-            {
-                var target = TimelineInteractor.FindEditablePropertyTargetInClip(clip, _propertyIdentifier, typeof(MetaDoubleParam));
-                if (target is not null)
-                {
-                    yield return target;
-                }
-            }
-            yield break;
         }
 
-        var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
-        if (owner is null)
+        if (preview)
         {
-            yield break;
+            _editingService.PreviewEdit("数値プロパティを変更", Apply);
         }
-
-        var single = TimelineInteractor.FindEditablePropertyTarget(owner, _propertyIdentifier, typeof(MetaDoubleParam));
-        if (single is not null)
+        else
         {
-            yield return single;
+            _editingService.Edit("数値プロパティを変更", Apply);
         }
     }
 
-    private void PreviewUpdateDoubleValue(double beforeValue, double value)
+    private List<TimelineInteractor.EditablePropertyTarget> ResolveTargets()
     {
-        var command = CreateDoubleValueChangeCommand(beforeValue, value);
-        if (command is not null)
-        {
-            _editCommandManager.PreviewExecute(command);
-        }
-    }
-
-    private IEditCommand? CreateDoubleValueChangeCommand(double beforeValue, double value)
-    {
-        if (_allowMultiClipApply)
-        {
-            return TimelineInteractor.CreateDoubleValueChangeCommand(
-                _propertyIdentifier,
-                beforeValue,
-                value,
-                _selectionState.SelectedClips);
-        }
-
-        var owner = _owner ?? _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
-        if (owner is null) return null;
-
-        var valueDifference = value - beforeValue;
-        return new DoubleValueChangeCommand([new DoubleValueChangeCommand.DoubleValueChangeInfo(owner, _propertyIdentifier, valueDifference)]);
+        return TimelineInteractor.ResolveEditablePropertyTargets(
+            _selectionState, _owner, _propertyIdentifier, typeof(MetaDoubleParam), _allowMultiClipApply);
     }
 
     public void Dispose()

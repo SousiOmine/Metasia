@@ -86,6 +86,43 @@ public sealed class EditingService : IEditingService
         _editCommandManager.Execute(new TransactionEditCommand(session.Commands, description));
     }
 
+    public void PreviewEdit(string description, Action<IEditSession> edit)
+    {
+        EnsureOnUiThread();
+        ArgumentException.ThrowIfNullOrWhiteSpace(description);
+        ArgumentNullException.ThrowIfNull(edit);
+
+        _editCommandManager.CancelPreview();
+
+        var session = new EditSession(_projectState, _typeRegistry);
+        try
+        {
+            edit(session);
+        }
+        catch
+        {
+            session.RollbackTo(0);
+            throw;
+        }
+        finally
+        {
+            session.Close();
+        }
+
+        if (session.Commands.Count == 0)
+        {
+            return;
+        }
+
+        _editCommandManager.PreviewExecute(new TransactionEditCommand(session.Commands, description));
+    }
+
+    public void CancelPreview()
+    {
+        EnsureOnUiThread();
+        _editCommandManager.CancelPreview();
+    }
+
     public void Undo()
     {
         EnsureOnUiThread();

@@ -130,7 +130,6 @@ public class PropertyViewModelEditingTests
         var vm = new MetaDoubleParamPropertyViewModel(
             _selectionState,
             "Speed",
-            _editCommandManager,
             _editingService,
             _projectState,
             clip.Speed,
@@ -156,7 +155,6 @@ public class PropertyViewModelEditingTests
             coordPointFactory,
             _selectionState,
             "X",
-            _editCommandManager,
             _editingService,
             _projectState,
             clip.X,
@@ -183,7 +181,6 @@ public class PropertyViewModelEditingTests
             coordPointFactory,
             _selectionState,
             "X",
-            _editCommandManager,
             _editingService,
             _projectState,
             clip.X,

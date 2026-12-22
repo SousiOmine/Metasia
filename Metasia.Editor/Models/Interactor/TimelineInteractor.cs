@@ -1,18 +1,10 @@
-using Metasia.Editor.Services.Notification;
-using Metasia.Editor.Models.States;
-using Metasia.Editor.Models.EditCommands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
-using Metasia.Core.Coordinate;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
 using Metasia.Core.Objects.Parameters;
-using Metasia.Core.Objects.Parameters.Color;
-using Metasia.Core.Render;
-using Metasia.Editor.Abstractions.EditCommands;
-using Metasia.Editor.Models.EditCommands.Commands;
+using Metasia.Editor.Abstractions.States;
 
 namespace Metasia.Editor.Models.Interactor
 {
@@ -25,6 +17,11 @@ namespace Metasia.Editor.Models.Interactor
             IMetasiaObject Owner,
             string PropertyIdentifier,
             MetaNumberParam<double> PropertyValue);
+
+        /// <summary>
+        /// 編集可能プロパティの所有者と現在値
+        /// </summary>
+        public record EditablePropertyTarget(IMetasiaObject Owner, object PropertyValue);
 
         private static IEnumerable<IMetasiaObject> EnumeratePropertyOwners(ClipObject clip)
         {
@@ -45,36 +42,6 @@ namespace Metasia.Editor.Models.Interactor
                 }
             }
         }
-
-        private static bool TryFindEditableProperty<TProperty>(
-            ClipObject clip,
-            string propertyIdentifier,
-            out IMetasiaObject owner,
-            out TProperty propertyValue)
-        {
-            foreach (var candidate in EnumeratePropertyOwners(clip))
-            {
-                var property = ObjectPropertyFinder
-                    .FindEditableProperties(candidate)
-                    .FirstOrDefault(x => x.Identifier == propertyIdentifier);
-
-                if (property?.PropertyValue is TProperty typedValue)
-                {
-                    owner = candidate;
-                    propertyValue = typedValue;
-                    return true;
-                }
-            }
-
-            owner = null!;
-            propertyValue = default!;
-            return false;
-        }
-
-        /// <summary>
-        /// 編集可能プロパティの所有者と現在値
-        /// </summary>
-        public record EditablePropertyTarget(IMetasiaObject Owner, object PropertyValue);
 
         /// <summary>
         /// 指定したオブジェクトが持つ編集可能プロパティから、識別子と型が一致するものを探して、所有者と現在値を返す。
@@ -115,6 +82,49 @@ namespace Metasia.Editor.Models.Interactor
             return null;
         }
 
+        /// <summary>
+        /// 編集中のプロパティについて、変更を適用する対象の所有者と現在値を集める。
+        /// allowMultiClipApplyがtrueなら選択中の各クリップから探し、falseなら指定の所有者か現在の選択から探す。
+        /// </summary>
+        public static List<EditablePropertyTarget> ResolveEditablePropertyTargets(
+            ISelectionState selectionState,
+            IMetasiaObject? owner,
+            string propertyIdentifier,
+            Type propertyType,
+            bool allowMultiClipApply)
+        {
+            ArgumentNullException.ThrowIfNull(selectionState);
+            ArgumentException.ThrowIfNullOrWhiteSpace(propertyIdentifier);
+            ArgumentNullException.ThrowIfNull(propertyType);
+
+            var targets = new List<EditablePropertyTarget>();
+            if (allowMultiClipApply)
+            {
+                foreach (var clip in selectionState.SelectedClips)
+                {
+                    var target = FindEditablePropertyTargetInClip(clip, propertyIdentifier, propertyType);
+                    if (target is not null)
+                    {
+                        targets.Add(target);
+                    }
+                }
+                return targets;
+            }
+
+            var singleOwner = owner ?? selectionState.CurrentSelectedClip ?? selectionState.SelectedClips.FirstOrDefault();
+            if (singleOwner is null)
+            {
+                return targets;
+            }
+
+            var single = FindEditablePropertyTarget(singleOwner, propertyIdentifier, propertyType);
+            if (single is not null)
+            {
+                targets.Add(single);
+            }
+            return targets;
+        }
+
         public static IEnumerable<EditableMetaNumberParamInfo> EnumerateEditableMetaNumberParams(ClipObject clip)
         {
             ArgumentNullException.ThrowIfNull(clip);
@@ -130,170 +140,6 @@ namespace Metasia.Editor.Models.Interactor
                     }
                 }
             }
-        }
-
-        public static IEditCommand? CreateCoordPointsValueChangeCommand(string propertyIdentifier, CoordPoint targetCoordPoint, double beforeValue, double afterValue, IEnumerable<ClipObject> selectedClips)
-        {
-            List<CoordPointsValueChangeCommand.CoordPointValueChangeInfo> changeInfos = new();
-            foreach (var clip in selectedClips)
-            {
-                if (!TryFindEditableProperty<MetaNumberParam<double>>(clip, propertyIdentifier, out _, out var numberParam))
-                {
-                    continue;
-                }
-
-                var points = new List<CoordPoint> { numberParam.StartPoint, numberParam.EndPoint };
-                points.AddRange(numberParam.Params);
-                CoordPoint? coordPoint = points.FirstOrDefault(x => x.Id == targetCoordPoint.Id);
-
-                if (coordPoint is not null)
-                {
-                    var valueDifference = afterValue - beforeValue;
-                    changeInfos.Add(new CoordPointsValueChangeCommand.CoordPointValueChangeInfo(numberParam, coordPoint, valueDifference));
-                }
-                // 選択中のクリップにある同一識別子のプロパティで移動が無効であればそっちも動かす
-                else if (coordPoint is null && !numberParam.IsMovable)
-                {
-                    coordPoint = numberParam.StartPoint;
-                    var valueDifference = afterValue - beforeValue;
-                    changeInfos.Add(new CoordPointsValueChangeCommand.CoordPointValueChangeInfo(numberParam, coordPoint, valueDifference));
-                }
-            }
-            return changeInfos.Count > 0 ? new CoordPointsValueChangeCommand(changeInfos) : null;
-        }
-
-        public static IEditCommand? CreateStringValueChangeCommand(string propertyIdentifier, string beforeValue, string afterValue, IEnumerable<ClipObject> selectedClips)
-        {
-            List<StringValueChangeCommand.StringValueChangeInfo> changeInfos = new();
-            foreach (var clip in selectedClips)
-            {
-                if (!TryFindEditableProperty<string>(clip, propertyIdentifier, out var owner, out _))
-                {
-                    continue;
-                }
-
-                changeInfos.Add(new StringValueChangeCommand.StringValueChangeInfo(owner, propertyIdentifier, beforeValue, afterValue));
-            }
-            return changeInfos.Count > 0 ? new StringValueChangeCommand(changeInfos) : null;
-        }
-
-        public static IEditCommand? CreateFontParamValueChangeCommand(string propertyIdentifier, MetaFontParam beforeValue, MetaFontParam afterValue, IEnumerable<ClipObject> selectedClips)
-        {
-            List<FontParamValueChangeCommand.FontParamValueChangeInfo> changeInfos = new();
-            foreach (var clip in selectedClips)
-            {
-                if (!TryFindEditableProperty<MetaFontParam>(clip, propertyIdentifier, out var owner, out _))
-                {
-                    continue;
-                }
-
-                changeInfos.Add(new FontParamValueChangeCommand.FontParamValueChangeInfo(
-                    owner,
-                    propertyIdentifier,
-                    beforeValue.Clone(),
-                    afterValue.Clone()));
-            }
-            return changeInfos.Count > 0 ? new FontParamValueChangeCommand(changeInfos) : null;
-        }
-
-        public static IEditCommand? CreateDoubleValueChangeCommand(string propertyIdentifier, double beforeValue, double afterValue, IEnumerable<ClipObject> selectedClips)
-        {
-            List<DoubleValueChangeCommand.DoubleValueChangeInfo> changeInfos = new();
-            foreach (var clip in selectedClips)
-            {
-                if (!TryFindEditableProperty<MetaDoubleParam>(clip, propertyIdentifier, out var owner, out _))
-                {
-                    continue;
-                }
-
-                var valueDifference = afterValue - beforeValue;
-                changeInfos.Add(new DoubleValueChangeCommand.DoubleValueChangeInfo(owner, propertyIdentifier, valueDifference));
-            }
-            return changeInfos.Count > 0 ? new DoubleValueChangeCommand(changeInfos) : null;
-        }
-
-        public static IEditCommand? CreateColorValueChangeCommand(string propertyIdentifier, ColorRgb8 beforeValue, ColorRgb8 afterValue, IEnumerable<ClipObject> selectedClips)
-        {
-            List<ColorValueChangeCommand.ColorValueChangeInfo> changeInfos = new();
-            foreach (var clip in selectedClips)
-            {
-                if (!TryFindEditableProperty<ColorRgb8>(clip, propertyIdentifier, out var owner, out _))
-                {
-                    continue;
-                }
-
-                changeInfos.Add(new ColorValueChangeCommand.ColorValueChangeInfo(owner, propertyIdentifier, beforeValue.Clone(), afterValue.Clone()));
-            }
-            return changeInfos.Count > 0 ? new ColorValueChangeCommand(changeInfos) : null;
-        }
-
-        public static IEditCommand? CreateLayerTargetValueChangeCommand(string propertyIdentifier, LayerTarget beforeValue, LayerTarget afterValue, IEnumerable<ClipObject> selectedClips)
-        {
-            List<LayerTargetValueChangeCommand.LayerTargetValueChangeInfo> changeInfos = new();
-            foreach (var clip in selectedClips)
-            {
-                if (!TryFindEditableProperty<LayerTarget>(clip, propertyIdentifier, out var owner, out _))
-                {
-                    continue;
-                }
-
-                changeInfos.Add(new LayerTargetValueChangeCommand.LayerTargetValueChangeInfo(
-                    owner,
-                    propertyIdentifier,
-                    beforeValue.Clone(),
-                    afterValue.Clone()));
-            }
-            return changeInfos.Count > 0 ? new LayerTargetValueChangeCommand(changeInfos) : null;
-        }
-
-        public static IEditCommand? CreateBlendModeValueChangeCommand(string propertyIdentifier, BlendModeKind oldValue, BlendModeKind newValue, IEnumerable<ClipObject> selectedClips)
-        {
-            List<BlendModeValueChangeCommand.BlendModeValueChangeInfo> changeInfos = new();
-            foreach (var clip in selectedClips)
-            {
-                if (!TryFindEditableProperty<BlendModeParam>(clip, propertyIdentifier, out var owner, out _))
-                {
-                    continue;
-                }
-
-                changeInfos.Add(new BlendModeValueChangeCommand.BlendModeValueChangeInfo(
-                    owner,
-                    propertyIdentifier,
-                    oldValue,
-                    newValue));
-            }
-            return changeInfos.Count > 0 ? new BlendModeValueChangeCommand(changeInfos) : null;
-        }
-
-        public static IEditCommand? CreateIntValueChangeCommand(string propertyIdentifier, int beforeValue, int afterValue, IEnumerable<ClipObject> selectedClips)
-        {
-            List<IntValueChangeCommand.IntValueChangeInfo> changeInfos = new();
-            foreach (var clip in selectedClips)
-            {
-                if (!TryFindEditableProperty<MetaIntParam>(clip, propertyIdentifier, out var owner, out _))
-                {
-                    continue;
-                }
-
-                var valueDifference = afterValue - beforeValue;
-                changeInfos.Add(new IntValueChangeCommand.IntValueChangeInfo(owner, propertyIdentifier, valueDifference));
-            }
-            return changeInfos.Count > 0 ? new IntValueChangeCommand(changeInfos) : null;
-        }
-
-        public static IEditCommand? CreateBoolValueChangeCommand(string propertyIdentifier, bool beforeValue, bool afterValue, IEnumerable<ClipObject> selectedClips)
-        {
-            List<BoolValueChangeCommand.BoolValueChangeInfo> changeInfos = new();
-            foreach (var clip in selectedClips)
-            {
-                if (!TryFindEditableProperty<bool>(clip, propertyIdentifier, out var owner, out _))
-                {
-                    continue;
-                }
-
-                changeInfos.Add(new BoolValueChangeCommand.BoolValueChangeInfo(owner, propertyIdentifier, beforeValue, afterValue));
-            }
-            return changeInfos.Count > 0 ? new BoolValueChangeCommand(changeInfos) : null;
         }
     }
 }

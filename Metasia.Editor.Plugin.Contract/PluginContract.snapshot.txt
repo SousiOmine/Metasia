@@ -415,7 +415,9 @@ METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetNu
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetString(Metasia.Core.Objects.IMetasiaObject owner,System.String propertyIdentifier,System.String value)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SplitClips(System.Collections.Generic.IEnumerable`1<Metasia.Core.Objects.Clips.ClipObject> clips,System.Int32 splitFrame)
 TYPE|Metasia.Editor.Abstractions.Editing.IEditingService|base=none|interfaces=
+METHOD|Metasia.Editor.Abstractions.Editing.IEditingService|public|System.Void|CancelPreview()
 METHOD|Metasia.Editor.Abstractions.Editing.IEditingService|public|System.Void|Edit(System.String description,System.Action`1<Metasia.Editor.Abstractions.Editing.IEditSession> edit)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditingService|public|System.Void|PreviewEdit(System.String description,System.Action`1<Metasia.Editor.Abstractions.Editing.IEditSession> edit)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditingService|public|System.Void|Redo()
 METHOD|Metasia.Editor.Abstractions.Editing.IEditingService|public|System.Void|Undo()
 PROPERTY|Metasia.Editor.Abstractions.Editing.IEditingService|System.Boolean|CanRedo|get|none
