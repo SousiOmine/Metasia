@@ -32,3 +32,19 @@ macOSであれば`MetasiaEditor.app`、Linuxであれば`Metasia.Editor`を実�
 > これは開発者に、署名に必要なApple Developer Programを登録する資金的余裕がないためです。  
 > ウェブからダウンロードした未署名のAppを実行するには、ダウンロード時に付与される属性`com.apple.quarantine`を削除する必要があります。
 > `MetasiaEditor.app`と同じ階層のターミナルで`xattr -cr MetasiaEditor.app`を実行することでこの属性を削除することができますが、この行為によって発生した損害について、開発者は一切の責任を負いません。
+### 開発
+
+ソースからビルドして開発する場合は、.NET 10 SDKとTaskを用意します。
+TaskはWindowsなら`winget install Task.Task`、macOSなら`brew install go-task`、LinuxならディストリビューションのパッケージかGitHubのリリースから導入します。
+
+リポジトリのルートで`task`を実行するとタスクの一覧が出ます。
+主なタスクは次のとおりです。
+
+- `task doctor`: dotnet、task、ffmpeg、ffprobeの有無を確認する
+- `task build`: ソリューションをビルドする。`task build CONFIG=Release`で構成を変える
+- `task test`: 全テストを実行する
+- `task run -- <プロジェクトファイル>`: エディタを起動する
+- `task package`: ホストOS向けの配布zipをdistへ作る
+- `task ci`: 復元、Releaseビルド、全テストを順に実行する。GitHub Actionsと同じ手順
+
+ビルドとテストは`task ci`、個別の確認は上記のタスクから実行できます。
