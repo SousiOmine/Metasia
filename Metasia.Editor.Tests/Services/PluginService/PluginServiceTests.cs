@@ -23,6 +23,7 @@ using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Services.Editing;
 using Metasia.Editor.Services.Properties;
 using Metasia.Editor.Services.PluginService;
+using Metasia.Editor.Services.Rendering;
 using Metasia.Editor.Services.Timelines;
 using EditorPluginService = Metasia.Editor.Services.PluginService.PluginService;
 
@@ -210,6 +211,7 @@ public class PluginServiceTests
 
         Assert.That(plugin.HostContext.EditingService.CanUndo, Is.False);
         Assert.That(plugin.HostContext.TypeCatalog, Is.Not.Null);
+        Assert.That(plugin.HostContext.RenderService, Is.Not.Null);
     }
 
     [Test]
@@ -316,6 +318,11 @@ public class PluginServiceTests
             new PropertyService(),
             new TypeCatalogService(registry),
             new NotificationService(),
+            new RenderService(
+                projectState,
+                router,
+                router,
+                new Metasia.Core.Render.NullRenderSurfaceFactory()),
             pluginLoader,
             pluginInitializationTimeout: pluginInitializationTimeout,
             settingsService: settingsService,

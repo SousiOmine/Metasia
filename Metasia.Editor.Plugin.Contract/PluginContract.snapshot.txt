@@ -482,6 +482,7 @@ PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.A
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Notification.INotificationService|NotificationService|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Projects.IProjectService|ProjectService|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Properties.IPropertyService|PropertyService|get|none
+PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Rendering.IRenderService|RenderService|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.States.IPlaybackState|PlaybackState|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.States.ISelectionState|SelectionState|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|TimelineViewStateStore|get|none
@@ -555,6 +556,12 @@ FIELD|Metasia.Editor.Abstractions.Properties.PropertyValueKind|public|Metasia.Ed
 FIELD|Metasia.Editor.Abstractions.Properties.PropertyValueKind|public|Metasia.Editor.Abstractions.Properties.PropertyValueKind|Other
 FIELD|Metasia.Editor.Abstractions.Properties.PropertyValueKind|public|Metasia.Editor.Abstractions.Properties.PropertyValueKind|String
 FIELD|Metasia.Editor.Abstractions.Properties.PropertyValueKind|public|System.Int32|value__
+TYPE|Metasia.Editor.Abstractions.Rendering.IRenderService|base=none|interfaces=
+METHOD|Metasia.Editor.Abstractions.Rendering.IRenderService|public|System.Threading.Tasks.Task`1<SkiaSharp.SKImage>|RenderFrameAsync(Metasia.Core.Objects.TimelineObject timeline,System.Int32 frame,Metasia.Editor.Abstractions.Rendering.RenderFrameOptions options,System.Threading.CancellationToken cancellationToken)
+TYPE|Metasia.Editor.Abstractions.Rendering.RenderFrameOptions|base=System.Object|interfaces=
+CTOR|Metasia.Editor.Abstractions.Rendering.RenderFrameOptions|public()
+PROPERTY|Metasia.Editor.Abstractions.Rendering.RenderFrameOptions|System.Nullable`1<System.Int32>|Height|get|set
+PROPERTY|Metasia.Editor.Abstractions.Rendering.RenderFrameOptions|System.Nullable`1<System.Int32>|Width|get|set
 TYPE|Metasia.Editor.Abstractions.States.IPlaybackState|base=none|interfaces=System.IDisposable
 EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.EventHandler`1<Metasia.Editor.Abstractions.Events.PlaybackEventArgs>|PlaybackFrameChanged
 EVENT|Metasia.Editor.Abstractions.States.IPlaybackState|System.EventHandler`1<Metasia.Editor.Abstractions.Events.PlaybackEventArgs>|PlaybackPaused

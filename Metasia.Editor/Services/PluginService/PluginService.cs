@@ -21,6 +21,7 @@ using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Abstractions.Projects;
 using Metasia.Editor.Abstractions.Properties;
+using Metasia.Editor.Abstractions.Rendering;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Abstractions.Timelines;
 using Metasia.Editor.Abstractions.Types;
@@ -65,6 +66,7 @@ namespace Metasia.Editor.Services.PluginService
         private readonly ITimelineService _timelineService;
         private readonly IPropertyService _propertyService;
         private readonly ITypeCatalog _typeCatalog;
+        private readonly IRenderService _renderService;
         private readonly ISettingsService? _settingsService;
         private readonly List<PluginLoadError> _pluginLoadErrors = [];
         private readonly TimeSpan _pluginInitializationTimeout;
@@ -93,6 +95,7 @@ namespace Metasia.Editor.Services.PluginService
             IPropertyService propertyService,
             ITypeCatalog typeCatalog,
             INotificationService notificationService,
+            IRenderService renderService,
             Func<Task<IEnumerable<IEditorPlugin>>>? pluginLoader = null,
             ILogger<PluginService>? logger = null,
             ILoggerFactory? loggerFactory = null,
@@ -113,6 +116,7 @@ namespace Metasia.Editor.Services.PluginService
             _timelineService = timelineService;
             _propertyService = propertyService;
             _typeCatalog = typeCatalog;
+            _renderService = renderService;
             _settingsService = settingsService;
             _pluginInitializationTimeout = pluginInitializationTimeout ?? TimeSpan.FromSeconds(30);
             _pluginLoader = pluginLoader ?? (() => PluginLoader.LoadEditorPluginsAsync(error => _pluginLoadErrors.Add(error)));
@@ -286,7 +290,8 @@ namespace Metasia.Editor.Services.PluginService
                         _editingService,
                         _timelineService,
                         _propertyService,
-                        _typeCatalog);
+                        _typeCatalog,
+                        _renderService);
 
                     // 初期化はUIスレッドから切り離し、同期的にブロックするプラグインでもタイムアウトできるようにする
                     initializationTask = Task.Run(() => plugin.InitializeAsync(hostContext, initializationCts.Token).AsTask());
