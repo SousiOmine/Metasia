@@ -1,5 +1,11 @@
+using Metasia.Core.Coordinate;
+using Metasia.Core.Coordinate.InterpolationLogic;
+using Metasia.Core.Media;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
+using Metasia.Core.Objects.Parameters;
+using Metasia.Core.Objects.Parameters.Color;
+using Metasia.Core.Render;
 
 namespace Metasia.Editor.Abstractions.Editing;
 
@@ -77,4 +83,124 @@ public interface IEditSession
     /// </summary>
     /// <param name="timeline">削除するタイムライン。プロジェクトに含まれている必要がある</param>
     void RemoveTimeline(TimelineObject timeline);
+
+    /// <summary>
+    /// 文字列プロパティの値を変更する。
+    /// </summary>
+    /// <param name="owner">プロパティを持つオブジェクト</param>
+    /// <param name="propertyIdentifier">EditablePropertyの識別子</param>
+    /// <param name="value">新しい値</param>
+    void SetString(IMetasiaObject owner, string propertyIdentifier, string value);
+
+    /// <summary>
+    /// 真偽値プロパティの値を変更する。
+    /// </summary>
+    /// <param name="owner">プロパティを持つオブジェクト</param>
+    /// <param name="propertyIdentifier">EditablePropertyの識別子</param>
+    /// <param name="value">新しい値</param>
+    void SetBool(IMetasiaObject owner, string propertyIdentifier, bool value);
+
+    /// <summary>
+    /// 色プロパティの値を変更する。
+    /// </summary>
+    /// <param name="owner">プロパティを持つオブジェクト</param>
+    /// <param name="propertyIdentifier">EditablePropertyの識別子</param>
+    /// <param name="value">新しい値</param>
+    void SetColor(IMetasiaObject owner, string propertyIdentifier, ColorRgb8 value);
+
+    /// <summary>
+    /// フォントプロパティの値を変更する。
+    /// </summary>
+    /// <param name="owner">プロパティを持つオブジェクト</param>
+    /// <param name="propertyIdentifier">EditablePropertyの識別子</param>
+    /// <param name="value">新しい値</param>
+    void SetFont(IMetasiaObject owner, string propertyIdentifier, MetaFontParam value);
+
+    /// <summary>
+    /// 対象レイヤー指定プロパティの値を変更する。
+    /// </summary>
+    /// <param name="owner">プロパティを持つオブジェクト</param>
+    /// <param name="propertyIdentifier">EditablePropertyの識別子</param>
+    /// <param name="value">新しい値</param>
+    void SetLayerTarget(IMetasiaObject owner, string propertyIdentifier, LayerTarget value);
+
+    /// <summary>
+    /// MetaDoubleParamの値を変更する。
+    /// </summary>
+    /// <param name="param">対象のパラメータ</param>
+    /// <param name="value">新しい値</param>
+    void SetDoubleParamValue(MetaDoubleParam param, double value);
+
+    /// <summary>
+    /// MetaIntParamの値を変更する。
+    /// </summary>
+    /// <param name="param">対象のパラメータ</param>
+    /// <param name="value">新しい値</param>
+    void SetIntParamValue(MetaIntParam param, int value);
+
+    /// <summary>
+    /// MetaEnumParamの選択インデックスを変更する。
+    /// </summary>
+    /// <param name="param">対象のパラメータ</param>
+    /// <param name="selectedIndex">新しい選択インデックス</param>
+    void SetEnumParamIndex(MetaEnumParam param, int selectedIndex);
+
+    /// <summary>
+    /// BlendModeParamの値を変更する。
+    /// </summary>
+    /// <param name="param">対象のパラメータ</param>
+    /// <param name="value">新しい値</param>
+    void SetBlendMode(BlendModeParam param, BlendModeKind value);
+
+    /// <summary>
+    /// MediaPathのファイル名とディレクトリを変更する。
+    /// </summary>
+    /// <param name="target">変更するMediaPath</param>
+    /// <param name="newPath">変更後のファイル名とディレクトリを持つMediaPath</param>
+    void SetMediaPath(MediaPath target, MediaPath newPath);
+
+    /// <summary>
+    /// MetaNumberParamの点の値を変更する。
+    /// </summary>
+    /// <param name="param">対象のパラメータ</param>
+    /// <param name="point">対象の点。paramに含まれている必要がある</param>
+    /// <param name="value">新しい値</param>
+    void SetNumberPointValue(MetaNumberParam<double> param, CoordPoint point, double value);
+
+    /// <summary>
+    /// MetaNumberParamの点のフレームを変更する。
+    /// </summary>
+    /// <param name="param">対象のパラメータ</param>
+    /// <param name="point">対象の点。paramに含まれている必要がある</param>
+    /// <param name="frame">新しいフレーム</param>
+    void MoveNumberPoint(MetaNumberParam<double> param, CoordPoint point, int frame);
+
+    /// <summary>
+    /// MetaNumberParamの中間点を追加する。
+    /// </summary>
+    /// <param name="param">対象のパラメータ</param>
+    /// <param name="point">追加する点。同じIdの点がparamに含まれていない必要がある</param>
+    void AddNumberPoint(MetaNumberParam<double> param, CoordPoint point);
+
+    /// <summary>
+    /// MetaNumberParamの中間点を削除する。始点と終点は削除できない。
+    /// </summary>
+    /// <param name="param">対象のパラメータ</param>
+    /// <param name="point">削除する中間点。paramに含まれている必要がある</param>
+    void RemoveNumberPoint(MetaNumberParam<double> param, CoordPoint point);
+
+    /// <summary>
+    /// MetaNumberParamの点の補間ロジックを変更する。
+    /// </summary>
+    /// <param name="param">対象のパラメータ</param>
+    /// <param name="point">対象の点。paramに含まれている必要がある</param>
+    /// <param name="interpolationLogic">新しい補間ロジック</param>
+    void SetNumberPointInterpolation(MetaNumberParam<double> param, CoordPoint point, InterpolationLogicBase interpolationLogic);
+
+    /// <summary>
+    /// MetaNumberParamの移動の有効状態を変更する。
+    /// </summary>
+    /// <param name="param">対象のパラメータ</param>
+    /// <param name="isMovable">変更後の有効状態</param>
+    void SetNumberParamMovable(MetaNumberParam<double> param, bool isMovable);
 }

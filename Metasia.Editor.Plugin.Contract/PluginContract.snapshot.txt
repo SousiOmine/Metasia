@@ -1,3 +1,17 @@
+TYPE|Metasia.Core.Coordinate.CoordPoint|base=System.Object|interfaces=
+CTOR|Metasia.Core.Coordinate.CoordPoint|public()
+FIELD|Metasia.Core.Coordinate.CoordPoint|public|Metasia.Core.Coordinate.InterpolationLogic.InterpolationLogicBase|InterpolationLogic
+FIELD|Metasia.Core.Coordinate.CoordPoint|public|System.Double|Value
+FIELD|Metasia.Core.Coordinate.CoordPoint|public|System.Int32|Frame
+PROPERTY|Metasia.Core.Coordinate.CoordPoint|System.String|Id|get|set
+TYPE|Metasia.Core.Coordinate.InterpolationLogic.IInterpolationLogic|base=none|interfaces=
+METHOD|Metasia.Core.Coordinate.InterpolationLogic.IInterpolationLogic|public|System.Double|Calculate(System.Double startValue,System.Double endValue,System.Int32 nowFrame,System.Int32 startFrame,System.Int32 endFrame)
+PROPERTY|Metasia.Core.Coordinate.InterpolationLogic.IInterpolationLogic|System.String|Identify|get|none
+TYPE|Metasia.Core.Coordinate.InterpolationLogic.InterpolationLogicBase|base=System.Object|interfaces=Metasia.Core.Coordinate.InterpolationLogic.IInterpolationLogic
+CTOR|Metasia.Core.Coordinate.InterpolationLogic.InterpolationLogicBase|protected()
+METHOD|Metasia.Core.Coordinate.InterpolationLogic.InterpolationLogicBase|public|Metasia.Core.Coordinate.InterpolationLogic.InterpolationLogicBase|HardCopy()
+METHOD|Metasia.Core.Coordinate.InterpolationLogic.InterpolationLogicBase|public|System.Double|Calculate(System.Double startValue,System.Double endValue,System.Int32 nowFrame,System.Int32 startFrame,System.Int32 endFrame)
+PROPERTY|Metasia.Core.Coordinate.InterpolationLogic.InterpolationLogicBase|System.String|Identify|get|none
 TYPE|Metasia.Core.Encode.EncodeRequest|base=System.Object|interfaces=System.IEquatable`1<Metasia.Core.Encode.EncodeRequest>
 CTOR|Metasia.Core.Encode.EncodeRequest|public(Metasia.Core.Project.ProjectInfo ProjectInfo,Metasia.Core.Objects.TimelineObject TargetTimeline,System.Collections.Generic.IReadOnlyList`1<Metasia.Core.Objects.TimelineObject> Timelines,Metasia.Core.Media.IImageFileAccessor ImageFileAccessor,Metasia.Core.Media.IVideoFileAccessor VideoFileAccessor,Metasia.Core.Media.IAudioFileAccessor AudioFileAccessor,System.String ProjectPath,System.String OutputPath)
 PROPERTY|Metasia.Core.Encode.EncodeRequest|Metasia.Core.Media.IAudioFileAccessor|AudioFileAccessor|get|set
@@ -59,6 +73,20 @@ TYPE|Metasia.Core.Media.IVideoFileAccessor|base=none|interfaces=Metasia.Core.Med
 METHOD|Metasia.Core.Media.IVideoFileAccessor|public|System.Threading.Tasks.Task`1<Metasia.Core.Media.VideoFileAccessorResult>|GetImageAsync(System.String path,System.Int32 frame)
 METHOD|Metasia.Core.Media.IVideoFileAccessor|public|System.Threading.Tasks.Task`1<Metasia.Core.Media.VideoFileAccessorResult>|GetImageAsync(System.String path,System.TimeSpan time)
 METHOD|Metasia.Core.Media.IVideoFileAccessor|public|System.Threading.Tasks.Task`1<Metasia.Core.Media.VideoMediaInfoResult>|GetVideoMediaInfoAsync(System.String path)
+TYPE|Metasia.Core.Media.MediaPath|base=System.Object|interfaces=
+CTOR|Metasia.Core.Media.MediaPath|public()
+CTOR|Metasia.Core.Media.MediaPath|public(Metasia.Core.Media.MediaType[] types)
+METHOD|Metasia.Core.Media.MediaPath|public|Metasia.Core.Media.MediaPath|CreateFromPath(System.String directory,System.String fileName,System.String projectDir,System.Boolean saveAsRelative)
+METHOD|Metasia.Core.Media.MediaPath|public|System.String|GetFullPath(Metasia.Core.Media.MediaPath mediaPath,System.String projectDir)
+METHOD|Metasia.Core.Media.MediaPath|public|System.String|ToString()
+PROPERTY|Metasia.Core.Media.MediaPath|Metasia.Core.Media.MediaType[]|Types|get|set
+PROPERTY|Metasia.Core.Media.MediaPath|System.String|Directory|get|set
+PROPERTY|Metasia.Core.Media.MediaPath|System.String|FileName|get|set
+TYPE|Metasia.Core.Media.MediaType|base=System.Enum|interfaces=System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable
+FIELD|Metasia.Core.Media.MediaType|public|Metasia.Core.Media.MediaType|Audio
+FIELD|Metasia.Core.Media.MediaType|public|Metasia.Core.Media.MediaType|Image
+FIELD|Metasia.Core.Media.MediaType|public|Metasia.Core.Media.MediaType|Video
+FIELD|Metasia.Core.Media.MediaType|public|System.Int32|value__
 TYPE|Metasia.Core.Objects.AudioEffects.AudioEffectBase|base=System.Object|interfaces=Metasia.Core.Objects.IMetasiaObject,Metasia.Core.Sounds.IAudioEffect
 CTOR|Metasia.Core.Objects.AudioEffects.AudioEffectBase|protected()
 METHOD|Metasia.Core.Objects.AudioEffects.AudioEffectBase|public|Metasia.Core.Sounds.IAudioChunk|Apply(Metasia.Core.Sounds.IAudioChunk input,Metasia.Core.Sounds.AudioEffectContext context)
@@ -97,6 +125,22 @@ PROPERTY|Metasia.Core.Objects.LayerObject|System.Collections.Generic.List`1<Meta
 PROPERTY|Metasia.Core.Objects.LayerObject|System.Collections.ObjectModel.ObservableCollection`1<Metasia.Core.Objects.Clips.ClipObject>|Objects|get|none
 PROPERTY|Metasia.Core.Objects.LayerObject|System.String|Id|get|set
 PROPERTY|Metasia.Core.Objects.LayerObject|System.String|Name|get|set
+TYPE|Metasia.Core.Objects.Parameters.Color.ColorRgb8|base=System.Object|interfaces=
+CTOR|Metasia.Core.Objects.Parameters.Color.ColorRgb8|public()
+CTOR|Metasia.Core.Objects.Parameters.Color.ColorRgb8|public(System.Byte r,System.Byte g,System.Byte b)
+METHOD|Metasia.Core.Objects.Parameters.Color.ColorRgb8|public|Metasia.Core.Objects.Parameters.Color.ColorRgb8|Clone()
+PROPERTY|Metasia.Core.Objects.Parameters.Color.ColorRgb8|System.Byte|B|get|set
+PROPERTY|Metasia.Core.Objects.Parameters.Color.ColorRgb8|System.Byte|G|get|set
+PROPERTY|Metasia.Core.Objects.Parameters.Color.ColorRgb8|System.Byte|R|get|set
+TYPE|Metasia.Core.Objects.Parameters.LayerTarget|base=System.Object|interfaces=
+CTOR|Metasia.Core.Objects.Parameters.LayerTarget|public()
+CTOR|Metasia.Core.Objects.Parameters.LayerTarget|public(System.Int32 count)
+METHOD|Metasia.Core.Objects.Parameters.LayerTarget|public|Metasia.Core.Objects.Parameters.LayerTarget|Clone()
+METHOD|Metasia.Core.Objects.Parameters.LayerTarget|public|System.Int32|ToScopeCount()
+METHOD|Metasia.Core.Objects.Parameters.LayerTarget|public|System.String|ToString()
+PROPERTY|Metasia.Core.Objects.Parameters.LayerTarget|Metasia.Core.Objects.Parameters.LayerTarget|Infinite|get|none
+PROPERTY|Metasia.Core.Objects.Parameters.LayerTarget|System.Boolean|IsInfinite|get|set
+PROPERTY|Metasia.Core.Objects.Parameters.LayerTarget|System.Int32|LayerCount|get|set
 TYPE|Metasia.Core.Objects.Parameters.MetaDoubleParam|base=System.Object|interfaces=
 CTOR|Metasia.Core.Objects.Parameters.MetaDoubleParam|public()
 CTOR|Metasia.Core.Objects.Parameters.MetaDoubleParam|public(System.Double value)
@@ -105,6 +149,51 @@ METHOD|Metasia.Core.Objects.Parameters.MetaDoubleParam|public|System.Int32|GetHa
 METHOD|Metasia.Core.Objects.Parameters.MetaDoubleParam|public|System.String|ToString()
 METHOD|Metasia.Core.Objects.Parameters.MetaDoubleParam|public|System.ValueTuple`2<Metasia.Core.Objects.Parameters.MetaDoubleParam,Metasia.Core.Objects.Parameters.MetaDoubleParam>|Split(System.Int32 splitFrame)
 PROPERTY|Metasia.Core.Objects.Parameters.MetaDoubleParam|System.Double|Value|get|set
+TYPE|Metasia.Core.Objects.Parameters.MetaEnumParam|base=System.Object|interfaces=
+CTOR|Metasia.Core.Objects.Parameters.MetaEnumParam|public()
+CTOR|Metasia.Core.Objects.Parameters.MetaEnumParam|public(System.Collections.Generic.IEnumerable`1<System.String> options,System.Int32 selectedIndex)
+CTOR|Metasia.Core.Objects.Parameters.MetaEnumParam|public(System.String[] options)
+METHOD|Metasia.Core.Objects.Parameters.MetaEnumParam|public|System.ValueTuple`2<Metasia.Core.Objects.Parameters.MetaEnumParam,Metasia.Core.Objects.Parameters.MetaEnumParam>|Split(System.Int32 splitFrame)
+PROPERTY|Metasia.Core.Objects.Parameters.MetaEnumParam|System.Collections.Generic.IReadOnlyList`1<System.String>|Options|get|none
+PROPERTY|Metasia.Core.Objects.Parameters.MetaEnumParam|System.Collections.Generic.List`1<System.String>|SerializableOptions|get|set
+PROPERTY|Metasia.Core.Objects.Parameters.MetaEnumParam|System.Int32|SelectedIndex|get|set
+PROPERTY|Metasia.Core.Objects.Parameters.MetaEnumParam|System.String|SelectedValue|get|set
+PROPERTY|Metasia.Core.Objects.Parameters.MetaEnumParam|System.String|SerializableSelectedValue|get|set
+TYPE|Metasia.Core.Objects.Parameters.MetaFontParam|base=System.Object|interfaces=System.IEquatable`1<Metasia.Core.Objects.Parameters.MetaFontParam>
+CTOR|Metasia.Core.Objects.Parameters.MetaFontParam|public()
+CTOR|Metasia.Core.Objects.Parameters.MetaFontParam|public(System.String familyName,System.Boolean isBold,System.Boolean isItalic)
+METHOD|Metasia.Core.Objects.Parameters.MetaFontParam|public|Metasia.Core.Objects.Parameters.MetaFontParam|Clone()
+METHOD|Metasia.Core.Objects.Parameters.MetaFontParam|public|SkiaSharp.SKTypeface|ResolveTypeface(System.Func`1<SkiaSharp.SKTypeface> fallbackFactory)
+METHOD|Metasia.Core.Objects.Parameters.MetaFontParam|public|System.Boolean|Equals(Metasia.Core.Objects.Parameters.MetaFontParam other)
+METHOD|Metasia.Core.Objects.Parameters.MetaFontParam|public|System.Boolean|Equals(System.Object obj)
+METHOD|Metasia.Core.Objects.Parameters.MetaFontParam|public|System.Int32|GetHashCode()
+PROPERTY|Metasia.Core.Objects.Parameters.MetaFontParam|Metasia.Core.Objects.Parameters.MetaFontParam|Default|get|none
+PROPERTY|Metasia.Core.Objects.Parameters.MetaFontParam|System.Boolean|IsBold|get|set
+PROPERTY|Metasia.Core.Objects.Parameters.MetaFontParam|System.Boolean|IsItalic|get|set
+PROPERTY|Metasia.Core.Objects.Parameters.MetaFontParam|System.String|FamilyName|get|set
+TYPE|Metasia.Core.Objects.Parameters.MetaIntParam|base=System.Object|interfaces=
+CTOR|Metasia.Core.Objects.Parameters.MetaIntParam|public()
+CTOR|Metasia.Core.Objects.Parameters.MetaIntParam|public(System.Int32 value)
+METHOD|Metasia.Core.Objects.Parameters.MetaIntParam|public|System.Boolean|Equals(System.Object obj)
+METHOD|Metasia.Core.Objects.Parameters.MetaIntParam|public|System.Int32|GetHashCode()
+METHOD|Metasia.Core.Objects.Parameters.MetaIntParam|public|System.String|ToString()
+METHOD|Metasia.Core.Objects.Parameters.MetaIntParam|public|System.ValueTuple`2<Metasia.Core.Objects.Parameters.MetaIntParam,Metasia.Core.Objects.Parameters.MetaIntParam>|Split(System.Int32 splitFrame)
+PROPERTY|Metasia.Core.Objects.Parameters.MetaIntParam|System.Int32|Value|get|set
+TYPE|Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double>|base=System.Object|interfaces=
+CTOR|Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double>|public()
+CTOR|Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double>|public(System.Double initialValue)
+METHOD|Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double>|protected|System.Double|CalculateMidValue(System.Int32 frame,System.Int32 clipLength)
+METHOD|Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double>|public|System.Boolean|RemovePoint(Metasia.Core.Coordinate.CoordPoint point)
+METHOD|Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double>|public|System.Boolean|UpdatePoint(Metasia.Core.Coordinate.CoordPoint point)
+METHOD|Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double>|public|System.Double|Get(System.Int32 frame,System.Int32 clipLength)
+METHOD|Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double>|public|System.ValueTuple`2<Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double>,Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double>>|Split(System.Int32 splitFrame,System.Int32 oldClipLength)
+METHOD|Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double>|public|System.Void|AddPoint(Metasia.Core.Coordinate.CoordPoint point)
+METHOD|Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double>|public|System.Void|SetSinglePoint(System.Double value)
+PROPERTY|Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double>|Metasia.Core.Coordinate.CoordPoint|EndPoint|get|set
+PROPERTY|Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double>|Metasia.Core.Coordinate.CoordPoint|StartPoint|get|set
+PROPERTY|Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double>|System.Boolean|IsMovable|get|set
+PROPERTY|Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double>|System.Collections.Generic.IReadOnlyList`1<Metasia.Core.Coordinate.CoordPoint>|Params|get|none
+PROPERTY|Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double>|System.Collections.Generic.List`1<Metasia.Core.Coordinate.CoordPoint>|SerializableParams|get|set
 TYPE|Metasia.Core.Objects.SplitContext|base=System.Object|interfaces=
 CTOR|Metasia.Core.Objects.SplitContext|public()
 PROPERTY|Metasia.Core.Objects.SplitContext|System.Double|FrameRate|get|set
@@ -136,6 +225,49 @@ PROPERTY|Metasia.Core.Project.ProjectInfo|SkiaSharp.SKSize|Size|get|set
 PROPERTY|Metasia.Core.Project.ProjectInfo|System.Int32|AudioChannels|get|set
 PROPERTY|Metasia.Core.Project.ProjectInfo|System.Int32|AudioSamplingRate|get|set
 PROPERTY|Metasia.Core.Project.ProjectInfo|System.Int32|Framerate|get|set
+TYPE|Metasia.Core.Render.BlendModeKind|base=System.Enum|interfaces=System.IComparable,System.IConvertible,System.IFormattable,System.ISpanFormattable
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|Clear
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|Color
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|ColorBurn
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|ColorDodge
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|Darken
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|Difference
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|Dst
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|DstATop
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|DstIn
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|DstOut
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|DstOver
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|Exclusion
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|HardLight
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|Hue
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|Lighten
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|Luminosity
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|Modulate
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|Multiply
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|Overlay
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|Plus
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|Saturation
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|Screen
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|SoftLight
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|Src
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|SrcATop
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|SrcIn
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|SrcOut
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|SrcOver
+FIELD|Metasia.Core.Render.BlendModeKind|public|Metasia.Core.Render.BlendModeKind|Xor
+FIELD|Metasia.Core.Render.BlendModeKind|public|System.Int32|value__
+TYPE|Metasia.Core.Render.BlendModeParam|base=System.Object|interfaces=
+CTOR|Metasia.Core.Render.BlendModeParam|public()
+CTOR|Metasia.Core.Render.BlendModeParam|public(Metasia.Core.Render.BlendModeKind value)
+METHOD|Metasia.Core.Render.BlendModeParam|public|SkiaSharp.SKBlendMode|ToSkBlendMode()
+METHOD|Metasia.Core.Render.BlendModeParam|public|SkiaSharp.SKBlendMode|ToSkBlendMode(Metasia.Core.Render.BlendModeKind kind)
+METHOD|Metasia.Core.Render.BlendModeParam|public|System.Boolean|Equals(System.Object obj)
+METHOD|Metasia.Core.Render.BlendModeParam|public|System.Int32|GetHashCode()
+METHOD|Metasia.Core.Render.BlendModeParam|public|System.String|ToString()
+METHOD|Metasia.Core.Render.BlendModeParam|public|System.ValueTuple`2<Metasia.Core.Render.BlendModeParam,Metasia.Core.Render.BlendModeParam>|Split()
+PROPERTY|Metasia.Core.Render.BlendModeParam|Metasia.Core.Render.BlendModeKind|Value|get|set
+PROPERTY|Metasia.Core.Render.BlendModeParam|System.Collections.Generic.IReadOnlyList`1<Metasia.Core.Render.BlendModeKind>|AllOptions|get|none
+PROPERTY|Metasia.Core.Render.BlendModeParam|System.String|SerializableValue|get|set
 TYPE|Metasia.Core.Render.Cache.IRenderImageCache|base=none|interfaces=
 FIELD|Metasia.Core.Render.Cache.IRenderImageCache|public|System.Int64|NO_CACHE_KEY
 METHOD|Metasia.Core.Render.Cache.IRenderImageCache|public|SkiaSharp.SKImage|TryGet(System.Int64 key)
@@ -259,12 +391,28 @@ PROPERTY|Metasia.Editor.Abstractions.Editing.ClipMove|System.Int32|NewStartFrame
 TYPE|Metasia.Editor.Abstractions.Editing.IEditSession|base=none|interfaces=
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|Metasia.Core.Objects.Clips.ClipObject|AddClip(Metasia.Core.Objects.LayerObject layer,Metasia.Core.Objects.Clips.ClipObject clip)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|Metasia.Core.Objects.Clips.ClipObject|AddClip(Metasia.Core.Objects.LayerObject layer,System.String typeId,System.Int32 startFrame,System.Int32 endFrame)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|AddNumberPoint(Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double> param,Metasia.Core.Coordinate.CoordPoint point)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|AddTimeline(Metasia.Core.Objects.TimelineObject timeline)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|MoveClips(System.Collections.Generic.IEnumerable`1<Metasia.Editor.Abstractions.Editing.ClipMove> moves)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|MoveNumberPoint(Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double> param,Metasia.Core.Coordinate.CoordPoint point,System.Int32 frame)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|RemoveClips(System.Collections.Generic.IEnumerable`1<Metasia.Core.Objects.Clips.ClipObject> clips)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|RemoveNumberPoint(Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double> param,Metasia.Core.Coordinate.CoordPoint point)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|RemoveTimeline(Metasia.Core.Objects.TimelineObject timeline)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|ResizeClip(Metasia.Core.Objects.Clips.ClipObject clip,System.Int32 newStartFrame,System.Int32 newEndFrame)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetBlendMode(Metasia.Core.Render.BlendModeParam param,Metasia.Core.Render.BlendModeKind value)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetBool(Metasia.Core.Objects.IMetasiaObject owner,System.String propertyIdentifier,System.Boolean value)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetClipsActive(System.Collections.Generic.IEnumerable`1<Metasia.Core.Objects.Clips.ClipObject> clips,System.Boolean isActive)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetColor(Metasia.Core.Objects.IMetasiaObject owner,System.String propertyIdentifier,Metasia.Core.Objects.Parameters.Color.ColorRgb8 value)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetDoubleParamValue(Metasia.Core.Objects.Parameters.MetaDoubleParam param,System.Double value)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetEnumParamIndex(Metasia.Core.Objects.Parameters.MetaEnumParam param,System.Int32 selectedIndex)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetFont(Metasia.Core.Objects.IMetasiaObject owner,System.String propertyIdentifier,Metasia.Core.Objects.Parameters.MetaFontParam value)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetIntParamValue(Metasia.Core.Objects.Parameters.MetaIntParam param,System.Int32 value)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetLayerTarget(Metasia.Core.Objects.IMetasiaObject owner,System.String propertyIdentifier,Metasia.Core.Objects.Parameters.LayerTarget value)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetMediaPath(Metasia.Core.Media.MediaPath target,Metasia.Core.Media.MediaPath newPath)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetNumberParamMovable(Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double> param,System.Boolean isMovable)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetNumberPointInterpolation(Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double> param,Metasia.Core.Coordinate.CoordPoint point,Metasia.Core.Coordinate.InterpolationLogic.InterpolationLogicBase interpolationLogic)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetNumberPointValue(Metasia.Core.Objects.Parameters.MetaNumberParam`1<System.Double> param,Metasia.Core.Coordinate.CoordPoint point,System.Double value)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetString(Metasia.Core.Objects.IMetasiaObject owner,System.String propertyIdentifier,System.String value)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SplitClips(System.Collections.Generic.IEnumerable`1<Metasia.Core.Objects.Clips.ClipObject> clips,System.Int32 splitFrame)
 TYPE|Metasia.Editor.Abstractions.Editing.IEditingService|base=none|interfaces=
 METHOD|Metasia.Editor.Abstractions.Editing.IEditingService|public|System.Void|Edit(System.String description,System.Action`1<Metasia.Editor.Abstractions.Editing.IEditSession> edit)

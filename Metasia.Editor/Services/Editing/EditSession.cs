@@ -1,13 +1,22 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Metasia.Core.Coordinate;
+using Metasia.Core.Coordinate.InterpolationLogic;
+using Metasia.Core.Media;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
+using Metasia.Core.Objects.Parameters;
+using Metasia.Core.Objects.Parameters.Color;
+using Metasia.Core.Render;
 using Metasia.Core.Xml;
 using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
+using Metasia.Editor.Models;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Models.States;
+using EditablePropertyInfo = Metasia.Editor.Models.ObjectPropertyFinder.EditablePropertyInfo;
 
 namespace Metasia.Editor.Services.Editing;
 
@@ -227,6 +236,156 @@ internal sealed class EditSession : IEditSession
         ExecuteCommand(new TimelineRemoveCommand(project, timeline));
     }
 
+    public void SetString(IMetasiaObject owner, string propertyIdentifier, string value)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(value);
+        EditablePropertyInfo info = ResolveProperty(owner, propertyIdentifier, typeof(string));
+        string before = info.PropertyValue as string ?? string.Empty;
+        ExecuteCommand(new StringValueChangeCommand(
+            [new StringValueChangeCommand.StringValueChangeInfo(owner, propertyIdentifier, before, value)]));
+    }
+
+    public void SetBool(IMetasiaObject owner, string propertyIdentifier, bool value)
+    {
+        EnsureActive();
+        EditablePropertyInfo info = ResolveProperty(owner, propertyIdentifier, typeof(bool));
+        bool before = info.PropertyValue is bool current && current;
+        ExecuteCommand(new BoolValueChangeCommand(
+            [new BoolValueChangeCommand.BoolValueChangeInfo(owner, propertyIdentifier, before, value)]));
+    }
+
+    public void SetColor(IMetasiaObject owner, string propertyIdentifier, ColorRgb8 value)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(value);
+        EditablePropertyInfo info = ResolveProperty(owner, propertyIdentifier, typeof(ColorRgb8));
+        ColorRgb8 before = (ColorRgb8?)info.PropertyValue
+            ?? throw new InvalidOperationException($"プロパティ '{propertyIdentifier}' の現在値が取得できません。");
+        ExecuteCommand(new ColorValueChangeCommand(
+            [new ColorValueChangeCommand.ColorValueChangeInfo(owner, propertyIdentifier, before.Clone(), value.Clone())]));
+    }
+
+    public void SetFont(IMetasiaObject owner, string propertyIdentifier, MetaFontParam value)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(value);
+        EditablePropertyInfo info = ResolveProperty(owner, propertyIdentifier, typeof(MetaFontParam));
+        MetaFontParam before = (MetaFontParam?)info.PropertyValue
+            ?? throw new InvalidOperationException($"プロパティ '{propertyIdentifier}' の現在値が取得できません。");
+        ExecuteCommand(new FontParamValueChangeCommand(
+            [new FontParamValueChangeCommand.FontParamValueChangeInfo(owner, propertyIdentifier, before.Clone(), value.Clone())]));
+    }
+
+    public void SetLayerTarget(IMetasiaObject owner, string propertyIdentifier, LayerTarget value)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(value);
+        EditablePropertyInfo info = ResolveProperty(owner, propertyIdentifier, typeof(LayerTarget));
+        LayerTarget before = (LayerTarget?)info.PropertyValue
+            ?? throw new InvalidOperationException($"プロパティ '{propertyIdentifier}' の現在値が取得できません。");
+        ExecuteCommand(new LayerTargetValueChangeCommand(
+            [new LayerTargetValueChangeCommand.LayerTargetValueChangeInfo(owner, propertyIdentifier, before.Clone(), value.Clone())]));
+    }
+
+    public void SetDoubleParamValue(MetaDoubleParam param, double value)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(param);
+        ExecuteCommand(new DoubleParamValueChangeCommand(param, value));
+    }
+
+    public void SetIntParamValue(MetaIntParam param, int value)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(param);
+        ExecuteCommand(new IntParamValueChangeCommand(param, value));
+    }
+
+    public void SetEnumParamIndex(MetaEnumParam param, int selectedIndex)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(param);
+        ExecuteCommand(new EnumValueChangeCommand(string.Empty, param, param.SelectedIndex, selectedIndex));
+    }
+
+    public void SetBlendMode(BlendModeParam param, BlendModeKind value)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(param);
+        ExecuteCommand(new BlendModeParamValueChangeCommand(param, value));
+    }
+
+    public void SetMediaPath(MediaPath target, MediaPath newPath)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(newPath);
+        ExecuteCommand(new MediaPathChangeCommand(target, newPath));
+    }
+
+    public void SetNumberPointValue(MetaNumberParam<double> param, CoordPoint point, double value)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(param);
+        ArgumentNullException.ThrowIfNull(point);
+        CoordPoint targetPoint = ResolveNumberPoint(param, point);
+        double difference = value - targetPoint.Value;
+        ExecuteCommand(new CoordPointsValueChangeCommand(
+            [new CoordPointsValueChangeCommand.CoordPointValueChangeInfo(param, targetPoint, difference)]));
+    }
+
+    public void MoveNumberPoint(MetaNumberParam<double> param, CoordPoint point, int frame)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(param);
+        ArgumentNullException.ThrowIfNull(point);
+        CoordPoint targetPoint = ResolveNumberPoint(param, point);
+        ExecuteCommand(new CoordPointFrameChangeCommand(param, targetPoint, targetPoint.Frame, frame));
+    }
+
+    public void AddNumberPoint(MetaNumberParam<double> param, CoordPoint point)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(param);
+        ArgumentNullException.ThrowIfNull(point);
+        if (FindNumberPoint(param, point.Id) is not null)
+        {
+            throw new ArgumentException($"点 '{point.Id}' はすでにパラメータに含まれています。", nameof(point));
+        }
+        ExecuteCommand(new AddCoordPointCommand(param, point));
+    }
+
+    public void RemoveNumberPoint(MetaNumberParam<double> param, CoordPoint point)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(param);
+        ArgumentNullException.ThrowIfNull(point);
+        CoordPoint targetPoint = ResolveNumberPoint(param, point);
+        if (!param.Params.Contains(targetPoint))
+        {
+            throw new ArgumentException("始点と終点は削除できません。中間点を指定してください。", nameof(point));
+        }
+        ExecuteCommand(new RemoveCoordPointCommand(param, targetPoint));
+    }
+
+    public void SetNumberPointInterpolation(MetaNumberParam<double> param, CoordPoint point, InterpolationLogicBase interpolationLogic)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(param);
+        ArgumentNullException.ThrowIfNull(point);
+        ArgumentNullException.ThrowIfNull(interpolationLogic);
+        CoordPoint targetPoint = ResolveNumberPoint(param, point);
+        ExecuteCommand(new InterpolationLogicChangeCommand(interpolationLogic, targetPoint));
+    }
+
+    public void SetNumberParamMovable(MetaNumberParam<double> param, bool isMovable)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(param);
+        ExecuteCommand(new MetaNumberParamIsMovableChangeCommand<double>(param, isMovable));
+    }
+
     private ClipObject CreateClip(string typeId)
     {
         Type? type = _typeRegistry.GetType(typeId);
@@ -254,6 +413,43 @@ internal sealed class EditSession : IEditSession
             throw new InvalidOperationException($"型ID '{typeId}' のクリップを生成できませんでした。");
         }
         return clip;
+    }
+
+    private static EditablePropertyInfo ResolveProperty(IMetasiaObject owner, string propertyIdentifier, Type expectedType)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentException.ThrowIfNullOrWhiteSpace(propertyIdentifier);
+
+        EditablePropertyInfo? info = ObjectPropertyFinder.FindEditableProperties(owner)
+            .FirstOrDefault(x => x.Identifier == propertyIdentifier);
+        if (info is null)
+        {
+            throw new ArgumentException($"オブジェクト '{owner.Id}' にプロパティ '{propertyIdentifier}' はありません。", nameof(propertyIdentifier));
+        }
+        if (info.Type != expectedType)
+        {
+            throw new ArgumentException($"プロパティ '{propertyIdentifier}' の型は {info.Type.Name} で、{expectedType.Name} ではありません。", nameof(propertyIdentifier));
+        }
+        return info;
+    }
+
+    private static CoordPoint ResolveNumberPoint(MetaNumberParam<double> param, CoordPoint point)
+    {
+        return FindNumberPoint(param, point.Id)
+            ?? throw new ArgumentException($"点 '{point.Id}' は指定したMetaNumberParamに含まれていません。", nameof(point));
+    }
+
+    private static CoordPoint? FindNumberPoint(MetaNumberParam<double> param, string pointId)
+    {
+        if (param.StartPoint.Id == pointId)
+        {
+            return param.StartPoint;
+        }
+        if (param.EndPoint.Id == pointId)
+        {
+            return param.EndPoint;
+        }
+        return param.Params.FirstOrDefault(p => p.Id == pointId);
     }
 
     private void ExecuteCommand(IEditCommand command)
