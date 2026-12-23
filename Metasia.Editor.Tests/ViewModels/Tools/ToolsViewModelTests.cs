@@ -4,6 +4,7 @@ using Metasia.Editor.Models.EditCommands;
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Metasia.Core.Objects;
@@ -15,11 +16,13 @@ using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Abstractions.Events;
 using Metasia.Editor.Models.Plugins;
+using Metasia.Editor.Models.Settings;
 using Metasia.Editor.Plugin;
 using Metasia.Editor.Services;
 using Metasia.Editor.Services.Editing;
 using Metasia.Editor.Services.PluginService;
 using Metasia.Editor.ViewModels;
+using Metasia.Editor.Views.Behaviors;
 using SkiaSharp;
 
 namespace Metasia.Editor.Tests.ViewModels.Tools;
@@ -66,7 +69,263 @@ public class ToolsViewModelTests
         });
     }
 
-    private static ToolsViewModel CreateToolsViewModel(FakePluginService pluginService)
+    [Test]
+    public void Constructor_AppliesSavedPanelOrder()
+    {
+        var pluginService = new FakePluginService();
+        AddPanels(pluginService, "sample.a", "sample.b", "sample.c");
+        var settingsService = new FakeSettingsService();
+        settingsService.CurrentSettings.Editor.LeftPanePanelOrder = ["sample.c", "builtin.project", "sample.a"];
+
+        using var viewModel = CreateToolsViewModel(pluginService, settingsService);
+
+        Assert.That(
+            viewModel.Panels.Select(x => x.Id),
+            Is.EqualTo(new[] { "sample.c", "builtin.project", "sample.a", "sample.b" }));
+    }
+
+    [Test]
+    public void Constructor_IgnoresUnknownIdsAndAppendsUnlistedPanelsInDefaultOrder()
+    {
+        var pluginService = new FakePluginService();
+        AddPanels(pluginService, "sample.a", "sample.b", "sample.c");
+        var settingsService = new FakeSettingsService();
+        settingsService.CurrentSettings.Editor.LeftPanePanelOrder = ["missing.panel", "sample.c"];
+
+        using var viewModel = CreateToolsViewModel(pluginService, settingsService);
+
+        Assert.That(
+            viewModel.Panels.Select(x => x.Id),
+            Is.EqualTo(new[] { "sample.c", "builtin.project", "sample.a", "sample.b" }));
+    }
+
+    [Test]
+    public void Constructor_IgnoresDuplicateAndBlankIdsInSavedOrder()
+    {
+        var pluginService = new FakePluginService();
+        AddPanels(pluginService, "sample.a", "sample.b");
+        var settingsService = new FakeSettingsService();
+        settingsService.CurrentSettings.Editor.LeftPanePanelOrder = ["sample.b", "", "sample.b", "sample.a"];
+
+        using var viewModel = CreateToolsViewModel(pluginService, settingsService);
+
+        Assert.That(
+            viewModel.Panels.Select(x => x.Id),
+            Is.EqualTo(new[] { "sample.b", "sample.a", "builtin.project" }));
+    }
+
+    [Test]
+    public void MovePanel_MovesPanelAndSavesOrder()
+    {
+        var pluginService = new FakePluginService();
+        AddPanels(pluginService, "sample.a", "sample.b");
+        var settingsService = new FakeSettingsService();
+        using var viewModel = CreateToolsViewModel(pluginService, settingsService);
+        var selectedPanel = viewModel.SelectedPanel;
+
+        viewModel.MovePanel(0, 2);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                viewModel.Panels.Select(x => x.Id),
+                Is.EqualTo(new[] { "sample.a", "sample.b", "builtin.project" }));
+            Assert.That(
+                settingsService.CurrentSettings.Editor.LeftPanePanelOrder,
+                Is.EqualTo(new[] { "sample.a", "sample.b", "builtin.project" }));
+            Assert.That(settingsService.UpdateSettingsSilentCount, Is.EqualTo(1));
+            Assert.That(viewModel.SelectedPanel, Is.SameAs(selectedPanel));
+        });
+    }
+
+    [Test]
+    public void MovePanel_SameIndexDoesNotSave()
+    {
+        var settingsService = new FakeSettingsService();
+        using var viewModel = CreateToolsViewModel(new FakePluginService(), settingsService);
+
+        viewModel.MovePanel(0, 0);
+
+        Assert.That(settingsService.UpdateSettingsSilentCount, Is.Zero);
+    }
+
+    [Test]
+    public void MovePanel_OutOfRangeThrows()
+    {
+        using var viewModel = CreateToolsViewModel(new FakePluginService());
+
+        Assert.Multiple(() =>
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => viewModel.MovePanel(-1, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => viewModel.MovePanel(0, viewModel.Panels.Count));
+            Assert.Throws<ArgumentOutOfRangeException>(() => viewModel.MovePanel(viewModel.Panels.Count, 0));
+        });
+    }
+
+    [Test]
+    public void MovePanelCommand_MovesPanelAndSavesOrder()
+    {
+        var pluginService = new FakePluginService();
+        AddPanels(pluginService, "sample.a", "sample.b");
+        var settingsService = new FakeSettingsService();
+        using var viewModel = CreateToolsViewModel(pluginService, settingsService);
+
+        viewModel.MovePanelCommand.Execute(new ItemReorderRequest(1, 0));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                viewModel.Panels.Select(x => x.Id),
+                Is.EqualTo(new[] { "sample.a", "builtin.project", "sample.b" }));
+            Assert.That(
+                settingsService.CurrentSettings.Editor.LeftPanePanelOrder,
+                Is.EqualTo(new[] { "sample.a", "builtin.project", "sample.b" }));
+        });
+    }
+
+    [Test]
+    public void MovePanel_NegativeNewIndexThrows()
+    {
+        using var viewModel = CreateToolsViewModel(new FakePluginService());
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => viewModel.MovePanel(0, -1));
+    }
+
+    [Test]
+    public void Constructor_IgnoresWhitespaceAndNullIdsInSavedOrder()
+    {
+        var pluginService = new FakePluginService();
+        AddPanels(pluginService, "sample.a", "sample.b");
+        var settingsService = new FakeSettingsService();
+        settingsService.CurrentSettings.Editor.LeftPanePanelOrder = ["   ", null!, "sample.b"];
+
+        using var viewModel = CreateToolsViewModel(pluginService, settingsService);
+
+        Assert.That(
+            viewModel.Panels.Select(x => x.Id),
+            Is.EqualTo(new[] { "sample.b", "builtin.project", "sample.a" }));
+    }
+
+    [Test]
+    public void Constructor_DoesNotSaveRestoredOrderAndSelectsFirstPanel()
+    {
+        var pluginService = new FakePluginService();
+        AddPanels(pluginService, "sample.a", "sample.b");
+        var settingsService = new FakeSettingsService();
+        settingsService.CurrentSettings.Editor.LeftPanePanelOrder = ["sample.b", "sample.a"];
+
+        using var viewModel = CreateToolsViewModel(pluginService, settingsService);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(viewModel.SelectedPanel?.Id, Is.EqualTo("sample.b"));
+            Assert.That(settingsService.UpdateSettingsSilentCount, Is.Zero);
+        });
+    }
+
+    [Test]
+    public void MovePanel_ThenNewViewModel_RestoresSavedOrder()
+    {
+        var pluginService = new FakePluginService();
+        AddPanels(pluginService, "sample.a", "sample.b", "sample.c");
+        var settingsService = new FakeSettingsService();
+
+        using (var first = CreateToolsViewModel(pluginService, settingsService))
+        {
+            first.MovePanel(1, 3);
+        }
+
+        using var second = CreateToolsViewModel(pluginService, settingsService);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                second.Panels.Select(x => x.Id),
+                Is.EqualTo(new[] { "builtin.project", "sample.b", "sample.c", "sample.a" }));
+            Assert.That(settingsService.UpdateSettingsSilentCount, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public void MovePanel_SavesSerializedOrder()
+    {
+        var pluginService = new FakePluginService();
+        AddPanels(pluginService, "sample.a", "sample.b");
+        var settingsService = new FakeSettingsService();
+        using var viewModel = CreateToolsViewModel(pluginService, settingsService);
+
+        viewModel.MovePanel(2, 0);
+
+        var saved = JsonSerializer.Deserialize<EditorSettings>(settingsService.LastSavedSettingsJson!);
+        Assert.That(
+            saved!.Editor.LeftPanePanelOrder,
+            Is.EqualTo(new[] { "sample.b", "builtin.project", "sample.a" }));
+    }
+
+    [Test]
+    public void SettingsChanged_ReappliesSavedOrderWithoutSaving()
+    {
+        var pluginService = new FakePluginService();
+        AddPanels(pluginService, "sample.a", "sample.b");
+        var settingsService = new FakeSettingsService();
+        using var viewModel = CreateToolsViewModel(pluginService, settingsService);
+
+        settingsService.CurrentSettings.Editor.LeftPanePanelOrder = ["sample.b", "sample.a"];
+        settingsService.RaiseSettingsChanged();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                viewModel.Panels.Select(x => x.Id),
+                Is.EqualTo(new[] { "sample.b", "sample.a", "builtin.project" }));
+            Assert.That(settingsService.UpdateSettingsSilentCount, Is.Zero);
+        });
+    }
+
+    [Test]
+    public void SettingsChanged_WithEmptyOrder_RestoresDefaultOrder()
+    {
+        var pluginService = new FakePluginService();
+        AddPanels(pluginService, "sample.a", "sample.b");
+        var settingsService = new FakeSettingsService();
+        using var viewModel = CreateToolsViewModel(pluginService, settingsService);
+        viewModel.MovePanel(0, 2);
+
+        settingsService.CurrentSettings.Editor.LeftPanePanelOrder = [];
+        settingsService.RaiseSettingsChanged();
+
+        Assert.That(
+            viewModel.Panels.Select(x => x.Id),
+            Is.EqualTo(new[] { "builtin.project", "sample.a", "sample.b" }));
+    }
+
+    [Test]
+    public void MovePanelCommand_OutOfRange_DoesNotThrowOrChange()
+    {
+        var settingsService = new FakeSettingsService();
+        using var viewModel = CreateToolsViewModel(new FakePluginService(), settingsService);
+
+        Assert.DoesNotThrow(() => viewModel.MovePanelCommand.Execute(new ItemReorderRequest(0, 99)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(viewModel.Panels.Select(x => x.Id), Is.EqualTo(new[] { "builtin.project" }));
+            Assert.That(settingsService.UpdateSettingsSilentCount, Is.Zero);
+        });
+    }
+
+    private static void AddPanels(FakePluginService pluginService, params string[] ids)
+    {
+        foreach (var id in ids)
+        {
+            pluginService.Panels.Add(new LeftPanePanelDefinition(
+                id,
+                id,
+                () => new TextBlock { Text = id }));
+        }
+    }
+
+    private static ToolsViewModel CreateToolsViewModel(FakePluginService pluginService, FakeSettingsService? settingsService = null)
     {
         var selectionState = new SelectionState();
         var projectState = new ProjectState();
@@ -87,7 +346,7 @@ public class ToolsViewModelTests
         var project = CreateProject(new TimelineObject("RootTimeline"));
         projectState.LoadProjectAsync(project).GetAwaiter().GetResult();
 
-        return new ToolsViewModel(playerParent, projectState, selectionState, new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()), pluginService);
+        return new ToolsViewModel(playerParent, projectState, selectionState, new EditingService(editCommandManager, projectState, new Metasia.Core.Xml.TypeRegistry()), pluginService, settingsService ?? new FakeSettingsService());
     }
 
     private static MetasiaEditorProject CreateProject(params TimelineObject[] timelines)
@@ -106,6 +365,47 @@ public class ToolsViewModelTests
         }
 
         return project;
+    }
+
+    private sealed class FakeSettingsService : ISettingsService
+    {
+        public EditorSettings CurrentSettings { get; private set; } = new();
+        public int UpdateSettingsSilentCount { get; private set; }
+        public string? LastSavedSettingsJson { get; private set; }
+        public event Action? SettingsChanged;
+
+        public void RaiseSettingsChanged()
+        {
+            SettingsChanged?.Invoke();
+        }
+
+        public Task LoadAsync() => Task.CompletedTask;
+
+        public Task SaveAsync() => Task.CompletedTask;
+
+        public void UpdateSettings(EditorSettings settings)
+        {
+            CurrentSettings = settings;
+            SettingsChanged?.Invoke();
+        }
+
+        public Task UpdateSettingsAsync(EditorSettings settings)
+        {
+            UpdateSettings(settings);
+            return Task.CompletedTask;
+        }
+
+        public void UpdateSettingsSilent(EditorSettings settings)
+        {
+            CurrentSettings = settings;
+            LastSavedSettingsJson = JsonSerializer.Serialize(settings);
+            UpdateSettingsSilentCount++;
+        }
+
+        public void NotifySettingsChanged()
+        {
+            SettingsChanged?.Invoke();
+        }
     }
 
     private sealed class FakePluginService : IPluginService

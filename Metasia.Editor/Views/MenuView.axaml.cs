@@ -174,6 +174,7 @@ namespace Metasia.Editor.Views
                     if (serviceProvider is not null && TopLevel.GetTopLevel(this) is Window window)
                     {
                         var settingsViewModel = serviceProvider.GetRequiredService<SettingsWindowViewModel>();
+                        settingsViewModel.ReloadFromCurrentSettings();
                         var settingsWindow = new SettingsWindow()
                         {
                             DataContext = settingsViewModel

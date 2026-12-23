@@ -108,6 +108,18 @@ namespace Metasia.Editor.ViewModels
             return JsonSerializer.Deserialize<EditorSettings>(json) ?? new EditorSettings();
         }
 
+        /// <summary>
+        /// 設定ウィンドウを開く前に、最新の設定から編集用の複製を作り直す。
+        /// 開いている間に別の画面が設定を更新していても、古い複製で上書きしないようにする。
+        /// </summary>
+        public void ReloadFromCurrentSettings()
+        {
+            var current = CloneSettings(_settingsService.CurrentSettings);
+            _lastAppliedSettings = CloneSettings(current);
+            SetWorkingSettings(current);
+            HasChanges = false;
+        }
+
         public void NotifySettingsChangedIfNeeded()
         {
             _settingsService.NotifySettingsChanged();
