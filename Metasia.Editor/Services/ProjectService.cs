@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Metasia.Core.Objects;
 using Metasia.Core.Project;
@@ -38,6 +39,21 @@ public sealed class ProjectService : IProjectService
             }
 
             return new ProjectInfo(info.Framerate, info.Size, info.AudioSamplingRate, info.AudioChannels);
+        }
+    }
+
+    public string? ProjectDirectory
+    {
+        get
+        {
+            string? projectFilePath = _projectState.CurrentProject?.ProjectFilePath;
+            if (string.IsNullOrWhiteSpace(projectFilePath))
+            {
+                return null;
+            }
+
+            string? directory = Path.GetDirectoryName(Path.GetFullPath(projectFilePath));
+            return string.IsNullOrWhiteSpace(directory) ? null : directory;
         }
     }
 

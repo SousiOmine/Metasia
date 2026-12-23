@@ -2,6 +2,7 @@ using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
@@ -72,6 +73,7 @@ namespace Metasia.Editor.Services.PluginService
         private readonly ITypeCatalog _typeCatalog;
         private readonly IRenderService _renderService;
         private readonly ISettingsService? _settingsService;
+        private readonly Func<string, string> _pluginDataDirectoryResolver;
         private readonly List<PluginLoadError> _pluginLoadErrors = [];
         private readonly TimeSpan _pluginInitializationTimeout;
         private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
@@ -107,7 +109,8 @@ namespace Metasia.Editor.Services.PluginService
             ILoggerFactory? loggerFactory = null,
             TimeSpan? pluginInitializationTimeout = null,
             ISettingsService? settingsService = null,
-            Action<IEditorPlugin>? pluginUnloader = null)
+            Action<IEditorPlugin>? pluginUnloader = null,
+            Func<string, string>? pluginDataDirectoryResolver = null)
         {
             _mediaAccessorRouter = mediaAccessorRouter;
             _mediaOutputRegistry = mediaOutputRegistry;
@@ -129,6 +132,7 @@ namespace Metasia.Editor.Services.PluginService
             _pluginInitializationTimeout = pluginInitializationTimeout ?? TimeSpan.FromSeconds(30);
             _pluginLoader = pluginLoader ?? (() => PluginLoader.LoadEditorPluginsAsync(error => _pluginLoadErrors.Add(error)));
             _pluginUnloader = pluginUnloader ?? PluginLoader.UnloadPlugin;
+            _pluginDataDirectoryResolver = pluginDataDirectoryResolver ?? MetasiaPaths.EnsurePluginDataDirectory;
         }
 
         public async Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync()
@@ -293,6 +297,24 @@ namespace Metasia.Editor.Services.PluginService
             var timedOutPlugins = new List<(IEditorPlugin Plugin, PluginIdentity Identity, Task InitializationTask, CancellationTokenSource InitializationCts)>();
             foreach (var (plugin, identity) in enabledPlugins)
             {
+                string pluginDataDirectory;
+                try
+                {
+                    pluginDataDirectory = _pluginDataDirectoryResolver(identity.Identifier);
+                    if (string.IsNullOrWhiteSpace(pluginDataDirectory))
+                    {
+                        throw new InvalidOperationException("プラグインデータディレクトリのパスが空です。");
+                    }
+
+                    pluginDataDirectory = Path.GetFullPath(pluginDataDirectory);
+                }
+                catch (Exception ex)
+                {
+                    RecordPluginError(identity, "プラグインデータディレクトリを準備できませんでした。", ex);
+                    failedPlugins.Add((plugin, identity));
+                    continue;
+                }
+
                 var initializationCts = new CancellationTokenSource();
                 Task? initializationTask = null;
                 var keepCtsForCleanup = false;
@@ -311,7 +333,8 @@ namespace Metasia.Editor.Services.PluginService
                         _timelineService,
                         _propertyService,
                         _typeCatalog,
-                        _renderService);
+                        _renderService,
+                        pluginDataDirectory);
 
                     // 初期化はUIスレッドから切り離し、同期的にブロックするプラグインでもタイムアウトできるようにする
                     // 専用スレッドで動かし、初期化が返らないプラグインがスレッドプールを占有し続けないようにする

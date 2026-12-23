@@ -302,6 +302,71 @@ public class PluginServiceTests
         Assert.That(plugin.HostContext.EditingService.CanUndo, Is.False);
         Assert.That(plugin.HostContext.TypeCatalog, Is.Not.Null);
         Assert.That(plugin.HostContext.RenderService, Is.Not.Null);
+        Assert.That(plugin.HostContext.PluginDataDirectory, Is.Not.Empty);
+    }
+
+    [Test]
+    public async Task LoadPluginsAsync_PassesPluginDataDirectoryResolvedForPluginIdentifier()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var plugin = new CapturingEditorPlugin("plugin.path", "Path Plugin");
+        string? requestedIdentifier = null;
+        var expectedPath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "metasia-plugin-data-tests", "resolved", "plugin.path"));
+        var service = CreateService(
+            router,
+            new TypeRegistry(),
+            () => Task.FromResult<IEnumerable<IEditorPlugin>>([plugin]),
+            pluginDataDirectoryResolver: identifier =>
+            {
+                requestedIdentifier = identifier;
+                return expectedPath;
+            });
+
+        await service.LoadPluginsAsync();
+
+        Assert.That(requestedIdentifier, Is.EqualTo("plugin.path"));
+        Assert.That(plugin.HostContext, Is.Not.Null);
+        Assert.That(plugin.HostContext!.PluginDataDirectory, Is.EqualTo(expectedPath));
+    }
+
+    [Test]
+    public async Task LoadPluginsAsync_WhenPluginDataDirectoryIsEmpty_SkipsPlugin()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var plugin = new FakeEditorPlugin("plugin.empty-path", "Empty Path Plugin");
+        var service = CreateService(
+            router,
+            new TypeRegistry(),
+            () => Task.FromResult<IEnumerable<IEditorPlugin>>([plugin]),
+            pluginDataDirectoryResolver: _ => "  ");
+
+        await service.LoadPluginsAsync();
+
+        Assert.That(plugin.IsInitialized, Is.False);
+        Assert.That(service.EditorPlugins, Is.Empty);
+        Assert.That(service.PluginLoadErrors, Has.Some.Message.Contains("データディレクトリ"));
+    }
+
+    [Test]
+    public async Task LoadPluginsAsync_WhenPluginDataDirectoryCannotBePrepared_SkipsPlugin()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var plugin = new FakeEditorPlugin("plugin.broken-path", "Broken Path Plugin");
+        var service = CreateService(
+            router,
+            new TypeRegistry(),
+            () => Task.FromResult<IEnumerable<IEditorPlugin>>([plugin]),
+            pluginDataDirectoryResolver: _ => throw new InvalidOperationException("path failure"));
+
+        await service.LoadPluginsAsync();
+
+        Assert.That(plugin.IsInitialized, Is.False);
+        Assert.That(plugin.IsDisposed, Is.True);
+        Assert.That(service.EditorPlugins, Is.Empty);
+        Assert.That(service.PluginLoadErrors, Has.Some.Message.Contains("データディレクトリ"));
     }
 
     [Test]
@@ -393,7 +458,8 @@ public class PluginServiceTests
         IProjectState? projectState = null,
         ISettingsService? settingsService = null,
         Action<IEditorPlugin>? pluginUnloader = null,
-        MediaOutputRegistry? outputRegistry = null)
+        MediaOutputRegistry? outputRegistry = null,
+        Func<string, string>? pluginDataDirectoryResolver = null)
     {
         projectState ??= new ProjectState();
         var editCommandManager = new EditCommandManager(projectState);
@@ -422,7 +488,9 @@ public class PluginServiceTests
             pluginLoader,
             pluginInitializationTimeout: pluginInitializationTimeout,
             settingsService: settingsService,
-            pluginUnloader: pluginUnloader);
+            pluginUnloader: pluginUnloader,
+            pluginDataDirectoryResolver: pluginDataDirectoryResolver
+                ?? (identifier => Path.Combine(Path.GetTempPath(), "metasia-plugin-data-tests", identifier)));
     }
 
     private static void AddEditorPlugin(EditorPluginService service, IEditorPlugin plugin)

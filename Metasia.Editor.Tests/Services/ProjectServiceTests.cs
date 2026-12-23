@@ -162,6 +162,79 @@ public class ProjectServiceTests
         Assert.That(currentTimelineArgs!.CurrentTimeline, Is.SameAs(secondTimeline));
     }
 
+    [Test]
+    public void ProjectDirectory_BeforeProjectLoad_ReturnsNull()
+    {
+        var state = new ProjectState();
+        var service = new ProjectService(state);
+
+        Assert.That(service.ProjectDirectory, Is.Null);
+    }
+
+    [Test]
+    public void ProjectDirectory_AfterProjectLoad_ReturnsProjectFileDirectory()
+    {
+        var state = new ProjectState();
+        var service = new ProjectService(state);
+        TimelineObject rootTimeline = new("RootTimeline");
+        MetasiaEditorProject project = CreateProject(rootTimeline.Id);
+        project.ProjectFilePath = Path.Combine(_tempDirectory, "sample.mtpj");
+        project.Timelines.Add(rootTimeline);
+
+        state.LoadProjectAsync(project).GetAwaiter().GetResult();
+
+        Assert.That(service.ProjectDirectory, Is.EqualTo(_tempDirectory));
+    }
+
+    [Test]
+    public void ProjectDirectory_WhenProjectFileIsUnsaved_ReturnsNull()
+    {
+        var state = new ProjectState();
+        var service = new ProjectService(state);
+        TimelineObject rootTimeline = new("RootTimeline");
+        MetasiaEditorProject project = CreateProject(rootTimeline.Id);
+        project.ProjectFilePath = null;
+        project.Timelines.Add(rootTimeline);
+
+        state.LoadProjectAsync(project).GetAwaiter().GetResult();
+
+        Assert.That(service.ProjectDirectory, Is.Null);
+    }
+
+    [Test]
+    public void ProjectDirectory_AfterSaveAs_ReturnsNewDirectory()
+    {
+        var state = new ProjectState();
+        var service = new ProjectService(state);
+        TimelineObject rootTimeline = new("RootTimeline");
+        MetasiaEditorProject project = CreateProject(rootTimeline.Id);
+        project.ProjectFilePath = Path.Combine(_tempDirectory, "first.mtpj");
+        project.Timelines.Add(rootTimeline);
+        state.LoadProjectAsync(project).GetAwaiter().GetResult();
+        string newDirectory = Path.Combine(_tempDirectory, "nested");
+        Directory.CreateDirectory(newDirectory);
+        project.ProjectFilePath = Path.Combine(newDirectory, "second.mtpj");
+
+        Assert.That(service.ProjectDirectory, Is.EqualTo(newDirectory));
+    }
+
+    [Test]
+    public void ProjectDirectory_AfterProjectClosed_ReturnsNull()
+    {
+        var state = new ProjectState();
+        var service = new ProjectService(state);
+        TimelineObject rootTimeline = new("RootTimeline");
+        MetasiaEditorProject project = CreateProject(rootTimeline.Id);
+        project.ProjectFilePath = Path.Combine(_tempDirectory, "sample.mtpj");
+        project.Timelines.Add(rootTimeline);
+        state.LoadProjectAsync(project).GetAwaiter().GetResult();
+        Assert.That(service.ProjectDirectory, Is.Not.Null);
+
+        state.CloseProject();
+
+        Assert.That(service.ProjectDirectory, Is.Null);
+    }
+
     private MetasiaEditorProject CreateProject(string rootTimelineId)
     {
         return new MetasiaEditorProject(

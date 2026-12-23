@@ -27,7 +27,8 @@ internal sealed class EditorHostContext : IEditorHostContext
         ITimelineService timelineService,
         IPropertyService propertyService,
         ITypeCatalog typeCatalog,
-        IRenderService renderService)
+        IRenderService renderService,
+        string pluginDataDirectory)
     {
         SelectionState = selectionState;
         TimelineViewStateStore = timelineViewStateStore;
@@ -41,6 +42,7 @@ internal sealed class EditorHostContext : IEditorHostContext
         PropertyService = propertyService;
         TypeCatalog = typeCatalog;
         RenderService = renderService;
+        PluginDataDirectory = pluginDataDirectory;
     }
 
     public ISelectionState SelectionState { get; }
@@ -66,4 +68,6 @@ internal sealed class EditorHostContext : IEditorHostContext
     public ITypeCatalog TypeCatalog { get; }
 
     public IRenderService RenderService { get; }
+
+    public string PluginDataDirectory { get; }
 }
