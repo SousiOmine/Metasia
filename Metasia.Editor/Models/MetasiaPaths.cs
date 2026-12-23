@@ -20,7 +20,12 @@ namespace Metasia.Editor.Models
             return Path.Combine(appData, APP_DATA_FOLDER_NAME);
         });
 
-        public static string AppDataDirectory => _appDataDirectory.Value;
+        /// <summary>
+        /// テストからアプリデータの参照先を一時ディレクトリへ差し替える。通常はnull。
+        /// </summary>
+        internal static string? AppDataDirectoryOverride { get; set; }
+
+        public static string AppDataDirectory => AppDataDirectoryOverride ?? _appDataDirectory.Value;
 
         public static string UserPluginsDirectory => Path.Combine(AppDataDirectory, PLUGINS_FOLDER_NAME);
 

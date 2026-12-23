@@ -62,7 +62,7 @@ namespace Metasia.Editor
         /// <summary>
         /// DIコンテナのサービスプロバイダ
         /// </summary>
-        public IServiceProvider? Services { get; private set; }
+        public IServiceProvider? Services { get; internal set; }
 
         private MainWindow? _mainWindow;
         private Window? _splashScreen;
@@ -113,31 +113,82 @@ namespace Metasia.Editor
         private async Task LoadBeforeApplicationStartAsync()
         {
             _mainWindow = new MainWindow();
-            var services = new ServiceCollection();
 
             var logWriter = AppLog.Writer;
+            var providerWriter = logWriter;
+            if (providerWriter is null)
+            {
+                try
+                {
+                    providerWriter = new FileLogWriter(MetasiaPaths.LogsDirectory);
+                    AppLog.AttachWriter(providerWriter);
+                }
+                catch (Exception ex)
+                {
+                    AppLog.Error("Startup", "ログファイルを初期化できませんでした。", ex);
+                }
+            }
+
+            ILoggerProvider? logProvider = providerWriter is not null
+                ? new FileLoggerProvider(providerWriter)
+                : null;
+            var services = CreateServices(_mainWindow, logProvider);
+
+            Services = services.BuildServiceProvider(new ServiceProviderOptions
+            {
+                ValidateScopes = true,
+                ValidateOnBuild = true
+            });
+
+            var loggerFactory = Services.GetRequiredService<ILoggerFactory>();
+            AppLogging.Initialize(loggerFactory);
+            CoreLog.Initialize(loggerFactory);
+            _logger = Services.GetRequiredService<ILogger<App>>();
+
+            try
+            {
+                _settingsService = Services.GetRequiredService<ISettingsService>();
+                await _settingsService.LoadAsync();
+                ApplyTheme(_settingsService.CurrentSettings.General.Theme);
+                _settingsService.SettingsChanged += OnSettingsChanged;
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(ex, "設定の読み込みに失敗したため、既定の設定を使用します。");
+            }
+
+            try
+            {
+                Services.GetRequiredService<IAutoSaveService>().Start();
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogError(ex, "自動保存を開始できませんでした。");
+            }
+            // プラグインを読み込み（PluginService内でTypeRegistryにプラグイン型を登録）
+            await Services.GetRequiredService<IPluginService>().LoadPluginsAsync();
+
+            // プラグイン型を含めてSerializerを初期化
+            MetasiaObjectXmlSerializer.Initialize(Services.GetRequiredService<TypeRegistry>());
+
+            await Task.Delay(1000);
+
+        }
+
+        /// <summary>
+        /// エディタのサービスを登録する。ウィンドウとログ出力先は呼び出し側が用意する。
+        /// ヘッドレステストからも同じ登録内容を使えるようinternalで公開している。
+        /// </summary>
+        internal static ServiceCollection CreateServices(Window mainWindow, ILoggerProvider? logProvider)
+        {
+            var services = new ServiceCollection();
             services.AddLogging(builder =>
             {
                 builder.ClearProviders();
                 builder.SetMinimumLevel(LogLevel.Information);
-
-                var providerWriter = logWriter;
-                if (providerWriter is null)
+                if (logProvider is not null)
                 {
-                    try
-                    {
-                        providerWriter = new FileLogWriter(MetasiaPaths.LogsDirectory);
-                        AppLog.AttachWriter(providerWriter);
-                    }
-                    catch (Exception ex)
-                    {
-                        AppLog.Error("Startup", "ログファイルを初期化できませんでした。", ex);
-                    }
-                }
-
-                if (providerWriter is not null)
-                {
-                    builder.AddProvider(new FileLoggerProvider(providerWriter));
+                    builder.AddProvider(logProvider);
                 }
             });
 
@@ -149,7 +200,7 @@ namespace Metasia.Editor
             services.AddSingleton<TypeRegistry>(typeRegistry);
             services.AddSingleton<ITypeCatalog, TypeCatalogService>();
 
-            services.AddSingleton<IFileDialogService>(new FileDialogService(_mainWindow));
+            services.AddSingleton<IFileDialogService>(new FileDialogService(mainWindow));
             services.AddSingleton<IKeyBindingService, KeyBindingService>();
             services.AddSingleton<ISettingsService, SettingsService>();
             services.AddSingleton<IAutoSaveService, AutoSaveService>();
@@ -242,45 +293,7 @@ namespace Metasia.Editor
             services.AddSingleton<TimelineParentViewModel>();
             services.AddSingleton<InspectorViewModel>();
             services.AddSingleton<ToolsViewModel>();
-            Services = services.BuildServiceProvider(new ServiceProviderOptions
-            {
-                ValidateScopes = true,
-                ValidateOnBuild = true
-            });
-
-            var loggerFactory = Services.GetRequiredService<ILoggerFactory>();
-            AppLogging.Initialize(loggerFactory);
-            CoreLog.Initialize(loggerFactory);
-            _logger = Services.GetRequiredService<ILogger<App>>();
-
-            try
-            {
-                _settingsService = Services.GetRequiredService<ISettingsService>();
-                await _settingsService.LoadAsync();
-                ApplyTheme(_settingsService.CurrentSettings.General.Theme);
-                _settingsService.SettingsChanged += OnSettingsChanged;
-            }
-            catch (Exception ex)
-            {
-                _logger?.LogWarning(ex, "設定の読み込みに失敗したため、既定の設定を使用します。");
-            }
-
-            try
-            {
-                Services.GetRequiredService<IAutoSaveService>().Start();
-            }
-            catch (Exception ex)
-            {
-                _logger?.LogError(ex, "自動保存を開始できませんでした。");
-            }
-            // プラグインを読み込み（PluginService内でTypeRegistryにプラグイン型を登録）
-            await Services.GetRequiredService<IPluginService>().LoadPluginsAsync();
-
-            // プラグイン型を含めてSerializerを初期化
-            MetasiaObjectXmlSerializer.Initialize(typeRegistry);
-
-            await Task.Delay(1000);
-
+            return services;
         }
 
         private void CompleteApplicationStart()
