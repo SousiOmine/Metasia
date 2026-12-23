@@ -34,13 +34,24 @@ Metasiaは主にC# (.NET 10.0) とAvalonia UIによって構築されていま�
     * `Metasia.Editor`のプラグインを定義するプロジェクトです。
     * プラグインは、`Metasia.Editor`の機能を拡張するためのインターフェースを提供します。
 
-5.  **`Metasia.Core.Tests`**
+5.  **`Metasia.Editor.Plugin.Contract`**
+    * プラグインAPIの公開シグネチャを`PluginContract.snapshot.txt`に固定します。
+    * 契約テストがスナップショットと現在の公開シグネチャを比較し、意図しない変更を検出します。
+    * プラグイン向けのNuGetパッケージには含めません。
+
+6.  **`Metasia.Core.Tests`**
     * `Metasia.Core`ライブラリの単体テストプロジェクトです。
     * NUnitフレームワークを使用しています。
 
-6.  **`Metasia.Editor.Tests`**
+7.  **`Metasia.Editor.Tests`**
     * `Metasia.Editor`アプリケーションの単体テストプロジェクトです。
     * NUnitとMoqフレームワークを使用しています。
+
+8.  **`tools/Metasia.DevTools`**
+    * `task`から呼ぶ開発用の補助ツールです。環境確認、契約スナップショットの更新、版の書き換え、zip作成を担当します。
+
+9.  **`templates/Metasia.PluginTemplate`**
+    * プラグインを作成するためのテンプレートプロジェクトです。
 
 ---
 
@@ -51,7 +62,7 @@ Metasiaは主にC# (.NET 10.0) とAvalonia UIによって構築されていま�
 * **コマンドパターンによる編集履歴**: Undo/Redo機能が実装されており、安全な編集が可能です。
 
 ### テストの実行
-`dotnet test`でテストを実行できます。コードの編集後にはテストを実行して通過するかを確認してください。
+`task test`で通常のテストを実行できます。`PluginSmoke`カテゴリは通常のテストから除外されており、`task smoke:plugin`で個別に実行します。コードの編集後には`task check`を実行して、ビルド、整形、テストが通ることを確認してください。
 
 ### コード編集における注意点
 AvaloniaのViewまわりは基本的にWPFによく似ていますが、所々異なるところがあります。

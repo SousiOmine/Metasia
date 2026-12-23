@@ -1,11 +1,11 @@
 # このリポジトリについて
 
 このリポジトリには、マルチプラットフォーム対応の動画編集ソフトウェア "Metasia" のソースコードが格納されています。
-Metasiaは主にC# (.NET 9.0) とAvalonia UIによって構築されています。
+Metasiaは主にC# (.NET 10.0) とAvalonia UIによって構築されています。
 
 ### 技術スタック
 * **言語**: `C#`
-* **プラットフォーム**: `.NET 9.0`
+* **プラットフォーム**: `.NET 10.0`
 * **UIフレームワーク**: `Avalonia UI`
 * **グラフィックス**: `SkiaSharp` (2Dグラフィックス描画に使用)
 
@@ -23,19 +23,35 @@ Metasiaは主にC# (.NET 9.0) とAvalonia UIによって構築されています
 2.  **`Metasia.Editor`**
     * `Avalonia UI`を使用して構築されたGUI部分（フロントエンド）です。
     * ユーザーインターフェースとユーザー操作の処理を担当します。
-    * アーキテクチャとして**MVVM (Model-View-ViewModel)** パターンを採用しています。
+    * アーキテクチャとしてMVVMパターンを採用しています。
+    * 依存関係の構築に`Microsoft.Extensions.DependencyInjection`を使用しています。
 
-3.  **`Metasia.Editor.Plugin`**
+3.  **`Metasia.Editor.Abstractions`**
+    * `Metasia.Editor`と`Metasia.Editor.Plugin`の間で共有されるインターフェースや共通の型定義を提供します。
+    * `Avalonia UI`に依存しません。
+
+4.  **`Metasia.Editor.Plugin`**
     * `Metasia.Editor`のプラグインを定義するプロジェクトです。
     * プラグインは、`Metasia.Editor`の機能を拡張するためのインターフェースを提供します。
 
-4.  **`Metasia.Core.Tests`**
+5.  **`Metasia.Editor.Plugin.Contract`**
+    * プラグインAPIの公開シグネチャを`PluginContract.snapshot.txt`に固定します。
+    * 契約テストがスナップショットと現在の公開シグネチャを比較し、意図しない変更を検出します。
+    * プラグイン向けのNuGetパッケージには含めません。
+
+6.  **`Metasia.Core.Tests`**
     * `Metasia.Core`ライブラリの単体テストプロジェクトです。
     * NUnitフレームワークを使用しています。
 
-5.  **`Metasia.Editor.Tests`**
+7.  **`Metasia.Editor.Tests`**
     * `Metasia.Editor`アプリケーションの単体テストプロジェクトです。
     * NUnitとMoqフレームワークを使用しています。
+
+8.  **`tools/Metasia.DevTools`**
+    * `task`から呼ぶ開発用の補助ツールです。環境確認、契約スナップショットの更新、版の書き換え、zip作成を担当します。
+
+9.  **`templates/Metasia.PluginTemplate`**
+    * プラグインを作成するためのテンプレートプロジェクトです。
 
 ---
 
@@ -44,3 +60,10 @@ Metasiaは主にC# (.NET 9.0) とAvalonia UIによって構築されています
 * **プロパティアニメーション**: `Jint`ライブラリを利用し、オブジェクトのプロパティを時間経過で動的に変化させることができます。
 * **JSONベースのプロジェクトファイル**: プロジェクトの状態は、人間が判読可能なJSON形式で保存されます。
 * **コマンドパターンによる編集履歴**: Undo/Redo機能が実装されており、安全な編集が可能です。
+
+### テストの実行
+`task test`で通常のテストを実行できます。`PluginSmoke`カテゴリは通常のテストから除外されており、`task smoke:plugin`で個別に実行します。コードの編集後には`task check`を実行して、ビルド、整形、テストが通ることを確認してください。
+
+### コード編集における注意点
+AvaloniaのViewまわりは基本的にWPFによく似ていますが、所々異なるところがあります。
+特にView周りのコードを編集する際は、既存の似たコードやドキュメント、関連コンポーネントの関係を注意深く確認しつつ行ってください。

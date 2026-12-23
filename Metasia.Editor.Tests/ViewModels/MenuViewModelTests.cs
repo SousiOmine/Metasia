@@ -560,38 +560,4 @@ public class MenuViewModelTests
         }
     }
 
-    private sealed class FakePlaybackState : IPlaybackState
-    {
-        public int CurrentFrame => 0;
-        public bool IsPlaying => false;
-        public int SamplingRate => 44100;
-        public int AudioChannels => 2;
-        public IRenderImageCache? ImageCache => null;
-
-        public event EventHandler<PlaybackEventArgs>? PlaybackStarted;
-        public event EventHandler<PlaybackEventArgs>? PlaybackPaused;
-        public event EventHandler<PlaybackEventArgs>? PlaybackSeeked;
-        public event EventHandler<PlaybackEventArgs>? PlaybackFrameChanged;
-        public event EventHandler<PlaybackEventArgs>? ReRenderingRequested;
-
-        public void Play()
-        {
-        }
-
-        public void Pause()
-        {
-        }
-
-        public void Seek(int frame)
-        {
-        }
-
-        public void RequestReRendering()
-        {
-        }
-
-        public void Dispose()
-        {
-        }
-    }
 }

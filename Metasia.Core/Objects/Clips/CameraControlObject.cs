@@ -8,7 +8,7 @@ namespace Metasia.Core.Objects.Clips;
 
 [Serializable]
 [ClipTypeIdentifier("CameraControlObject", DisplayKey = "clip.camera_control.name", FallbackText = "カメラ制御")]
-public class CameraControlObject : ClipObject, IRenderable, ILayerIntervener, IDisposable
+public class CameraControlObject : ClipObject, IRenderable, ILayerIntervener
 {
     [EditableProperty("X", DisplayKey = "property.common.x", FallbackText = "X")]
     [ValueRange(-99999, 99999, -2000, 2000)]
@@ -30,8 +30,6 @@ public class CameraControlObject : ClipObject, IRenderable, ILayerIntervener, ID
     public LayerTarget TargetLayers { get; set; } = new LayerTarget(5);
 
     public List<VisualEffectBase> VisualEffects { get; set; } = new();
-
-    private bool disposed;
 
     public CameraControlObject()
     {
@@ -65,25 +63,5 @@ public class CameraControlObject : ClipObject, IRenderable, ILayerIntervener, ID
             VisualEffects = VisualEffects,
             VisualEffectContext = VisualEffectContext.FromRenderContext(context, StartFrame, EndFrame, context.ProjectResolution)
         });
-    }
-
-
-
-
-
-    public void Dispose()
-    {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
-
-    protected virtual void Dispose(bool disposing)
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        disposed = true;
     }
 }
