@@ -6,6 +6,7 @@ silent: true
 
 vars:
   CONFIG: '{{.CONFIG | default "Debug"}}'
+  TEMPLATE: 'templates/Metasia.PluginTemplate/Metasia.PluginTemplate.csproj'
   VERSION: '{{.VERSION | default ""}}'
   PROPERTY: '{{.PROPERTY | default ""}}'
   NUGET_API_KEY: '{{.NUGET_API_KEY | default ""}}'
@@ -50,11 +51,18 @@ tasks:
     cmds:
       - dotnet build {{.SOLUTION}} -c {{.CONFIG}} --nologo
 
+  template:build:
+    desc: プラグインテンプレートをローカルソース参照でビルドする
+    cmds:
+      - dotnet build {{.TEMPLATE}} -c {{.CONFIG}} -p:UseLocalMetasiaSource=true --nologo
+
   clean:
     desc: ビルド生成物と配布物を削除する
     cmds:
       - dotnet clean {{.SOLUTION}} --nologo -v quiet
       - dotnet clean {{.SOLUTION}} -c Release --nologo -v quiet
+      - dotnet clean {{.TEMPLATE}} -p:UseLocalMetasiaSource=true --nologo -v quiet
+      - dotnet clean {{.TEMPLATE}} -c Release -p:UseLocalMetasiaSource=true --nologo -v quiet
       - dotnet run --project {{.DEVTOOLS}} -v quiet -p:WarningLevel=0 -- remove {{.OUTPUT_DIR}} {{.DIST_DIR}} {{.ARTIFACTS_DIR}} TestResults
       - dotnet clean {{.DEVTOOLS}} --nologo -v quiet
 
@@ -79,6 +87,9 @@ tasks:
     desc: コミット前とCIで実行する検証。ビルド、lint、全テスト
     cmds:
       - task: build
+        vars:
+          CONFIG: '{{.CONFIG}}'
+      - task: template:build
         vars:
           CONFIG: '{{.CONFIG}}'
       - task: lint

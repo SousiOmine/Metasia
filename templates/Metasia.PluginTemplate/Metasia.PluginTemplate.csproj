@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <!-- 作成するプラグインに合わせてAssemblyNameと各版を書き換える -->
+    <AssemblyName>Metasia.PluginTemplate</AssemblyName>
+    <MetasiaPluginVersion>0.24.0-preview.1</MetasiaPluginVersion>
+    <MetasiaAbstractionsVersion>0.7.0-preview.1</MetasiaAbstractionsVersion>
+    <MetasiaCoreVersion>0.7.0-preview.1</MetasiaCoreVersion>
+    <AvaloniaVersion>12.1.5</AvaloniaVersion>
+    <!-- このリポジトリの中からビルドするときだけtrueにする。公開パッケージを使う場合はfalseのまま -->
+    <UseLocalMetasiaSource Condition="'$(UseLocalMetasiaSource)' == ''">false</UseLocalMetasiaSource>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(UseLocalMetasiaSource)' != 'true'">
+    <PackageReference Include="Metasia.Editor.Plugin" Version="$(MetasiaPluginVersion)">
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+    <PackageReference Include="Metasia.Editor.Abstractions" Version="$(MetasiaAbstractionsVersion)">
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+    <PackageReference Include="Metasia.Core" Version="$(MetasiaCoreVersion)">
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UseLocalMetasiaSource)' == 'true'">
+    <ProjectReference Include="..\..\Metasia.Editor.Plugin\Metasia.Editor.Plugin.csproj" Private="false" />
+    <ProjectReference Include="..\..\Metasia.Editor.Abstractions\Metasia.Editor.Abstractions.csproj" Private="false" />
+    <ProjectReference Include="..\..\Metasia.Core\Metasia.Core.csproj" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)">
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+</Project>
