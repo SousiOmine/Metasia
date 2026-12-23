@@ -44,9 +44,10 @@ TaskはWindowsなら`winget install Task.Task`、macOSなら`brew install go-tas
 - `task setup`: 依存パッケージを復元し、コミット前フックを有効にして環境を確認する
 - `task doctor`: dotnet、task、ffmpeg、ffprobe、コミット前フックの設定を確認する
 - `task build`: ソリューションをビルドする。`task build CONFIG=Release`で構成を変える
+- `task template:build`: プラグインテンプレートをローカルソース参照でビルドする
 - `task test`: 全テストを実行する
 - `task lint`: コードの整形とアナライザーの指摘がないか確認する
-- `task check`: ビルド、lint、全テストを順に実行する
+- `task check`: ビルド、テンプレートのビルド、lint、全テストを順に実行する
 - `task smoke`: 描画サービスのテストと、ウィンドウ生成からプロジェクト作成・1フレーム描画・保存・再読み込みまでのヘッドレス起動テストを実行する
 - `task run -- <プロジェクトファイル>`: エディタを起動する
 - `task smoke:plugin`: FFmpegPluginとffmpeg、ffprobeが配置された環境で、テスト用プロジェクトを生成して短く書き出し、出力ファイルの存在・解像度・長さを確認する。どれかが見つからない場合は理由を表示してスキップする。見つかるのにプラグインを読み込めない場合やツールを実行できない場合は失敗する。`task ci`では実行しない。CIで実行する場合はubuntuなら`sudo apt-get install -y ffmpeg`、Windowsなら`choco install ffmpeg`、macOSなら`brew install ffmpeg`でffmpegとffprobeを導入し、`task smoke:plugin`を呼ぶジョブを追加する
@@ -56,3 +57,8 @@ TaskはWindowsなら`winget install Task.Task`、macOSなら`brew install go-tas
 
 `task setup`または`task hook:install`を一度実行すると、C#やプロジェクト設定を変更したコミットの前に`task check`が自動で動きます。
 ビルドとテストは`task ci`、個別の確認は上記のタスクから実行できます。
+
+### ドキュメント
+
+開発手順、プロジェクトファイル形式、プラグインの作成とAPIについては [docs](docs/README.md) にまとめています。
+プラグイン作成の雛形は [templates/Metasia.PluginTemplate](templates/Metasia.PluginTemplate/README.md) にあります。

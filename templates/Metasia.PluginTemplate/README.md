@@ -26,7 +26,7 @@ dotnet build -c Release -p:UseLocalMetasiaSource=true
 ## 配置
 
 ビルドした `bin/Release/net10.0` の中身を、プラグインフォルダの下に作ったプラグインごとのフォルダへコピーします。
-プラグインフォルダはOSのアプリケーションデータディレクトリの下の `Metasia/Plugins` です。LinuxとmacOSでは `~/.config/Metasia/Plugins`、Windowsでは `%APPDATA%\Metasia\Plugins` になります。
+プラグインフォルダはOSのアプリケーションデータディレクトリの下の `Metasia/Plugins` です。Linuxでは `~/.config/Metasia/Plugins`、macOSでは `~/Library/Application Support/Metasia/Plugins`、Windowsでは `%APPDATA%\Metasia\Plugins` になります。
 
 エディタを起動し、メニューの「プラグイン一覧」に作成したプラグインの名前と版が表示されれば読み込まれています。
 読み込まれない場合はアプリケーションデータディレクトリの `Metasia/logs/metasia-YYYYMMDD.log` に理由が記録されます。
