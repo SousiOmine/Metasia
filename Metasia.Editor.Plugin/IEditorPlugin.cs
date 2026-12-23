@@ -34,11 +34,12 @@ namespace Metasia.Editor.Plugin
 
         /// <summary>
         /// プラグインを初期化する。キャンセルされた場合はOperationCanceledExceptionを投げる。
-        /// 初期化はホストのUIスレッド以外のスレッドで実行される。
+        /// 初期化はホストのUIスレッド以外の専用スレッドで実行される。
         /// UIスレッドへの依存やUI要素の直接操作をしてはならない。
         /// UIスレッドでの処理やUIスレッド限定のホストAPIの呼び出しが必要な場合は、プラグイン自身でUIスレッドへディスパッチすること。
         /// 初期化は速やかにTaskを返し、渡されたCancellationTokenを観測すること。
-        /// 同期的に長時間ブロックするとスレッドプールのスレッドを占有し、初期化タスクが完了するまで破棄と読み込みコンテキストの解放が遅れる。
+        /// 同期的に長時間ブロックすると専用スレッドを占有し続け、初期化が返るまで破棄は呼ばれない。
+        /// タイムアウトした場合、初期化の完了を待たずに読み込みコンテキストの解放が要求され、以降のアセンブリの遅延読み込みは失敗しうる。
         /// </summary>
         ValueTask InitializeAsync(IEditorHostContext hostContext, CancellationToken cancellationToken);
 

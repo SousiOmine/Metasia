@@ -298,7 +298,12 @@ namespace Metasia.Editor.Services.PluginService
                         _renderService);
 
                     // 初期化はUIスレッドから切り離し、同期的にブロックするプラグインでもタイムアウトできるようにする
-                    initializationTask = Task.Run(() => plugin.InitializeAsync(hostContext, initializationCts.Token).AsTask());
+                    // 専用スレッドで動かし、初期化が返らないプラグインがスレッドプールを占有し続けないようにする
+                    initializationTask = Task.Factory.StartNew(
+                        () => plugin.InitializeAsync(hostContext, initializationCts.Token).AsTask(),
+                        CancellationToken.None,
+                        TaskCreationOptions.LongRunning | TaskCreationOptions.DenyChildAttach,
+                        TaskScheduler.Default).Unwrap();
                     await initializationTask.WaitAsync(_pluginInitializationTimeout).ConfigureAwait(true);
 
                     if (plugin is IMediaInputPlugin mediaInputPlugin)
@@ -351,40 +356,61 @@ namespace Metasia.Editor.Services.PluginService
             {
                 EditorPlugins.Remove(timedOutPlugin);
                 UnregisterPluginTypes(identity);
-                _ = CleanupTimedOutPluginAsync(timedOutPlugin, identity.Identifier, initializationTask, initializationCts);
+                DetachTimedOutPlugin(timedOutPlugin, identity.Identifier, initializationTask, initializationCts);
             }
         }
 
-        private async Task CleanupTimedOutPluginAsync(IEditorPlugin plugin, string pluginIdentifier, Task initializationTask, CancellationTokenSource initializationCts)
+        private void DetachTimedOutPlugin(IEditorPlugin plugin, string pluginIdentifier, Task initializationTask, CancellationTokenSource initializationCts)
         {
-            // キャンセルコールバックをUIスレッドで実行しないよう、バックグラウンドでキャンセルする
-            await Task.Run(() =>
+            // 初期化が返らないプラグインを待たずに切り離す。読み込みコンテキストの解放要求はここで出し、
+            // 初期化タスクが完了したときだけキャンセルと終了処理を行う。
+            // Unload() は実行中のコードを止めないため、初期化が終わるまで実際の解放は行われない。
+            // 解放要求後にプラグインが遅延読み込みを試みると失敗しうることを前提とする
+            UnloadPluginContext(plugin);
+            _ = CancelAndDisposeTimedOutPluginAsync(plugin, pluginIdentifier, initializationTask, initializationCts);
+        }
+
+        private async Task CancelAndDisposeTimedOutPluginAsync(IEditorPlugin plugin, string pluginIdentifier, Task initializationTask, CancellationTokenSource initializationCts)
+        {
+            try
             {
+                // キャンセルコールバックをUIスレッドで実行しないよう、バックグラウンドでキャンセルする
+                await Task.Run(() =>
+                {
+                    try
+                    {
+                        initializationCts.Cancel();
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "タイムアウトしたプラグインのキャンセル処理に失敗しました。プラグイン: {PluginIdentifier}", pluginIdentifier);
+                    }
+                }).ConfigureAwait(false);
+
                 try
                 {
-                    initializationCts.Cancel();
+                    await initializationTask.ConfigureAwait(false);
+                    _logger.LogInformation("タイムアウト後に初期化が完了したプラグインを終了します。プラグイン: {PluginIdentifier}", pluginIdentifier);
+                }
+                catch (OperationCanceledException)
+                {
+                    // 初期化の失敗はタイムアウトとして記録済み
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "タイムアウトしたプラグインのキャンセル処理に失敗しました。プラグイン: {PluginIdentifier}", pluginIdentifier);
+                    _logger.LogWarning(ex, "タイムアウトしたプラグインの初期化が後から失敗しました。プラグイン: {PluginIdentifier}", pluginIdentifier);
                 }
-            }).ConfigureAwait(false);
+                finally
+                {
+                    initializationCts.Dispose();
+                }
 
-            try
-            {
-                await initializationTask.ConfigureAwait(false);
+                await SafeDisposePluginAsync(plugin).ConfigureAwait(false);
             }
-            catch
+            catch (Exception ex)
             {
-                // 初期化の失敗はタイムアウトとして記録済み
+                _logger.LogError(ex, "タイムアウトしたプラグインの後片付けに失敗しました。プラグイン: {PluginIdentifier}", pluginIdentifier);
             }
-            finally
-            {
-                initializationCts.Dispose();
-            }
-
-            await SafeDisposePluginAsync(plugin).ConfigureAwait(false);
-            UnloadPluginContext(plugin);
         }
 
         private void UnloadPluginContext(IEditorPlugin plugin)
