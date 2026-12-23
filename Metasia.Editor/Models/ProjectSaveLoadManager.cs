@@ -167,6 +167,17 @@ public class ProjectSaveLoadManager
                 throw new Exception($"{ProjectJsonEntryName}のフォーマットが不正です。");
             }
 
+            if (projectFile.FormatVersion > MetasiaProjectFile.CurrentFormatVersion)
+            {
+                throw new NotSupportedException(
+                    $"プロジェクトファイルの形式バージョン {projectFile.FormatVersion} は対応しているバージョン {MetasiaProjectFile.CurrentFormatVersion} より新しいため読み込めません。");
+            }
+
+            if (projectFile.FormatVersion <= 0)
+            {
+                projectFile.FormatVersion = MetasiaProjectFile.CurrentFormatVersion;
+            }
+
             // 2. timelines/以下のXMLファイルを読み込み
             var timelineEntries = archive.Entries
                 .Where(e => e.FullName.StartsWith(TimelinesFolderName) &&

@@ -303,6 +303,86 @@ namespace Metasia.Editor.Tests.Models.Projects
         }
 
         [Test]
+        public void Save_Load_PreservesFormatVersion()
+        {
+            var projectFile = new MetasiaProjectFile();
+            var editorProject = new MetasiaEditorProject(
+                new DirectoryEntity(_testDirectory),
+                projectFile);
+
+            ProjectSaveLoadManager.Save(editorProject, _projectFilePath);
+
+            using (var archive = ZipFile.OpenRead(_projectFilePath))
+            {
+                var projectEntry = archive.GetEntry("project.json");
+                Assert.That(projectEntry, Is.Not.Null);
+                using var reader = new StreamReader(projectEntry!.Open(), Encoding.UTF8);
+                var json = reader.ReadToEnd();
+                Assert.That(json, Does.Contain($"\"FormatVersion\": {MetasiaProjectFile.CurrentFormatVersion}"));
+            }
+
+            var loadedProject = ProjectSaveLoadManager.Load(_projectFilePath);
+            Assert.That(loadedProject.ProjectFile.FormatVersion, Is.EqualTo(MetasiaProjectFile.CurrentFormatVersion));
+        }
+
+        [Test]
+        public void Load_TreatsMissingFormatVersionAsCurrent()
+        {
+            var projectFileJson = """
+                {
+                  "Framerate": 30,
+                  "Resolution": {
+                    "Width": 640,
+                    "Height": 360
+                  },
+                  "AudioSamplingRate": 44100,
+                  "AudioChannels": 2,
+                  "RootTimelineId": "RootTimeline"
+                }
+                """;
+
+            using (var archive = ZipFile.Open(_projectFilePath, ZipArchiveMode.Create))
+            {
+                var projectEntry = archive.CreateEntry("project.json");
+                using var writer = new StreamWriter(projectEntry.Open(), Encoding.UTF8);
+                writer.Write(projectFileJson);
+            }
+
+            var loadedProject = ProjectSaveLoadManager.Load(_projectFilePath);
+
+            Assert.That(loadedProject.ProjectFile.FormatVersion, Is.EqualTo(MetasiaProjectFile.CurrentFormatVersion));
+        }
+
+        [Test]
+        public void Load_ThrowsWhenFormatVersionIsNewer()
+        {
+            var newerVersion = MetasiaProjectFile.CurrentFormatVersion + 1;
+            var projectFileJson = $$"""
+                {
+                  "FormatVersion": {{newerVersion}},
+                  "Framerate": 30,
+                  "Resolution": {
+                    "Width": 640,
+                    "Height": 360
+                  },
+                  "AudioSamplingRate": 44100,
+                  "AudioChannels": 2,
+                  "RootTimelineId": "RootTimeline"
+                }
+                """;
+
+            using (var archive = ZipFile.Open(_projectFilePath, ZipArchiveMode.Create))
+            {
+                var projectEntry = archive.CreateEntry("project.json");
+                using var writer = new StreamWriter(projectEntry.Open(), Encoding.UTF8);
+                writer.Write(projectFileJson);
+            }
+
+            var ex = Assert.Throws<NotSupportedException>(() => ProjectSaveLoadManager.Load(_projectFilePath));
+            Assert.That(ex!.Message, Does.Contain(newerVersion.ToString()));
+        }
+
+        [Test]
         public void Load_CollectsWarningWhenTimelineXmlIsBroken()
         {
             var projectFileJson = """
