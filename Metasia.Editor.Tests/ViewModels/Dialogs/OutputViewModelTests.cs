@@ -182,7 +182,8 @@ public class OutputViewModelTests
     {
         var settingsService = new FakeSettingsService();
         var router = new MediaAccessorRouter(settingsService);
-        var pluginService = new FakePluginService(plugin);
+        var outputRegistry = new MediaOutputRegistry();
+        outputRegistry.Register(plugin.Identity.Identifier, plugin);
         projectState ??= new FakeProjectState();
         notificationService ??= new FakeNotificationService();
         encodeService ??= new FakeEncodeService();
@@ -190,7 +191,7 @@ public class OutputViewModelTests
             projectState,
             router,
             new FakeFileDialogService(),
-            pluginService,
+            outputRegistry,
             encodeService,
             notificationService,
             new NullRenderSurfaceFactory());
@@ -214,45 +215,6 @@ public class OutputViewModelTests
         return project;
     }
 
-    private sealed class FakePluginService : IPluginService
-    {
-        public List<IEditorPlugin> EditorPlugins { get; } = [];
-        public List<IMediaInputPlugin> MediaInputPlugins { get; } = [];
-        public List<IMediaOutputPlugin> MediaOutputPlugins { get; } = [];
-        public IReadOnlyList<PluginTypeInfo> PluginClipTypes { get; } = [];
-        public IReadOnlyList<PluginTypeInfo> PluginVisualEffectTypes { get; } = [];
-        public IReadOnlyList<PluginTypeInfo> PluginAudioEffectTypes { get; } = [];
-        public IReadOnlyList<PluginIdentity> DetectedPlugins { get; } = [];
-
-        public FakePluginService(IMediaOutputPlugin plugin)
-        {
-            EditorPlugins.Add(plugin);
-            MediaOutputPlugins.Add(plugin);
-        }
-
-        public Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync()
-        {
-            return Task.FromResult<IEnumerable<IEditorPlugin>>(EditorPlugins);
-        }
-
-        public IEnumerable<LeftPanePanelDefinition> GetLeftPanePanels()
-        {
-            return [];
-        }
-
-        public IEnumerable<IPluginSettingsProvider> GetSettingsProviders()
-        {
-            foreach (var plugin in EditorPlugins)
-            {
-                if (plugin is IPluginSettingsProvider settingsProvider)
-                {
-                    yield return settingsProvider;
-                }
-            }
-        }
-
-        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-    }
 
     private sealed class FakeMediaOutputPlugin : IMediaOutputPlugin
     {

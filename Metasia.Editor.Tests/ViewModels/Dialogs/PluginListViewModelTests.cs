@@ -26,7 +26,7 @@ public class PluginListViewModelTests
     public void Constructor_WhenPluginsExist_IsNotEmpty()
     {
         var service = new FakePluginService();
-        service.EditorPlugins.Add(new FakePlugin());
+        service.AddPlugin(new FakePlugin());
 
         var viewModel = new PluginListViewModel(service);
 
@@ -47,9 +47,10 @@ public class PluginListViewModelTests
 
     private sealed class FakePluginService : IPluginService
     {
-        public List<IEditorPlugin> EditorPlugins { get; } = [];
+        private readonly List<IEditorPlugin> _editorPlugins = [];
+        public IReadOnlyList<IEditorPlugin> EditorPlugins => _editorPlugins;
         public List<IMediaInputPlugin> MediaInputPlugins { get; } = [];
-        public List<IMediaOutputPlugin> MediaOutputPlugins { get; } = [];
+        public void AddPlugin(IEditorPlugin plugin) => _editorPlugins.Add(plugin);
         public IReadOnlyList<PluginTypeInfo> PluginClipTypes => [];
         public IReadOnlyList<PluginTypeInfo> PluginVisualEffectTypes => [];
         public IReadOnlyList<PluginTypeInfo> PluginAudioEffectTypes => [];
@@ -57,7 +58,7 @@ public class PluginListViewModelTests
 
         public Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync()
         {
-            return Task.FromResult<IEnumerable<IEditorPlugin>>(EditorPlugins);
+            return Task.FromResult<IEnumerable<IEditorPlugin>>(_editorPlugins);
         }
 
         public IEnumerable<LeftPanePanelDefinition> GetLeftPanePanels()

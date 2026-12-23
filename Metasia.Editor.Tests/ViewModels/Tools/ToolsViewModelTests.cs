@@ -410,9 +410,9 @@ public class ToolsViewModelTests
 
     private sealed class FakePluginService : IPluginService
     {
-        public List<IEditorPlugin> EditorPlugins { get; } = [];
+        private readonly List<IEditorPlugin> _editorPlugins = [];
+        public IReadOnlyList<IEditorPlugin> EditorPlugins => _editorPlugins;
         public List<IMediaInputPlugin> MediaInputPlugins { get; } = [];
-        public List<IMediaOutputPlugin> MediaOutputPlugins { get; } = [];
         public IReadOnlyList<PluginTypeInfo> PluginClipTypes { get; } = [];
         public IReadOnlyList<PluginTypeInfo> PluginVisualEffectTypes { get; } = [];
         public IReadOnlyList<PluginTypeInfo> PluginAudioEffectTypes { get; } = [];
@@ -421,7 +421,7 @@ public class ToolsViewModelTests
 
         public Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync()
         {
-            return Task.FromResult<IEnumerable<IEditorPlugin>>(EditorPlugins);
+            return Task.FromResult<IEnumerable<IEditorPlugin>>(_editorPlugins);
         }
 
         public IEnumerable<LeftPanePanelDefinition> GetLeftPanePanels()

@@ -439,15 +439,15 @@ public class MenuViewModelTests
 
     private sealed class FakePluginService : IPluginService
     {
-        public List<IEditorPlugin> EditorPlugins { get; } = [];
+        private readonly List<IEditorPlugin> _editorPlugins = [];
+        public IReadOnlyList<IEditorPlugin> EditorPlugins => _editorPlugins;
         public List<IMediaInputPlugin> MediaInputPlugins { get; } = [];
-        public List<IMediaOutputPlugin> MediaOutputPlugins { get; } = [];
         public IReadOnlyList<PluginTypeInfo> PluginClipTypes => [];
         public IReadOnlyList<PluginTypeInfo> PluginVisualEffectTypes => [];
         public IReadOnlyList<PluginTypeInfo> PluginAudioEffectTypes => [];
         public IReadOnlyList<PluginIdentity> DetectedPlugins => [];
 
-        public Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync() => Task.FromResult<IEnumerable<IEditorPlugin>>(EditorPlugins);
+        public Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync() => Task.FromResult<IEnumerable<IEditorPlugin>>(_editorPlugins);
         public IEnumerable<LeftPanePanelDefinition> GetLeftPanePanels() => [];
         public IEnumerable<IPluginSettingsProvider> GetSettingsProviders() => [];
 

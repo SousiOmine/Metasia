@@ -16,7 +16,7 @@ public class OutputViewModelFactory : IOutputViewModelFactory
 {
     private readonly IProjectState _projectState;
     private readonly IFileDialogService _fileDialogService;
-    private readonly IPluginService _pluginService;
+    private readonly MediaOutputRegistry _mediaOutputRegistry;
     private readonly IEncodeService _encodeService;
     private readonly INotificationService _notificationService;
     private readonly MediaAccessorRouter _mediaAccessorRouter;
@@ -27,7 +27,7 @@ public class OutputViewModelFactory : IOutputViewModelFactory
         IProjectState projectState,
         MediaAccessorRouter mediaAccessorRouter,
         IFileDialogService fileDialogService,
-        IPluginService pluginService,
+        MediaOutputRegistry mediaOutputRegistry,
         IEncodeService encodeService,
         INotificationService notificationService,
         IRenderSurfaceFactory renderSurfaceFactory,
@@ -36,7 +36,7 @@ public class OutputViewModelFactory : IOutputViewModelFactory
         _projectState = projectState;
         _mediaAccessorRouter = mediaAccessorRouter;
         _fileDialogService = fileDialogService;
-        _pluginService = pluginService;
+        _mediaOutputRegistry = mediaOutputRegistry;
         _encodeService = encodeService;
         _notificationService = notificationService;
         _renderSurfaceFactory = renderSurfaceFactory;
@@ -44,6 +44,6 @@ public class OutputViewModelFactory : IOutputViewModelFactory
     }
     public OutputViewModel Create()
     {
-        return new OutputViewModel(_projectState, _mediaAccessorRouter, _fileDialogService, _pluginService, _encodeService, _notificationService, _renderSurfaceFactory, _logger);
+        return new OutputViewModel(_projectState, _mediaAccessorRouter, _fileDialogService, _mediaOutputRegistry, _encodeService, _notificationService, _renderSurfaceFactory, _logger);
     }
 }

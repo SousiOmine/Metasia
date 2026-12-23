@@ -92,7 +92,7 @@ public class OutputViewModel : ViewModelBase
     private readonly IProjectState _projectState;
     private readonly MediaAccessorRouter _mediaAccessorRouter;
     private readonly IFileDialogService _fileDialogService;
-    private readonly IPluginService _pluginService;
+    private readonly MediaOutputRegistry _mediaOutputRegistry;
     private readonly IEncodeService _encodeService;
     private readonly IRenderSurfaceFactory _renderSurfaceFactory;
     private readonly ILogger<OutputViewModel> _logger;
@@ -106,7 +106,7 @@ public class OutputViewModel : ViewModelBase
         IProjectState projectState,
         MediaAccessorRouter mediaAccessorRouter,
         IFileDialogService fileDialogService,
-        IPluginService pluginService,
+        MediaOutputRegistry mediaOutputRegistry,
         IEncodeService encodeService,
         INotificationService notificationService,
         IRenderSurfaceFactory renderSurfaceFactory,
@@ -116,7 +116,7 @@ public class OutputViewModel : ViewModelBase
         _projectState = projectState;
         _mediaAccessorRouter = mediaAccessorRouter;
         _fileDialogService = fileDialogService;
-        _pluginService = pluginService;
+        _mediaOutputRegistry = mediaOutputRegistry;
         _encodeService = encodeService;
         _notificationService = notificationService;
         _renderSurfaceFactory = renderSurfaceFactory;
@@ -158,7 +158,7 @@ public class OutputViewModel : ViewModelBase
     {
         DisposeSelectedSettings();
         _encoders.Clear();
-        foreach (var plugin in _pluginService.MediaOutputPlugins)
+        foreach (var plugin in _mediaOutputRegistry.GetRegisteredPlugins())
         {
             _encoders.Add(new OutputEncoderEntry(
                 plugin.Name,
