@@ -193,6 +193,44 @@ public class ProjectStateTests
         }
     }
 
+    [Test]
+    public void LoadProjectAsync_SetsTimelineBeforeRaisingProjectLoadedWithoutWaiting()
+    {
+        var tempDirectory = CreateTempDirectory();
+        try
+        {
+            var state = new ProjectState();
+            var timeline = new TimelineObject("RootTimeline");
+            var project = new MetasiaEditorProject(
+                new DirectoryEntity(tempDirectory),
+                new MetasiaProjectFile
+                {
+                    RootTimelineId = timeline.Id
+                });
+            project.Timelines.Add(timeline);
+
+            bool? hasTimelineAtEvent = null;
+            bool? isDirtyAtEvent = null;
+            state.ProjectLoaded += () =>
+            {
+                hasTimelineAtEvent = state.CurrentTimeline is not null;
+                isDirtyAtEvent = state.IsDirty;
+            };
+
+            var task = state.LoadProjectAsync(project);
+
+            Assert.That(task.IsCompleted, Is.True);
+            Assert.That(state.CurrentTimeline, Is.SameAs(timeline));
+            Assert.That(hasTimelineAtEvent, Is.True);
+            Assert.That(isDirtyAtEvent, Is.False);
+            task.GetAwaiter().GetResult();
+        }
+        finally
+        {
+            Directory.Delete(tempDirectory, true);
+        }
+    }
+
     private static string CreateTempDirectory()
     {
         var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());

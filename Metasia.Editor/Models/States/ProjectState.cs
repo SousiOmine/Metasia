@@ -98,21 +98,21 @@ public class ProjectState : IProjectState
     public event Action? IsDirtyChanged;
 
     /// <summary>
-    /// プロジェクトを非同期で読み込む
+    /// プロジェクトを読み込む。呼び出し時に完了する。
     /// </summary>
     /// <param name="project">読み込むプロジェクト</param>
     /// <returns>読み込み完了を待つタスク</returns>
-    public async Task LoadProjectAsync(MetasiaEditorProject project)
+    public Task LoadProjectAsync(MetasiaEditorProject project)
     {
+        var initialTimeline = ResolveInitialTimeline(project);
+
         _currentProject = project;
         _currentProjectInfo = project.CreateMetasiaProject().Info;
-
-        await Task.Delay(100);
-
-        _currentTimeline = ResolveInitialTimeline(project);
+        _currentTimeline = initialTimeline;
         _isDirty = false;
 
         ProjectLoaded?.Invoke();
+        return Task.CompletedTask;
     }
 
     /// <summary>

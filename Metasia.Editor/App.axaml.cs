@@ -170,9 +170,6 @@ namespace Metasia.Editor
 
             // プラグイン型を含めてSerializerを初期化
             MetasiaObjectXmlSerializer.Initialize(Services.GetRequiredService<TypeRegistry>());
-
-            await Task.Delay(1000);
-
         }
 
         /// <summary>
