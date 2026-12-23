@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Metasia.Editor.Abstractions
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Metasia.Editor.Plugin.Contract", "Metasia.Editor.Plugin.Contract\Metasia.Editor.Plugin.Contract.csproj", "{674757AE-E4EC-465D-9BF6-3FA7BD014094}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Metasia.DevTools", "tools\Metasia.DevTools\Metasia.DevTools.csproj", "{6CBA7F2D-1937-4AD3-897E-02E63050D32F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -51,6 +53,10 @@ Global
 		{674757AE-E4EC-465D-9BF6-3FA7BD014094}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{674757AE-E4EC-465D-9BF6-3FA7BD014094}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{674757AE-E4EC-465D-9BF6-3FA7BD014094}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6CBA7F2D-1937-4AD3-897E-02E63050D32F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6CBA7F2D-1937-4AD3-897E-02E63050D32F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6CBA7F2D-1937-4AD3-897E-02E63050D32F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6CBA7F2D-1937-4AD3-897E-02E63050D32F}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -10,7 +10,7 @@ namespace Metasia.Core.Objects.AudioEffects
         /// <summary>
         /// フェードイン時の時間
         /// </summary>
-		[EditableProperty("FadeInTimeFromSeconds", DisplayKey = "property.effect.volume_fade.in_seconds", FallbackText = "フェードイン(s)")]
+        [EditableProperty("FadeInTimeFromSeconds", DisplayKey = "property.effect.volume_fade.in_seconds", FallbackText = "フェードイン(s)")]
         [ValueRange(0, 10, 0, 5)]
         public MetaDoubleParam In { get; set; } = new MetaDoubleParam(0.5);
 

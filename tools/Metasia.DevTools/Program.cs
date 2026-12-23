@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
@@ -126,7 +127,98 @@ static int Doctor()
         string? path = FindOnPath(tool);
         Console.WriteLine($"{tool}: {path ?? "見つかりません（関連機能を使う確認のときだけ必要です）"}");
     }
+
+    ReportGitHooks();
     return 0;
+}
+
+static void ReportGitHooks()
+{
+    string? repositoryRoot = FindRepositoryRoot();
+    if (repositoryRoot is null)
+    {
+        Console.WriteLine("gitフック: リポジトリ外で実行されているため確認できません");
+        return;
+    }
+
+    (int ExitCode, string Output, string Error) result;
+    try
+    {
+        result = ReadLocalGitConfig(repositoryRoot, "core.hooksPath");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"gitフック: gitを実行できないため確認できません（{ex.Message}）");
+        return;
+    }
+
+    if (result.ExitCode == 1 && result.Output.Length == 0 && result.Error.Length == 0)
+    {
+        Console.WriteLine("gitフック: 未設定（task hook:install で有効にできます）");
+        return;
+    }
+
+    if (result.ExitCode != 0)
+    {
+        string detail = result.Error.Length > 0 ? result.Error : $"終了コード {result.ExitCode}";
+        Console.WriteLine($"gitフック: 確認できません（{detail}）");
+        return;
+    }
+
+    if (result.Output.Length == 0)
+    {
+        Console.WriteLine("gitフック: 未設定（task hook:install で有効にできます）");
+        return;
+    }
+
+    StringComparison pathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+    string expectedPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(repositoryRoot, ".githooks")));
+    string configuredPath = Path.TrimEndingDirectorySeparator(Path.IsPathRooted(result.Output)
+        ? Path.GetFullPath(result.Output)
+        : Path.GetFullPath(Path.Combine(repositoryRoot, result.Output)));
+    bool pointsToRepositoryHooks = string.Equals(configuredPath, expectedPath, pathComparison);
+    Console.WriteLine(pointsToRepositoryHooks
+        ? "gitフック: 有効"
+        : $"gitフック: {result.Output}（このリポジトリではtask hook:installで.githooksを設定できます）");
+}
+
+static string? FindRepositoryRoot()
+{
+    DirectoryInfo? directory = new(Environment.CurrentDirectory);
+    while (directory is not null)
+    {
+        string gitEntry = Path.Combine(directory.FullName, ".git");
+        if (Directory.Exists(gitEntry) || File.Exists(gitEntry))
+        {
+            return directory.FullName;
+        }
+
+        directory = directory.Parent;
+    }
+
+    return null;
+}
+
+static (int ExitCode, string Output, string Error) ReadLocalGitConfig(string repositoryRoot, string key)
+{
+    var startInfo = new ProcessStartInfo("git")
+    {
+        WorkingDirectory = repositoryRoot,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+        UseShellExecute = false,
+    };
+    startInfo.ArgumentList.Add("config");
+    startInfo.ArgumentList.Add("--local");
+    startInfo.ArgumentList.Add("--get");
+    startInfo.ArgumentList.Add(key);
+
+    using var process = Process.Start(startInfo)
+        ?? throw new InvalidOperationException("gitを起動できませんでした。");
+    Task<string> outputTask = process.StandardOutput.ReadToEndAsync();
+    Task<string> errorTask = process.StandardError.ReadToEndAsync();
+    process.WaitForExit();
+    return (process.ExitCode, outputTask.GetAwaiter().GetResult().Trim(), errorTask.GetAwaiter().GetResult().Trim());
 }
 
 static int SetVersion(string[] args)
