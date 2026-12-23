@@ -7,6 +7,8 @@ silent: true
 vars:
   CONFIG: '{{.CONFIG | default "Debug"}}'
   VERSION: '{{.VERSION | default ""}}'
+  PROPERTY: '{{.PROPERTY | default ""}}'
+  NUGET_API_KEY: '{{.NUGET_API_KEY | default ""}}'
   RID: '{{if eq OS "windows"}}win-x64{{else if eq OS "darwin"}}osx-arm64{{else}}linux-x64{{end}}'
   SOLUTION: Metasia.sln
   OUTPUT_DIR: output
@@ -193,9 +195,48 @@ tasks:
   pack:
     desc: Core、Abstractions、PluginのNuGetパッケージをartifacts/packagesへ作る（VERSION指定可）
     cmds:
+      - task: pack:core
+        vars:
+          VERSION: '{{.VERSION}}'
+      - task: pack:abstractions
+        vars:
+          VERSION: '{{.VERSION}}'
+      - task: pack:plugin
+        vars:
+          VERSION: '{{.VERSION}}'
+
+  pack:core:
+    desc: Metasia.CoreのNuGetパッケージを作る（VERSION指定可）
+    cmds:
       - dotnet pack Metasia.Core/Metasia.Core.csproj -c Release -o {{.ARTIFACTS_DIR}}/packages --nologo {{if .VERSION}}-p:Version={{.VERSION}}{{end}}
+
+  pack:abstractions:
+    desc: Metasia.Editor.AbstractionsのNuGetパッケージを作る（VERSION指定可）
+    cmds:
       - dotnet pack Metasia.Editor.Abstractions/Metasia.Editor.Abstractions.csproj -c Release -o {{.ARTIFACTS_DIR}}/packages --nologo {{if .VERSION}}-p:Version={{.VERSION}}{{end}}
+
+  pack:plugin:
+    desc: Metasia.Editor.PluginのNuGetパッケージを作る（VERSION指定可）
+    cmds:
       - dotnet pack Metasia.Editor.Plugin/Metasia.Editor.Plugin.csproj -c Release -o {{.ARTIFACTS_DIR}}/packages --nologo {{if .VERSION}}-p:Version={{.VERSION}}{{end}}
+
+  nuget:push:
+    desc: artifacts/packagesのnupkgをNuGetへpushする（NUGET_API_KEY指定）
+    sources:
+      - '{{.ARTIFACTS_DIR}}/packages/*.nupkg'
+    cmds:
+      - for: sources
+        cmd: dotnet nuget push "{{.ITEM}}" --source https://api.nuget.org/v3/index.json --api-key {{.NUGET_API_KEY}} --skip-duplicate
+
+  release:set-version:
+    desc: versions.propsの指定プロパティを書き換える（PROPERTY=... VERSION=...）
+    cmds:
+      - dotnet run --project {{.DEVTOOLS}} -v quiet -p:WarningLevel=0 -- set-version {{.PROPERTY}} {{.VERSION}}
+
+  release:set-plist-version:
+    desc: Info.plistのバージョンを書き換える（VERSION=...）
+    cmds:
+      - dotnet run --project {{.DEVTOOLS}} -v quiet -p:WarningLevel=0 -- set-plist-version {{.INFO_PLIST}} {{.VERSION}}
 
   release:preview:
     desc: versions.props のプレビュー版で4パッケージとエディタのタグをまとめて push する

@@ -107,14 +107,12 @@ jobs:
                 else
                   echo "PRERELEASE=false" >> "$GITHUB_ENV"
                 fi
-                perl -i -pe "s|<MetasiaEditorVersion>.*</MetasiaEditorVersion>|<MetasiaEditorVersion>$VERSION</MetasiaEditorVersion>|" versions.props
+                task release:set-version PROPERTY=MetasiaEditorVersion VERSION=$VERSION
               shell: bash
 
             - name: Update Info.plist (macOS)
               if: runner.os == 'macOS'
-              run: |
-                perl -0777 -i -pe "s|<key>CFBundleVersion</key>\n    <string>1\.0\.0</string>|<key>CFBundleVersion</key>\n    <string>$VERSION</string>|" Metasia.Editor/Assets/osx/Info.plist
-                perl -0777 -i -pe "s|<key>CFBundleShortVersionString</key>\n    <string>1\.0</string>|<key>CFBundleShortVersionString</key>\n    <string>$VERSION</string>|" Metasia.Editor/Assets/osx/Info.plist
+              run: task release:set-plist-version VERSION=$VERSION
               shell: bash
 
             - name: Package
@@ -205,11 +203,11 @@ jobs:
                   VERSION=${GITHUB_REF#refs/tags/core-v}
                 fi
                 echo "VERSION=$VERSION" >> $GITHUB_ENV
-                perl -i -pe "s|<MetasiaCoreVersion>.*</MetasiaCoreVersion>|<MetasiaCoreVersion>$VERSION</MetasiaCoreVersion>|" versions.props
+                task release:set-version PROPERTY=MetasiaCoreVersion VERSION=$VERSION
               shell: bash
 
             - name: Restore & build
-              run: dotnet build -c Release
+              run: task build CONFIG=Release
 
             - name: NuGet login (OIDC to temporary API key)
               uses: NuGet/login@v1
@@ -217,10 +215,12 @@ jobs:
               with:
                   user: ${{ secrets.NUGET_USER }}
 
-            - name: Pack and push
-              run: |
-                dotnet pack Metasia.Core/Metasia.Core.csproj -c Release -o artifacts/packages -p:Version=$VERSION
-                dotnet nuget push ./artifacts/packages/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --skip-duplicate
+            - name: Pack
+              run: task pack:core VERSION=$VERSION
+              shell: bash
+
+            - name: Push
+              run: task nuget:push NUGET_API_KEY=${{ steps.nuget-login.outputs.NUGET_API_KEY }}
               shell: bash
 
             - name: Upload package
@@ -257,11 +257,11 @@ jobs:
                   VERSION=${GITHUB_REF#refs/tags/abstractions-v}
                 fi
                 echo "VERSION=$VERSION" >> $GITHUB_ENV
-                perl -i -pe "s|<MetasiaAbstractionsVersion>.*</MetasiaAbstractionsVersion>|<MetasiaAbstractionsVersion>$VERSION</MetasiaAbstractionsVersion>|" versions.props
+                task release:set-version PROPERTY=MetasiaAbstractionsVersion VERSION=$VERSION
               shell: bash
 
             - name: Restore & build
-              run: dotnet build -c Release
+              run: task build CONFIG=Release
 
             - name: NuGet login (OIDC to temporary API key)
               uses: NuGet/login@v1
@@ -269,10 +269,12 @@ jobs:
               with:
                   user: ${{ secrets.NUGET_USER }}
 
-            - name: Pack and push
-              run: |
-                dotnet pack Metasia.Editor.Abstractions/Metasia.Editor.Abstractions.csproj -c Release -o artifacts/packages -p:Version=$VERSION
-                dotnet nuget push ./artifacts/packages/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --skip-duplicate
+            - name: Pack
+              run: task pack:abstractions VERSION=$VERSION
+              shell: bash
+
+            - name: Push
+              run: task nuget:push NUGET_API_KEY=${{ steps.nuget-login.outputs.NUGET_API_KEY }}
               shell: bash
 
             - name: Upload package
@@ -309,11 +311,11 @@ jobs:
                   VERSION=${GITHUB_REF#refs/tags/plugin-v}
                 fi
                 echo "VERSION=$VERSION" >> $GITHUB_ENV
-                perl -i -pe "s|<MetasiaPluginVersion>.*</MetasiaPluginVersion>|<MetasiaPluginVersion>$VERSION</MetasiaPluginVersion>|" versions.props
+                task release:set-version PROPERTY=MetasiaPluginVersion VERSION=$VERSION
               shell: bash
 
             - name: Restore & build
-              run: dotnet build -c Release
+              run: task build CONFIG=Release
 
             - name: NuGet login (OIDC to temporary API key)
               uses: NuGet/login@v1
@@ -321,10 +323,12 @@ jobs:
               with:
                   user: ${{ secrets.NUGET_USER }}
 
-            - name: Pack and push
-              run: |
-                dotnet pack Metasia.Editor.Plugin/Metasia.Editor.Plugin.csproj -c Release -o artifacts/packages -p:Version=$VERSION
-                dotnet nuget push ./artifacts/packages/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --skip-duplicate
+            - name: Pack
+              run: task pack:plugin VERSION=$VERSION
+              shell: bash
+
+            - name: Push
+              run: task nuget:push NUGET_API_KEY=${{ steps.nuget-login.outputs.NUGET_API_KEY }}
               shell: bash
 
             - name: Upload package
