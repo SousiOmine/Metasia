@@ -213,5 +213,36 @@ namespace Metasia.Core.Tests.Objects.Clips
             // Assert
             Assert.That(_clipObject.IsActive, Is.False);
         }
+
+        [Test]
+        public void NotifyTimelineDisplayTextChanged_RaisesEvent()
+        {
+            var clip = new NotifyingClip();
+            int eventCount = 0;
+            object? sender = null;
+            clip.TimelineDisplayTextChanged += (s, e) =>
+            {
+                eventCount++;
+                sender = s;
+            };
+
+            clip.Notify();
+
+            Assert.That(eventCount, Is.EqualTo(1));
+            Assert.That(sender, Is.SameAs(clip));
+        }
+
+        private sealed class NotifyingClip : ClipObject
+        {
+            public NotifyingClip()
+                : base("notifying")
+            {
+            }
+
+            public void Notify()
+            {
+                NotifyTimelineDisplayTextChanged();
+            }
+        }
     }
 }

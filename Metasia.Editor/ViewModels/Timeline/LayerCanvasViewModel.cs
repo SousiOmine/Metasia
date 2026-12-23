@@ -250,6 +250,7 @@ namespace Metasia.Editor.ViewModels.Timeline
                 if (clipVM is not null)
                 {
                     ClipsAndBlanks.Remove(clipVM);
+                    clipVM.Dispose();
                 }
             }
 
@@ -290,6 +291,12 @@ namespace Metasia.Editor.ViewModels.Timeline
                         selectionState.SelectionChanged -= OnSelectionChangedWithClipSelection;
                         selectionState.LayerSelectionChanged -= OnLayerSelectionChanged;
                     }
+
+                    foreach (var clip in ClipsAndBlanks)
+                    {
+                        clip.Dispose();
+                    }
+                    ClipsAndBlanks.Clear();
                 }
                 _disposed = true;
             }

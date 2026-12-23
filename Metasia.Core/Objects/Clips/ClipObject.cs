@@ -86,10 +86,27 @@ namespace Metasia.Core.Objects.Clips
         /// タイムライン上のクリップに表示する文字列を返す。
         /// nullまたは空白を返すと、エディタは種類名を表示する。
         /// UIスレッドから頻繁に呼ばれるため、重い処理や待機を伴う処理を行わないこと。
+        /// 戻り値が変わる内部状態の変更の後は<see cref="NotifyTimelineDisplayTextChanged"/>を呼ぶこと。
         /// </summary>
         public virtual string? GetTimelineDisplayText()
         {
             return null;
+        }
+
+        /// <summary>
+        /// タイムラインに表示する文字列が変わったときに発生する。
+        /// クリップの内部状態が変わり<see cref="GetTimelineDisplayText"/>の結果が変わったとき、UIスレッドで発生させる。
+        /// ホストはこのイベントを受けてタイムラインの表示名を更新する。
+        /// </summary>
+        public event EventHandler? TimelineDisplayTextChanged;
+
+        /// <summary>
+        /// タイムラインに表示する文字列が変わったことをホストへ通知する。
+        /// 状態を変更した後にUIスレッドで呼ぶこと。イベントとして<see cref="TimelineDisplayTextChanged"/>が発生する。
+        /// </summary>
+        protected void NotifyTimelineDisplayTextChanged()
+        {
+            TimelineDisplayTextChanged?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>
