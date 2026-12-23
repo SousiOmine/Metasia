@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Text;
 using Metasia.Editor.Plugin.Contract;
 
@@ -17,6 +18,8 @@ try
         "remove" => Remove(args[1..]),
         "contract-update" => ContractUpdate(args[1..]),
         "doctor" => Doctor(),
+        "set-version" => SetVersion(args[1..]),
+        "set-plist-version" => SetPlistVersion(args[1..]),
         _ => Unknown(args[0]),
     };
 }
@@ -34,6 +37,8 @@ static void PrintUsage()
           remove <path>...                            ファイルとディレクトリを削除する
           contract-update [snapshotPath]              プラグイン契約スナップショットを書き出す
           doctor                                      実行環境と任意ツールの有無を表示する
+          set-version <property> <version>            versions.propsの指定プロパティを書き換える
+          set-plist-version <plistPath> <version>     Info.plistのバージョンを書き換える
         """);
 }
 
@@ -122,6 +127,85 @@ static int Doctor()
         Console.WriteLine($"{tool}: {path ?? "見つかりません（関連機能を使う確認のときだけ必要です）"}");
     }
     return 0;
+}
+
+static int SetVersion(string[] args)
+{
+    if (args.Length != 2)
+    {
+        Console.Error.WriteLine("使い方: set-version <property> <version>");
+        return 2;
+    }
+
+    string property = args[0];
+    string version = args[1];
+    string[] allowedProperties =
+    [
+        "MetasiaEditorVersion",
+        "MetasiaCoreVersion",
+        "MetasiaAbstractionsVersion",
+        "MetasiaPluginVersion",
+    ];
+    if (!allowedProperties.Contains(property, StringComparer.Ordinal))
+    {
+        throw new ArgumentException($"未知のバージョンプロパティです: {property}");
+    }
+    if (string.IsNullOrWhiteSpace(version) || version.Any(c => !(char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '+')))
+    {
+        throw new ArgumentException($"バージョンの形式が不正です: {version}");
+    }
+
+    string path = Path.GetFullPath("versions.props");
+    if (!File.Exists(path))
+    {
+        throw new FileNotFoundException("versions.props が見つかりません", path);
+    }
+
+    string text = File.ReadAllText(path);
+    string pattern = $"<{property}>[^<]*</{property}>";
+    if (!Regex.IsMatch(text, pattern))
+    {
+        throw new InvalidOperationException($"{property} が versions.props にありません");
+    }
+
+    text = Regex.Replace(text, pattern, $"<{property}>{version}</{property}>");
+    File.WriteAllText(path, text, new UTF8Encoding(false));
+    Console.WriteLine($"更新: {property}={version}");
+    return 0;
+}
+
+static int SetPlistVersion(string[] args)
+{
+    if (args.Length != 2)
+    {
+        Console.Error.WriteLine("使い方: set-plist-version <plistPath> <version>");
+        return 2;
+    }
+
+    string path = Path.GetFullPath(args[0]);
+    string version = args[1];
+    if (!File.Exists(path))
+    {
+        throw new FileNotFoundException("Info.plist が見つかりません", path);
+    }
+
+    string text = File.ReadAllText(path);
+    text = ReplacePlistString(text, "CFBundleVersion", version);
+    text = ReplacePlistString(text, "CFBundleShortVersionString", version);
+    File.WriteAllText(path, text, new UTF8Encoding(false));
+    Console.WriteLine($"更新: {path} version={version}");
+    return 0;
+}
+
+static string ReplacePlistString(string text, string key, string value)
+{
+    string pattern = $"(<key>\\s*{Regex.Escape(key)}\\s*</key>\\s*<string>)[^<]*(</string>)";
+    if (!Regex.IsMatch(text, pattern))
+    {
+        throw new InvalidOperationException($"Info.plist に {key} が見つかりません");
+    }
+
+    return Regex.Replace(text, pattern, match => match.Groups[1].Value + value + match.Groups[2].Value);
 }
 
 static string? FindOnPath(string tool)
