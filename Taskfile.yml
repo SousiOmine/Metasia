@@ -128,13 +128,13 @@ tasks:
       - dotnet test {{.SOLUTION}} -c {{.CONFIG}} --no-build --nologo --filter "{{.TEST_FILTER}}" --collect:"XPlat Code Coverage" --results-directory TestResults
 
   smoke:
-    desc: 描画サービスのスモークテストを実行する
+    desc: 描画サービスとヘッドレス起動のスモークテストを実行する
     deps:
       - task: build
         vars:
           CONFIG: '{{.CONFIG}}'
     cmds:
-      - dotnet test Metasia.Editor.Tests/Metasia.Editor.Tests.csproj -c {{.CONFIG}} --no-build --nologo --filter "FullyQualifiedName~RenderServiceTests"
+      - dotnet test Metasia.Editor.Tests/Metasia.Editor.Tests.csproj -c {{.CONFIG}} --no-build --nologo --filter "FullyQualifiedName~RenderServiceTests|FullyQualifiedName~HeadlessEditorSmokeTests"
 
   smoke:plugin:
     desc: FFmpegPluginを入れた環境でプラグイン連携を確認する（ffmpeg・ffprobe・プラグインが無ければスキップ）
@@ -262,8 +262,11 @@ tasks:
       - bash scripts/release-preview.sh {{.CLI_ARGS}}
 
   ci:
-    desc: CIで実行する検証（checkをRelease構成で実行）
+    desc: CIで実行する検証（checkとsmokeをRelease構成で実行）
     cmds:
       - task: check
+        vars:
+          CONFIG: Release
+      - task: smoke
         vars:
           CONFIG: Release
