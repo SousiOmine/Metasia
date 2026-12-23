@@ -11,6 +11,16 @@ namespace Metasia.Editor.Models.Projects;
 public class MetasiaProjectFile
 {
     /// <summary>
+    /// 現在のプロジェクトファイル形式のバージョン
+    /// </summary>
+    public const int CurrentFormatVersion = 1;
+
+    /// <summary>
+    /// プロジェクトファイル形式のバージョン。未設定の旧ファイルは1として扱う
+    /// </summary>
+    public int FormatVersion { get; set; } = CurrentFormatVersion;
+
+    /// <summary>
     /// レンダリング対象となるタイムラインのID
     /// </summary>
     public string RootTimelineId { get; set; } = "RootTimeline";

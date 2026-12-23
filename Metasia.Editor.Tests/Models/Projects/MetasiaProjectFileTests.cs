@@ -16,6 +16,7 @@ namespace Metasia.Editor.Tests.Models.Projects
             var projectFile = new MetasiaProjectFile();
 
             // Assert
+            Assert.That(projectFile.FormatVersion, Is.EqualTo(MetasiaProjectFile.CurrentFormatVersion));
             Assert.That(projectFile.RootTimelineId, Is.EqualTo("RootTimeline"));
             Assert.That(projectFile.Framerate, Is.EqualTo(60));
             Assert.That(projectFile.Resolution, Is.Not.Null);
