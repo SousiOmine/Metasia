@@ -37,10 +37,12 @@ macOSであれば`MetasiaEditor.app`、Linuxであれば`Metasia.Editor`を実�
 ソースからビルドして開発する場合は、.NET 10 SDKとTaskを用意します。
 TaskはWindowsなら`winget install Task.Task`、macOSなら`brew install go-task`、LinuxならディストリビューションのパッケージかGitHubのリリースから導入します。
 
+リポジトリをcloneした直後は、リポジトリのルートで`task setup`を実行します。依存パッケージの復元、コミット前フックの有効化、環境確認をまとめて行います。
 リポジトリのルートで`task`を実行するとタスクの一覧が出ます。
 主なタスクは次のとおりです。
 
-- `task doctor`: dotnet、task、ffmpeg、ffprobeの有無を確認する
+- `task setup`: 依存パッケージを復元し、コミット前フックを有効にして環境を確認する
+- `task doctor`: dotnet、task、ffmpeg、ffprobe、コミット前フックの設定を確認する
 - `task build`: ソリューションをビルドする。`task build CONFIG=Release`で構成を変える
 - `task test`: 全テストを実行する
 - `task lint`: コードの整形とアナライザーの指摘がないか確認する
@@ -51,5 +53,5 @@ TaskはWindowsなら`winget install Task.Task`、macOSなら`brew install go-tas
 - `task ci`: `task check`をRelease構成で実行する。GitHub Actionsと同じ手順
 - `task hook:install`: コミット前に`task check`を実行するgit hookを有効にする
 
-`task hook:install`を一度実行すると、C#やプロジェクト設定を変更したコミットの前に`task check`が自動で動きます。
+`task setup`または`task hook:install`を一度実行すると、C#やプロジェクト設定を変更したコミットの前に`task check`が自動で動きます。
 ビルドとテストは`task ci`、個別の確認は上記のタスクから実行できます。

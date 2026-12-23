@@ -27,11 +27,18 @@ tasks:
       - task -l
 
   doctor:
-    desc: ビルド環境を確認する（dotnet、task、ffmpeg、ffprobe）
+    desc: ビルド環境を確認する（dotnet、task、ffmpeg、ffprobe、gitフック）
     cmds:
       - dotnet --version
       - task --version
       - dotnet run --project {{.DEVTOOLS}} -v quiet -p:WarningLevel=0 -- doctor
+
+  setup:
+    desc: 依存を復元し、コミット前フックを有効にして環境確認をする
+    cmds:
+      - task: restore
+      - task: hook:install
+      - task: doctor
 
   restore:
     desc: NuGetパッケージを復元する

@@ -1,4 +1,4 @@
-﻿using Metasia.Core.Objects;
+using Metasia.Core.Objects;
 using SkiaSharp;
 
 namespace Metasia.Core.Project

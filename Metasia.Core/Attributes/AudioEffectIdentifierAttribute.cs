@@ -1,4 +1,4 @@
-﻿namespace Metasia.Core.Attributes;
+namespace Metasia.Core.Attributes;
 
 [AttributeUsage(AttributeTargets.Class)]
 public class AudioEffectIdentifierAttribute : Attribute
