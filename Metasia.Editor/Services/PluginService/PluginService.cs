@@ -34,11 +34,13 @@ namespace Metasia.Editor.Services.PluginService
 {
     public class PluginService : IPluginService
     {
-        public List<IEditorPlugin> EditorPlugins { get; private set; } = [];
+        private readonly List<IEditorPlugin> _editorPlugins = [];
+
+        public IReadOnlyList<IEditorPlugin> EditorPlugins => _editorPlugins.AsReadOnly();
 
         public List<IMediaInputPlugin> MediaInputPlugins { get; private set; } = [];
 
-        public List<IMediaOutputPlugin> MediaOutputPlugins { get; private set; } = [];
+        private readonly List<IMediaOutputPlugin> _mediaOutputPlugins = [];
 
         public IReadOnlyList<PluginTypeInfo> PluginClipTypes => _pluginClipTypes;
         public IReadOnlyList<PluginTypeInfo> PluginVisualEffectTypes => _pluginVisualEffectTypes;
@@ -52,6 +54,7 @@ namespace Metasia.Editor.Services.PluginService
         private readonly List<PluginIdentity> _detectedPlugins = [];
 
         private readonly MediaAccessorRouter _mediaAccessorRouter;
+        private readonly MediaOutputRegistry _mediaOutputRegistry;
         private readonly TypeRegistry _typeRegistry;
         private readonly INotificationService _notificationService;
         private readonly Func<Task<IEnumerable<IEditorPlugin>>> _pluginLoader;
@@ -86,6 +89,7 @@ namespace Metasia.Editor.Services.PluginService
 
         public PluginService(
             MediaAccessorRouter mediaAccessorRouter,
+            MediaOutputRegistry mediaOutputRegistry,
             TypeRegistry typeRegistry,
             ISelectionState selectionState,
             ITimelineViewStateStore timelineViewStateStore,
@@ -106,6 +110,7 @@ namespace Metasia.Editor.Services.PluginService
             Action<IEditorPlugin>? pluginUnloader = null)
         {
             _mediaAccessorRouter = mediaAccessorRouter;
+            _mediaOutputRegistry = mediaOutputRegistry;
             _typeRegistry = typeRegistry;
             _notificationService = notificationService;
             _logger = logger ?? NullLogger<PluginService>.Instance;
@@ -146,7 +151,9 @@ namespace Metasia.Editor.Services.PluginService
 
                     try
                     {
-                        EditorPlugins = (await _pluginLoader().ConfigureAwait(true)).ToList();
+                        var loadedPlugins = (await _pluginLoader().ConfigureAwait(true)).ToList();
+                        _editorPlugins.Clear();
+                        _editorPlugins.AddRange(loadedPlugins);
                     }
                     catch (Exception ex)
                     {
@@ -159,15 +166,24 @@ namespace Metasia.Editor.Services.PluginService
                     try
                     {
                         RegisterMediaInputPlugins();
+                    }
+                    catch (Exception ex)
+                    {
+                        _pluginLoadErrors.Add(new PluginLoadError("registration", "メディア入力プラグインの登録処理に失敗しました。", ex));
+                        _logger.LogError(ex, "メディア入力プラグインの登録処理に失敗しました。");
+                    }
+
+                    try
+                    {
                         RegisterMediaOutputPlugins();
                     }
                     catch (Exception ex)
                     {
-                        _pluginLoadErrors.Add(new PluginLoadError("registration", "プラグインの登録処理に失敗しました。", ex));
-                        _logger.LogError(ex, "プラグインの登録処理に失敗しました。");
+                        _pluginLoadErrors.Add(new PluginLoadError("registration", "メディア出力プラグインの登録処理に失敗しました。", ex));
+                        _logger.LogError(ex, "メディア出力プラグインの登録処理に失敗しました。");
                     }
 
-                    _logger.LogInformation("{PluginCount} 個のプラグインを読み込み、{ErrorCount} 件の問題を検出しました。", EditorPlugins.Count, _pluginLoadErrors.Count);
+                    _logger.LogInformation("{PluginCount} 個のプラグインを読み込み、{ErrorCount} 件の問題を検出しました。", _editorPlugins.Count, _pluginLoadErrors.Count);
 
                     if (_pluginLoadErrors.Count > 0)
                     {
@@ -176,7 +192,7 @@ namespace Metasia.Editor.Services.PluginService
                             $"{_pluginLoadErrors.Count} 件のプラグインの問題を検出しました。詳細はログを確認してください。");
                     }
 
-                    return EditorPlugins;
+                    return _editorPlugins.ToArray();
                 }
                 finally
                 {
@@ -199,7 +215,7 @@ namespace Metasia.Editor.Services.PluginService
                 _settingsService?.CurrentSettings.Plugins?.DisabledPlugins ?? [],
                 StringComparer.Ordinal);
 
-            foreach (var plugin in EditorPlugins)
+            foreach (var plugin in _editorPlugins)
             {
                 PluginIdentity? identity = null;
                 try
@@ -241,7 +257,7 @@ namespace Metasia.Editor.Services.PluginService
 
             foreach (var rejectedPlugin in rejectedPlugins)
             {
-                EditorPlugins.Remove(rejectedPlugin);
+                _editorPlugins.Remove(rejectedPlugin);
                 await SafeDisposePluginAsync(rejectedPlugin).ConfigureAwait(true);
                 UnloadPluginContext(rejectedPlugin);
             }
@@ -253,7 +269,7 @@ namespace Metasia.Editor.Services.PluginService
                 if (disabledPlugins.Contains(entry.Identity.Identifier))
                 {
                     _logger.LogInformation("無効に設定されているためプラグインを読み込みません: {PluginIdentifier}", entry.Identity.Identifier);
-                    EditorPlugins.Remove(entry.Plugin);
+                    _editorPlugins.Remove(entry.Plugin);
                     await SafeDisposePluginAsync(entry.Plugin).ConfigureAwait(true);
                     UnloadPluginContext(entry.Plugin);
                     continue;
@@ -312,7 +328,7 @@ namespace Metasia.Editor.Services.PluginService
                     }
                     if (plugin is IMediaOutputPlugin mediaOutputPlugin)
                     {
-                        MediaOutputPlugins.Add(mediaOutputPlugin);
+                        _mediaOutputPlugins.Add(mediaOutputPlugin);
                     }
 
                     _logger.LogInformation("プラグインを初期化しました: {PluginName} {PluginVersion} {PluginIdentifier}", identity.Name, identity.Version, identity.Identifier);
@@ -346,7 +362,7 @@ namespace Metasia.Editor.Services.PluginService
 
             foreach (var (failedPlugin, identity) in failedPlugins)
             {
-                EditorPlugins.Remove(failedPlugin);
+                _editorPlugins.Remove(failedPlugin);
                 UnregisterPluginTypes(identity);
                 await SafeDisposePluginAsync(failedPlugin).ConfigureAwait(true);
                 UnloadPluginContext(failedPlugin);
@@ -354,7 +370,7 @@ namespace Metasia.Editor.Services.PluginService
 
             foreach (var (timedOutPlugin, identity, initializationTask, initializationCts) in timedOutPlugins)
             {
-                EditorPlugins.Remove(timedOutPlugin);
+                _editorPlugins.Remove(timedOutPlugin);
                 UnregisterPluginTypes(identity);
                 DetachTimedOutPlugin(timedOutPlugin, identity.Identifier, initializationTask, initializationCts);
             }
@@ -447,7 +463,7 @@ namespace Metasia.Editor.Services.PluginService
 
         private async Task UnloadPluginsAsync()
         {
-            foreach (var plugin in EditorPlugins)
+            foreach (var plugin in _editorPlugins)
             {
                 var identifier = plugin.GetType().FullName ?? "unknown";
                 try
@@ -470,9 +486,10 @@ namespace Metasia.Editor.Services.PluginService
                 UnloadPluginContext(plugin);
             }
 
-            EditorPlugins.Clear();
+            _editorPlugins.Clear();
             MediaInputPlugins.Clear();
-            MediaOutputPlugins.Clear();
+            _mediaOutputPlugins.Clear();
+            _mediaOutputRegistry.Clear();
             _pluginClipTypes.Clear();
             _pluginVisualEffectTypes.Clear();
             _pluginAudioEffectTypes.Clear();
@@ -565,7 +582,7 @@ namespace Metasia.Editor.Services.PluginService
 
         private void RegisterPluginTypes()
         {
-            foreach (var plugin in EditorPlugins)
+            foreach (var plugin in _editorPlugins)
             {
                 var identity = plugin.Identity;
                 var seenIdentifiers = new HashSet<string>(StringComparer.Ordinal);
@@ -776,26 +793,50 @@ namespace Metasia.Editor.Services.PluginService
         {
             foreach (var plugin in MediaInputPlugins)
             {
-                var identity = plugin.Identity;
-                try
-                {
-                    _mediaAccessorRouter.RegisterAccessor(identity.Identifier, identity.Name, plugin);
-                }
-                catch (Exception ex)
-                {
-                    RecordPluginError(identity, "メディア入力プラグインの登録に失敗しました。", ex);
-                }
+                TryRegisterMediaPlugin(
+                    plugin,
+                    "メディア入力プラグインの登録に失敗しました。",
+                    identity => _mediaAccessorRouter.RegisterAccessor(identity.Identifier, identity.Name, plugin));
             }
         }
 
         private void RegisterMediaOutputPlugins()
         {
+            foreach (var plugin in _mediaOutputPlugins)
+            {
+                TryRegisterMediaPlugin(
+                    plugin,
+                    "メディア出力プラグインの登録に失敗しました。",
+                    identity => _mediaOutputRegistry.Register(identity.Identifier, plugin));
+            }
+        }
 
+        private void TryRegisterMediaPlugin(IEditorPlugin plugin, string errorMessage, Action<PluginIdentity> register)
+        {
+            PluginIdentity? identity = null;
+            try
+            {
+                identity = plugin.Identity ?? throw new InvalidOperationException("プラグインのIdentityがnullです。");
+                register(identity);
+            }
+            catch (Exception ex)
+            {
+                if (identity is not null)
+                {
+                    RecordPluginError(identity, errorMessage, ex);
+                }
+                else
+                {
+                    string source = plugin.GetType().FullName ?? "unknown";
+                    _logger.LogError(ex, "{Message} プラグイン: {PluginType}", errorMessage, source);
+                    _pluginLoadErrors.Add(new PluginLoadError(source, errorMessage, ex));
+                }
+            }
         }
 
         public IEnumerable<IPluginSettingsProvider> GetSettingsProviders()
         {
-            foreach (var plugin in EditorPlugins)
+            foreach (var plugin in _editorPlugins)
             {
                 if (plugin is IPluginSettingsProvider settingsProvider)
                 {
@@ -806,7 +847,7 @@ namespace Metasia.Editor.Services.PluginService
 
         public IEnumerable<LeftPanePanelDefinition> GetLeftPanePanels()
         {
-            foreach (var plugin in EditorPlugins)
+            foreach (var plugin in _editorPlugins)
             {
                 if (plugin is not ILeftPanePanelProvider panelProvider)
                 {

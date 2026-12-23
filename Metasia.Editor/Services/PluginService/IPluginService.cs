@@ -11,11 +11,9 @@ namespace Metasia.Editor.Services.PluginService
 {
     public interface IPluginService : IAsyncDisposable
     {
-        List<IEditorPlugin> EditorPlugins { get; }
+        IReadOnlyList<IEditorPlugin> EditorPlugins { get; }
 
         List<IMediaInputPlugin> MediaInputPlugins { get; }
-
-        List<IMediaOutputPlugin> MediaOutputPlugins { get; }
 
         IReadOnlyList<PluginTypeInfo> PluginClipTypes { get; }
 

@@ -34,6 +34,94 @@ namespace Metasia.Editor.Tests.Services.PluginService;
 public class PluginServiceTests
 {
     [Test]
+    public async Task LoadPluginsAsync_RegistersMediaOutputPluginAndUnregistersOnDispose()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var outputRegistry = new MediaOutputRegistry();
+        var plugin = new FakeMediaOutputPlugin("plugin.output", "Output Plugin");
+        var service = CreateService(
+            router,
+            new TypeRegistry(),
+            () => Task.FromResult<IEnumerable<IEditorPlugin>>([plugin]),
+            outputRegistry: outputRegistry);
+
+        await service.LoadPluginsAsync();
+
+        Assert.That(outputRegistry.GetRegisteredPlugins(), Is.EqualTo(new IMediaOutputPlugin[] { plugin }));
+
+        await service.DisposeAsync();
+
+        Assert.That(outputRegistry.GetRegisteredPlugins(), Is.Empty);
+    }
+
+    [Test]
+    public async Task LoadPluginsAsync_Reload_ReplacesMediaOutputRegistryEntries()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var outputRegistry = new MediaOutputRegistry();
+        var first = new FakeMediaOutputPlugin("plugin.first", "First");
+        var second = new FakeMediaOutputPlugin("plugin.second", "Second");
+        var loadCount = 0;
+        var service = CreateService(
+            router,
+            new TypeRegistry(),
+            () =>
+            {
+                loadCount++;
+                IEditorPlugin[] plugins = loadCount == 1 ? [first] : [second];
+                return Task.FromResult<IEnumerable<IEditorPlugin>>(plugins);
+            },
+            outputRegistry: outputRegistry);
+
+        await service.LoadPluginsAsync();
+        Assert.That(outputRegistry.GetRegisteredPlugins(), Is.EqualTo(new IMediaOutputPlugin[] { first }));
+
+        await service.LoadPluginsAsync();
+        Assert.That(outputRegistry.GetRegisteredPlugins(), Is.EqualTo(new IMediaOutputPlugin[] { second }));
+    }
+
+    [Test]
+    public async Task LoadPluginsAsync_FailedMediaOutputPlugin_IsNotRegistered()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var outputRegistry = new MediaOutputRegistry();
+        var failing = new ThrowingInitMediaOutputPlugin("plugin.failing", "Failing Plugin");
+        var good = new FakeMediaOutputPlugin("plugin.good", "Good Plugin");
+        var service = CreateService(
+            router,
+            new TypeRegistry(),
+            () => Task.FromResult<IEnumerable<IEditorPlugin>>(new IEditorPlugin[] { failing, good }),
+            outputRegistry: outputRegistry);
+
+        await service.LoadPluginsAsync();
+
+        Assert.That(outputRegistry.GetRegisteredPlugins(), Is.EqualTo(new IMediaOutputPlugin[] { good }));
+    }
+
+    [Test]
+    public async Task DisposeAsync_WhenMediaOutputPluginDisposeThrows_UnregistersPlugin()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var outputRegistry = new MediaOutputRegistry();
+        var plugin = new ThrowingDisposeMediaOutputPlugin("plugin.throwing", "Throwing Plugin");
+        var service = CreateService(
+            router,
+            new TypeRegistry(),
+            () => Task.FromResult<IEnumerable<IEditorPlugin>>([plugin]),
+            outputRegistry: outputRegistry);
+        await service.LoadPluginsAsync();
+        Assert.That(outputRegistry.GetRegisteredPlugins(), Is.EqualTo(new IMediaOutputPlugin[] { plugin }));
+
+        await service.DisposeAsync();
+
+        Assert.That(outputRegistry.GetRegisteredPlugins(), Is.Empty);
+    }
+
+    [Test]
     public void RegisterMediaInputPlugins_DoesNotDuplicateStdInput()
     {
         var settingsService = new FakeSettingsService();
@@ -56,7 +144,7 @@ public class PluginServiceTests
         var router = new MediaAccessorRouter(settingsService);
         var service = CreateService(router, new TypeRegistry());
 
-        service.EditorPlugins.Add(new FakeEditorPlugin("plugin.a", "Plugin A"));
+        AddEditorPlugin(service, new FakeEditorPlugin("plugin.a", "Plugin A"));
 
         var panels = service.GetLeftPanePanels().ToList();
 
@@ -70,8 +158,8 @@ public class PluginServiceTests
         var router = new MediaAccessorRouter(settingsService);
         var service = CreateService(router, new TypeRegistry());
 
-        service.EditorPlugins.Add(new FakePanelPlugin("plugin.a", "Plugin A", "alpha", "beta"));
-        service.EditorPlugins.Add(new FakePanelPlugin("plugin.b", "Plugin B", "main"));
+        AddEditorPlugin(service, new FakePanelPlugin("plugin.a", "Plugin A", "alpha", "beta"));
+        AddEditorPlugin(service, new FakePanelPlugin("plugin.b", "Plugin B", "main"));
 
         var panels = service.GetLeftPanePanels().ToList();
 
@@ -90,8 +178,8 @@ public class PluginServiceTests
         var router = new MediaAccessorRouter(settingsService);
         var service = CreateService(router, new TypeRegistry());
 
-        service.EditorPlugins.Add(new ThrowingPanelPlugin("plugin.a", "Plugin A"));
-        service.EditorPlugins.Add(new FakePanelPlugin("plugin.b", "Plugin B", "main"));
+        AddEditorPlugin(service, new ThrowingPanelPlugin("plugin.a", "Plugin A"));
+        AddEditorPlugin(service, new FakePanelPlugin("plugin.b", "Plugin B", "main"));
 
         var panels = service.GetLeftPanePanels().ToList();
 
@@ -111,7 +199,7 @@ public class PluginServiceTests
         registry.Register("metasia/core", nameof(Metasia.Core.Objects.Clips.Text), typeof(Metasia.Core.Objects.Clips.Text));
         var service = CreateService(router, registry);
 
-        service.EditorPlugins.Add(new ConflictingClipPlugin());
+        AddEditorPlugin(service, new ConflictingClipPlugin());
 
         InvokePrivateRegisterPluginTypes(service);
 
@@ -127,7 +215,7 @@ public class PluginServiceTests
         var router = new MediaAccessorRouter(settingsService);
         var service = CreateService(router, new TypeRegistry());
 
-        service.EditorPlugins.Add(new NoDefaultConstructorClipPlugin());
+        AddEditorPlugin(service, new NoDefaultConstructorClipPlugin());
 
         InvokePrivateRegisterPluginTypes(service);
 
@@ -141,7 +229,7 @@ public class PluginServiceTests
         var router = new MediaAccessorRouter(settingsService);
         var service = CreateService(router, new TypeRegistry());
 
-        service.EditorPlugins.Add(new InvalidIdentifierClipPlugin());
+        AddEditorPlugin(service, new InvalidIdentifierClipPlugin());
 
         InvokePrivateRegisterPluginTypes(service);
 
@@ -304,7 +392,8 @@ public class PluginServiceTests
         TimeSpan? pluginInitializationTimeout = null,
         IProjectState? projectState = null,
         ISettingsService? settingsService = null,
-        Action<IEditorPlugin>? pluginUnloader = null)
+        Action<IEditorPlugin>? pluginUnloader = null,
+        MediaOutputRegistry? outputRegistry = null)
     {
         projectState ??= new ProjectState();
         var editCommandManager = new EditCommandManager(projectState);
@@ -313,6 +402,7 @@ public class PluginServiceTests
         var editingService = new EditingService(editCommandManager, projectState, registry);
         return new EditorPluginService(
             router,
+            outputRegistry ?? new MediaOutputRegistry(),
             registry,
             selectionState,
             new TimelineViewStateStore(),
@@ -333,6 +423,14 @@ public class PluginServiceTests
             pluginInitializationTimeout: pluginInitializationTimeout,
             settingsService: settingsService,
             pluginUnloader: pluginUnloader);
+    }
+
+    private static void AddEditorPlugin(EditorPluginService service, IEditorPlugin plugin)
+    {
+        var field = typeof(EditorPluginService).GetField("_editorPlugins", BindingFlags.Instance | BindingFlags.NonPublic);
+
+        Assert.That(field, Is.Not.Null);
+        ((List<IEditorPlugin>)field!.GetValue(service)!).Add(plugin);
     }
 
     private static void InvokePrivateRegisterMediaInputPlugins(EditorPluginService service)
@@ -1024,6 +1122,63 @@ public class PluginServiceTests
             yield return new LeftPanePanelDefinition("first", "First", static () => new TextBlock());
 
             throw new InvalidOperationException("boom");
+        }
+    }
+
+    private class FakeMediaOutputPlugin : FakeEditorPlugin, IMediaOutputPlugin
+    {
+        public FakeMediaOutputPlugin(string id, string name)
+            : base(id, name)
+        {
+        }
+
+        public string Name => Identity.Name;
+
+        public string[] SupportedExtensions => ["*.mp4"];
+
+        public IMediaOutputSettings CreateSettings()
+        {
+            return new FakeMediaOutputSettings();
+        }
+
+        public Control? CreateSettingsView(IMediaOutputSettings settings)
+        {
+            return null;
+        }
+
+        public IMediaOutputSession CreateSession(IMediaOutputSettings settings)
+        {
+            throw new NotSupportedException();
+        }
+    }
+
+    private sealed class FakeMediaOutputSettings : IMediaOutputSettings
+    {
+    }
+
+    private sealed class ThrowingInitMediaOutputPlugin : FakeMediaOutputPlugin
+    {
+        public ThrowingInitMediaOutputPlugin(string id, string name)
+            : base(id, name)
+        {
+        }
+
+        public override ValueTask InitializeAsync(IEditorHostContext hostContext, CancellationToken cancellationToken)
+        {
+            throw new InvalidOperationException("initialization failed");
+        }
+    }
+
+    private sealed class ThrowingDisposeMediaOutputPlugin : FakeMediaOutputPlugin
+    {
+        public ThrowingDisposeMediaOutputPlugin(string id, string name)
+            : base(id, name)
+        {
+        }
+
+        public override ValueTask DisposeAsync()
+        {
+            throw new InvalidOperationException("dispose failed");
         }
     }
 

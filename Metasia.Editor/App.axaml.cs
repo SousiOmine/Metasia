@@ -187,6 +187,7 @@ namespace Metasia.Editor
             services.AddSingleton<IClipboardService, ClipboardService>();
 
             services.AddSingleton<MediaAccessorRouter>();
+            services.AddSingleton<MediaOutputRegistry>();
             services.AddSingleton<IPluginService, PluginService>();
             services.AddSingleton<IFontCatalogService, FontCatalogService>();
             services.AddSingleton<IAudioPlaybackService, AudioPlaybackService>();
