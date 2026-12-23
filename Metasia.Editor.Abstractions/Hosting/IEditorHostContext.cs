@@ -40,4 +40,12 @@ public interface IEditorHostContext
     ITypeCatalog TypeCatalog { get; }
 
     IRenderService RenderService { get; }
+
+    /// <summary>
+    /// このプラグイン専用のデータディレクトリのフルパス。
+    /// プラグイン識別子ごとに分かれ、ホストが作成とパスの検証を行って存在を保証する。
+    /// 初期化中の専用スレッドを含む任意のスレッドから参照できる。
+    /// プラグインが設定やキャッシュを保存するときは、固定パスを組み立てずにこのディレクトリを使う。
+    /// </summary>
+    string PluginDataDirectory { get; }
 }

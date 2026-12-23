@@ -18,6 +18,14 @@ public interface IProjectService
     ProjectInfo? ProjectInfo { get; }
 
     /// <summary>
+    /// 現在開いているプロジェクトのプロジェクトファイルがあるディレクトリのフルパス。
+    /// プロジェクトが開かれていない場合と、プロジェクトファイルが未保存で保存先が決まっていない場合はnull。
+    /// このパスは読み取り専用として扱い、プラグインがファイルを作成・変更する目的に使わないこと。
+    /// 保存先は操作で変わるため、取得した値は呼び出し時点のものとして扱う。
+    /// </summary>
+    string? ProjectDirectory { get; }
+
+    /// <summary>
     /// 現在開いているプロジェクトに含まれるタイムラインの一覧。プロジェクトが開かれていない場合は空。
     /// </summary>
     IReadOnlyList<TimelineObject> Timelines { get; }

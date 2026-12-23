@@ -490,6 +490,7 @@ PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.A
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.States.ITimelineViewStateStore|TimelineViewStateStore|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Timelines.ITimelineService|TimelineService|get|none
 PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|Metasia.Editor.Abstractions.Types.ITypeCatalog|TypeCatalog|get|none
+PROPERTY|Metasia.Editor.Abstractions.Hosting.IEditorHostContext|System.String|PluginDataDirectory|get|none
 TYPE|Metasia.Editor.Abstractions.Logging.IPluginLogger|base=none|interfaces=
 METHOD|Metasia.Editor.Abstractions.Logging.IPluginLogger|public|System.Void|Debug(System.String message)
 METHOD|Metasia.Editor.Abstractions.Logging.IPluginLogger|public|System.Void|Error(System.String message,System.Exception exception)
@@ -536,6 +537,7 @@ EVENT|Metasia.Editor.Abstractions.Projects.IProjectService|System.EventHandler`1
 PROPERTY|Metasia.Editor.Abstractions.Projects.IProjectService|Metasia.Core.Objects.TimelineObject|CurrentTimeline|get|none
 PROPERTY|Metasia.Editor.Abstractions.Projects.IProjectService|Metasia.Core.Project.ProjectInfo|ProjectInfo|get|none
 PROPERTY|Metasia.Editor.Abstractions.Projects.IProjectService|System.Collections.Generic.IReadOnlyList`1<Metasia.Core.Objects.TimelineObject>|Timelines|get|none
+PROPERTY|Metasia.Editor.Abstractions.Projects.IProjectService|System.String|ProjectDirectory|get|none
 TYPE|Metasia.Editor.Abstractions.Projects.NewProjectOptions|base=System.Object|interfaces=
 CTOR|Metasia.Editor.Abstractions.Projects.NewProjectOptions|public()
 FIELD|Metasia.Editor.Abstractions.Projects.NewProjectOptions|public|System.Int32|MaxAudioSamplingRate
