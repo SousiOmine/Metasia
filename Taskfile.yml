@@ -9,6 +9,7 @@ vars:
   VERSION: '{{.VERSION | default ""}}'
   PROPERTY: '{{.PROPERTY | default ""}}'
   NUGET_API_KEY: '{{.NUGET_API_KEY | default ""}}'
+  TEST_FILTER: '{{.TEST_FILTER | default "TestCategory!=PluginSmoke"}}'
   RID: '{{if eq OS "windows"}}win-x64{{else if eq OS "darwin"}}osx-arm64{{else}}linux-x64{{end}}'
   SOLUTION: Metasia.sln
   OUTPUT_DIR: output
@@ -84,13 +85,13 @@ tasks:
       - git config core.hooksPath .githooks
 
   test:
-    desc: 全テストを実行する（CONFIG=Debug|Release、追加引数は -- のあとへ）
+    desc: 全テストを実行する（CONFIG=Debug|Release、絞り込みは TEST_FILTER=...、追加引数は -- のあとへ）
     deps:
       - task: build
         vars:
           CONFIG: '{{.CONFIG}}'
     cmds:
-      - dotnet test {{.SOLUTION}} -c {{.CONFIG}} --no-build --nologo {{.CLI_ARGS}}
+      - dotnet test {{.SOLUTION}} -c {{.CONFIG}} --no-build --nologo --filter "{{.TEST_FILTER}}" {{.CLI_ARGS}}
 
   test:core:
     desc: Metasia.Core.Testsを実行する
@@ -102,13 +103,13 @@ tasks:
       - dotnet test Metasia.Core.Tests/Metasia.Core.Tests.csproj -c {{.CONFIG}} --no-build --nologo {{.CLI_ARGS}}
 
   test:editor:
-    desc: Metasia.Editor.Testsを実行する
+    desc: Metasia.Editor.Testsを実行する（絞り込みは TEST_FILTER=...）
     deps:
       - task: build
         vars:
           CONFIG: '{{.CONFIG}}'
     cmds:
-      - dotnet test Metasia.Editor.Tests/Metasia.Editor.Tests.csproj -c {{.CONFIG}} --no-build --nologo {{.CLI_ARGS}}
+      - dotnet test Metasia.Editor.Tests/Metasia.Editor.Tests.csproj -c {{.CONFIG}} --no-build --nologo --filter "{{.TEST_FILTER}}" {{.CLI_ARGS}}
 
   test:coverage:
     desc: 全テストを実行してカバレッジをTestResultsへ出す
@@ -117,7 +118,7 @@ tasks:
         vars:
           CONFIG: '{{.CONFIG}}'
     cmds:
-      - dotnet test {{.SOLUTION}} -c {{.CONFIG}} --no-build --nologo --collect:"XPlat Code Coverage" --results-directory TestResults
+      - dotnet test {{.SOLUTION}} -c {{.CONFIG}} --no-build --nologo --filter "{{.TEST_FILTER}}" --collect:"XPlat Code Coverage" --results-directory TestResults
 
   smoke:
     desc: 描画サービスのスモークテストを実行する
@@ -127,6 +128,15 @@ tasks:
           CONFIG: '{{.CONFIG}}'
     cmds:
       - dotnet test Metasia.Editor.Tests/Metasia.Editor.Tests.csproj -c {{.CONFIG}} --no-build --nologo --filter "FullyQualifiedName~RenderServiceTests"
+
+  smoke:plugin:
+    desc: FFmpegPluginを入れた環境でプラグイン連携を確認する（ffmpeg・ffprobe・プラグインが無ければスキップ）
+    deps:
+      - task: build
+        vars:
+          CONFIG: '{{.CONFIG}}'
+    cmds:
+      - dotnet test Metasia.Editor.Tests/Metasia.Editor.Tests.csproj -c {{.CONFIG}} --no-build --nologo --filter "TestCategory=PluginSmoke" --logger "console;verbosity=normal"
 
   contract:update:
     desc: プラグイン契約スナップショットを現在の公開シグネチャで更新する

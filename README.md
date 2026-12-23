@@ -46,6 +46,7 @@ TaskはWindowsなら`winget install Task.Task`、macOSなら`brew install go-tas
 - `task lint`: コードの整形とアナライザーの指摘がないか確認する
 - `task check`: ビルド、lint、全テストを順に実行する
 - `task run -- <プロジェクトファイル>`: エディタを起動する
+- `task smoke:plugin`: FFmpegPluginとffmpeg、ffprobeが配置された環境で、テスト用プロジェクトを生成して短く書き出し、出力ファイルの存在・解像度・長さを確認する。どれかが見つからない場合は理由を表示してスキップする。見つかるのにプラグインを読み込めない場合やツールを実行できない場合は失敗する。`task ci`では実行しない。CIで実行する場合はubuntuなら`sudo apt-get install -y ffmpeg`、Windowsなら`choco install ffmpeg`、macOSなら`brew install ffmpeg`でffmpegとffprobeを導入し、`task smoke:plugin`を呼ぶジョブを追加する
 - `task package`: ホストOS向けの配布zipをdistへ作る
 - `task ci`: `task check`をRelease構成で実行する。GitHub Actionsと同じ手順
 - `task hook:install`: コミット前に`task check`を実行するgit hookを有効にする
