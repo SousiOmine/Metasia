@@ -25,5 +25,12 @@ namespace Metasia.Editor.Models.Settings
         /// </summary>
         [JsonPropertyName("maxConcurrentEncodes")]
         public int MaxConcurrentEncodes { get; set; } = 2;
+
+        /// <summary>
+        /// 左ペインのパネルの並び順。LeftPanePanelDefinition.Idを先頭から並べる。
+        /// ここに無いパネルは既定の順で末尾に追加する。
+        /// </summary>
+        [JsonPropertyName("leftPanePanelOrder")]
+        public List<string> LeftPanePanelOrder { get; set; } = [];
     }
 }
