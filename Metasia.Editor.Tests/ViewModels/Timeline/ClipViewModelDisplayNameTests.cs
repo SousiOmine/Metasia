@@ -110,6 +110,54 @@ public class ClipViewModelDisplayNameTests
         Assert.That(clipViewModel.DisplayName, Is.EqualTo("テキスト"));
     }
 
+    [Test]
+    public void DisplayName_UpdatesWhenClipNotifiesTimelineDisplayTextChanged()
+    {
+        var clip = new CustomDisplayClip { DisplayText = "初期の表示" };
+        var clipViewModel = CreateClipViewModel(clip, out _);
+        var changedProperties = new List<string?>();
+        clipViewModel.PropertyChanged += (_, e) => changedProperties.Add(e.PropertyName);
+
+        clip.UpdateDisplayText("内部状態の変更");
+
+        Assert.That(clipViewModel.DisplayName, Is.EqualTo("内部状態の変更"));
+        Assert.That(changedProperties, Does.Contain(nameof(ClipViewModel.DisplayName)));
+    }
+
+    [Test]
+    public void DisplayName_UpdatesWhenTextContentsChangedDirectly()
+    {
+        var clip = new Text { Contents = "初期の表示" };
+        var clipViewModel = CreateClipViewModel(clip, out _);
+
+        clip.Contents = "直接変更した表示";
+
+        Assert.That(clipViewModel.DisplayName, Is.EqualTo("直接変更した表示"));
+    }
+
+    [Test]
+    public void DisplayName_FallsBackToTypeNameWhenNotifiedDisplayTextBecomesEmpty()
+    {
+        var clip = new CustomDisplayClip { DisplayText = "初期の表示" };
+        var clipViewModel = CreateClipViewModel(clip, out _);
+
+        clip.UpdateDisplayText("");
+
+        Assert.That(clipViewModel.DisplayName, Is.EqualTo("Custom Display Clip"));
+    }
+
+    [Test]
+    public void DisplayName_DoesNotUpdateAfterDispose()
+    {
+        var clip = new CustomDisplayClip { DisplayText = "初期の表示" };
+        var clipViewModel = CreateClipViewModel(clip, out _);
+
+        clipViewModel.Dispose();
+        clip.UpdateDisplayText("破棄後の変更");
+
+        Assert.That(clipViewModel.DisplayName, Is.EqualTo("初期の表示"));
+    }
+
     private static ClipViewModel CreateClipViewModel(ClipObject clip, out EditingService editingService)
     {
         var timeline = new TimelineObject();
@@ -162,8 +210,20 @@ public class ClipViewModelDisplayNameTests
 
     private sealed class CustomDisplayClip : ClipObject
     {
+        private string _displayText = string.Empty;
+
         [EditableProperty("DisplayText")]
-        public string DisplayText { get; set; } = string.Empty;
+        public string DisplayText
+        {
+            get => _displayText;
+            set => _displayText = value;
+        }
+
+        public void UpdateDisplayText(string value)
+        {
+            _displayText = value;
+            NotifyTimelineDisplayTextChanged();
+        }
 
         public override string? GetTimelineDisplayText()
         {

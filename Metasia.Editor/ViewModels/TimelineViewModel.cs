@@ -442,6 +442,12 @@ namespace Metasia.Editor.ViewModels
                 _editingService.Redone -= OnEditAppliedForControl;
                 _projectState.TimelineChanged -= OnTimelineChangedForWidth;
                 _projectState.ProjectSettingsChanged -= OnProjectSettingsChanged;
+
+                foreach (var layerCanvas in LayerCanvas)
+                {
+                    layerCanvas.Dispose();
+                }
+                LayerCanvas.Clear();
             }
 
             base.Dispose(disposing);

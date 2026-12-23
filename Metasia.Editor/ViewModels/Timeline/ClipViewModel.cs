@@ -4,6 +4,7 @@ using Metasia.Editor.Models.EditCommands;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
 using Metasia.Core.Objects.Parameters;
@@ -174,6 +175,10 @@ namespace Metasia.Editor.ViewModels.Timeline
             _editingService.Undone += OnTimelineStructureOrPreviewChanged;
             _editingService.Redone += OnTimelineStructureOrPreviewChanged;
             _projectState.TimelineChanged += OnProjectTimelineChanged;
+            if (_hasCustomTimelineDisplayText)
+            {
+                TargetObject.TimelineDisplayTextChanged += OnTimelineDisplayTextChanged;
+            }
         }
 
         private async Task ChangeLengthAsync()
@@ -526,6 +531,10 @@ namespace Metasia.Editor.ViewModels.Timeline
                 _editingService.Redone -= OnTimelineStructureOrPreviewChanged;
                 _projectState.TimelineChanged -= OnProjectTimelineChanged;
                 _timelineViewState.Frame_Per_DIP_Changed -= OnFramePerDipChanged;
+                if (_hasCustomTimelineDisplayText)
+                {
+                    TargetObject.TimelineDisplayTextChanged -= OnTimelineDisplayTextChanged;
+                }
             }
 
             base.Dispose(disposing);
@@ -546,6 +555,17 @@ namespace Metasia.Editor.ViewModels.Timeline
         {
             RefreshMidpointMarkers();
             RefreshDisplayName();
+        }
+
+        private void OnTimelineDisplayTextChanged(object? sender, EventArgs e)
+        {
+            if (Application.Current is null || Dispatcher.UIThread.CheckAccess())
+            {
+                RefreshDisplayName();
+                return;
+            }
+
+            Dispatcher.UIThread.Post(RefreshDisplayName);
         }
 
         private void RefreshDisplayName()

@@ -95,9 +95,11 @@ PROPERTY|Metasia.Core.Objects.AudioEffects.AudioEffectBase|System.String|Id|get|
 TYPE|Metasia.Core.Objects.Clips.ClipObject|base=System.Object|interfaces=Metasia.Core.Objects.IMetasiaObject
 CTOR|Metasia.Core.Objects.Clips.ClipObject|public()
 CTOR|Metasia.Core.Objects.Clips.ClipObject|public(System.String id)
+EVENT|Metasia.Core.Objects.Clips.ClipObject|System.EventHandler|TimelineDisplayTextChanged
 FIELD|Metasia.Core.Objects.Clips.ClipObject|public|System.Int32|EndFrame
 FIELD|Metasia.Core.Objects.Clips.ClipObject|public|System.Int32|StartFrame
 METHOD|Metasia.Core.Objects.Clips.ClipObject|protected|Metasia.Core.Objects.Clips.ClipObject|CreateCopy()
+METHOD|Metasia.Core.Objects.Clips.ClipObject|protected|System.Void|NotifyTimelineDisplayTextChanged()
 METHOD|Metasia.Core.Objects.Clips.ClipObject|public|System.Boolean|IsExistFromFrame(System.Int32 frame)
 METHOD|Metasia.Core.Objects.Clips.ClipObject|public|System.String|GetTimelineDisplayText()
 METHOD|Metasia.Core.Objects.Clips.ClipObject|public|System.ValueTuple`2<Metasia.Core.Objects.Clips.ClipObject,Metasia.Core.Objects.Clips.ClipObject>|SplitAtFrame(System.Int32 splitFrame,Metasia.Core.Objects.SplitContext context)

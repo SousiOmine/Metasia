@@ -52,7 +52,20 @@ namespace Metasia.Core.Objects.Clips
         public MetaEnumParam TextAlign { get; set; } = new MetaEnumParam("Left", "Center", "Right");
 
         [EditableProperty("TextContents", DisplayKey = "property.text.contents", FallbackText = "テキスト内容")]
-        public string Contents { get; set; } = string.Empty;
+        public string Contents
+        {
+            get => _contents;
+            set
+            {
+                if (_contents == value)
+                {
+                    return;
+                }
+
+                _contents = value;
+                NotifyTimelineDisplayTextChanged();
+            }
+        }
 
         [EditableProperty("TextSize", DisplayKey = "property.text.size", FallbackText = "文字サイズ")]
         [ValueRange(0, 2000, 0, 500)]
@@ -80,6 +93,7 @@ namespace Metasia.Core.Objects.Clips
 
         private SKTypeface? _typeface;
         private MetaFontParam _font = MetaFontParam.Default;
+        private string _contents = string.Empty;
 
         public Text(string id) : base(id)
         {
