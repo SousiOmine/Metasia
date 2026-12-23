@@ -11,22 +11,28 @@ if(StartValue == EndValue) return StartValue;
 StartValue + (EndValue - StartValue) * (NowFrame - StartFrame) / (EndFrame - StartFrame)
 """;
 
-    private Engine jsEngine = new Engine(opts => opts
+    private readonly Engine jsEngine = new Engine(opts => opts
         .MaxStatements(10000)
         .LimitRecursion(10000)
         .TimeoutInterval(TimeSpan.FromMilliseconds(100))
     );
 
+    private readonly object jsEngineLock = new();
+
     public override double Calculate(double startValue, double endValue, int nowFrame, int startFrame, int endFrame)
     {
-        jsEngine.SetValue("StartValue", startValue)
-            .SetValue("EndValue", endValue)
-            .SetValue("NowFrame", nowFrame)
-            .SetValue("StartFrame", startFrame)
-            .SetValue("EndFrame", endFrame);
         try
         {
-            double midValue = jsEngine.Evaluate(JSLogic).AsNumber();
+            double midValue;
+            lock (jsEngineLock)
+            {
+                jsEngine.SetValue("StartValue", startValue)
+                    .SetValue("EndValue", endValue)
+                    .SetValue("NowFrame", nowFrame)
+                    .SetValue("StartFrame", startFrame)
+                    .SetValue("EndFrame", endFrame);
+                midValue = jsEngine.Evaluate(JSLogic).AsNumber();
+            }
             return midValue;
         }
         catch (Exception e)
