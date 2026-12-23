@@ -57,7 +57,7 @@ Avaloniaを参照するプラグインは、ホストと同じmajor版のAvaloni
 
 `IClipTypeProvider`、`IVisualEffectTypeProvider`、`IAudioEffectTypeProvider` は `IEditorPlugin` を継承します。返す型は対応する基底型の派生型で、識別子属性を持ち、公開の引数なしコンストラクターが必要です。型一覧の取得は `InitializeAsync` より前に行われるため、初期化処理の結果に依存させないでください。
 
-`IPluginSettingsProvider` と `ILeftPanePanelProvider` は `IEditorPlugin` を継承しません。プラグインのクラスに追加で実装します。`CreateSettingsWindow` は呼ばれるたびに新しい `Window` を返し、UIスレッドから呼ばれる前提です。`GetLeftPanePanels` が返す `LeftPanePanelDefinition` の `CreateView` は、タブを初めて開いたときにUIスレッドで最大1回呼ばれます。返した `Control` はタブの表示中に再利用されます。例外を投げた場合はホストがログへ記録し、タブ内にエラーを表示します。ホストサービスのイベントはコントロールの破棄時に解除します。
+`IPluginSettingsProvider` と `ILeftPanePanelProvider` は `IEditorPlugin` を継承しません。プラグインのクラスに追加で実装します。`CreateSettingsWindow` は呼ばれるたびに新しい `Window` を返し、UIスレッドから呼ばれる前提です。`GetLeftPanePanels` が返す `LeftPanePanelDefinition` の `CreateView` は、タブを初めて開いたときにUIスレッドで最大1回呼ばれます。返した `Control` はタブの表示中に再利用されます。例外を投げた場合はホストがログへ記録し、タブ内にエラーを表示します。コントロールが `IDisposable` を実装している場合、ホストはタブの破棄時に `Dispose` を呼びます。ホストサービスのイベントはコントロールの破棄時に解除します。
 
 ### メディア入出力プラグイン
 
@@ -229,7 +229,7 @@ Avaloniaを参照するプラグインは、ホストと同じmajor版のAvaloni
 | `MetaNumberParam<T>`、`MetaDoubleParam`、`MetaIntParam`、`MetaEnumParam`、`MetaFontParam`、`ColorRgb8` | 編集可能なパラメータ型 |
 | `IInterpolationLogic`、`InterpolationLogicBase`、`CoordPoint` | 数値の補間ロジックと座標点 |
 
-`ClipObject` は `GetTimelineDisplayText()` をオーバーライドすると、タイムライン上の表示名を返せます。nullまたは空白を返した場合は、ホストが種類名を表示します。内部状態が変わって表示名が変わるときは `NotifyTimelineDisplayTextChanged()` をUIスレッドで呼びます。文字列は改行を空白へ置き換えて前後の空白を除いた形で表示されます。
+`ClipObject` は `GetTimelineDisplayText()` をオーバーライドすると、タイムライン上の表示名を返せます。nullまたは空白を返した場合は、ホストが `ClipTypeIdentifierAttribute` の `DisplayKey` のリソース、`FallbackText`、`Identifier` の順に解決した表示名を表示します。内部状態が変わって表示名が変わるときは `NotifyTimelineDisplayTextChanged()` をUIスレッドで呼びます。文字列は改行を空白へ置き換えて前後の空白を除いた形で表示されます。
 
 クリップ、視覚エフェクト、音声エフェクトの型は、プロジェクトファイルへ保存できる必要があります。条件と例は [プラグインのクリップ型とXMLシリアライズ](plugin-clip-serialization.md) を参照してください。
 

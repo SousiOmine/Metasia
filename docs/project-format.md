@@ -24,7 +24,7 @@ Metasiaのプロジェクトファイルの拡張子は `.mtpj` です。中身�
 | `FormatVersion` | int | `1` | プロジェクトファイル形式の版 |
 | `RootTimelineId` | string | `"RootTimeline"` | ルートとして扱うタイムラインのId |
 | `Framerate` | int | 60 | フレームレート |
-| `Resolution` | object | 1920x1080 | `Width` と `Height` を持つ動画解像度 |
+| `Resolution` | `VideoResolution` | 1920x1080 | `Width` と `Height` を持つ動画解像度 |
 | `AudioSamplingRate` | int | 44100 | 音声のサンプリングレート |
 | `AudioChannels` | int | 2 | 音声のチャンネル数。1、2、6のいずれか |
 | `AudioChannelLayout` | string? | null | `Mono`、`Stereo`、`Surround5_1` のいずれか。未設定なら `AudioChannels` から決める |
@@ -37,7 +37,7 @@ Metasiaのプロジェクトファイルの拡張子は `.mtpj` です。中身�
 
 `TimelineObject` を `Metasia.Core.Xml.MetasiaObjectXmlSerializer` でXMLにしたものです。レイヤー、クリップ、視覚エフェクト、音声エフェクトのインスタンスを、型の識別情報とプロパティの値として保持します。
 
-XMLにはホストが `typeId` と `typeKind` 属性を付けます。`typeId` は組み込み型なら `metasia/core:Text` のような形式、プラグイン型なら `<プラグイン識別子>:<型識別子>` です。`typeKind` は `Clip`、`VisualEffect`、`AudioEffect` のいずれかです。クリップの要素は基底型の `ClipObject` で、派生型は `xsi:type` 属性にクラス名が入ります。読み込み時は登録済みの型と `xsi:type` から実体を決め、`typeId` が未登録なら未知の型として扱います。プラグインが登録する型の型識別子は `ClipTypeIdentifierAttribute` などの属性と型識別子で対応付けます。
+XMLにはホストが `typeId` を付けます。クリップと視覚エフェクト、音声エフェクトには `typeKind` も付きます。`typeId` は組み込み型なら `metasia/core:Text` のような形式、プラグイン型なら `<プラグイン識別子>:<型識別子>` です。`typeKind` は `Clip`、`VisualEffect`、`AudioEffect` のいずれかです。クリップの要素は基底型の `ClipObject` で、派生型は `xsi:type` 属性にクラス名が入ります。読み込み時は登録済みの型と `xsi:type` から実体を決め、`typeId` が未登録なら未知の型として扱います。プラグインが登録する型は、`ClipTypeIdentifierAttribute` などの属性の `Identifier` とプラグイン識別子を組み合わせた型IDで対応付けます。
 
 プラグインが入っていない環境で、未知のプラグイン型を含むプロジェクトを読み込むと、クリップやエフェクトは `UnknownClipObject`、`UnknownVisualEffect`、`UnknownAudioEffect` として保持されます。プラグインを入れて再度開くと元の型として読み込まれます。
 

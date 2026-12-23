@@ -60,7 +60,7 @@ Linuxでは `~/.config/Metasia/Plugins`、macOSでは `~/Library/Application Sup
 
 ### 表示名の変更通知
 
-クリップのタイムライン表示名は `ClipObject.GetTimelineDisplayText()` が返します。プラグインのクリップが内部状態を変えて表示名が変わるときは、状態を変更した後に `NotifyTimelineDisplayTextChanged()` をUIスレッドで呼びます。ホストが `TimelineDisplayTextChanged` を受けて、タイムラインの表示名を再計算します。
+クリップのタイムライン表示名は `ClipObject.GetTimelineDisplayText()` が返します。nullまたは空白を返した場合は、`ClipTypeIdentifierAttribute` の `DisplayKey` のリソース、`FallbackText`、`Identifier` の順に解決した表示名をホストが表示します。プラグインのクリップが内部状態を変えて表示名が変わるときは、状態を変更した後に `NotifyTimelineDisplayTextChanged()` をUIスレッドで呼びます。ホストが `TimelineDisplayTextChanged` を受けて、タイムラインの表示名を再計算します。
 
 ### プラグイン用のデータディレクトリ
 
@@ -82,7 +82,7 @@ Linuxでは `~/.config/Metasia/Plugins`、macOSでは `~/Library/Application Sup
 
 クリップ型とエフェクト型は、公開の引数なしコンストラクターを持ち、プロジェクトファイルへ保存できる形である必要があります。条件は [プラグインのクリップ型とXMLシリアライズ](plugin-clip-serialization.md) にまとめています。
 
-左ペインのパネルの `CreateView` は、タブを初めて開いたときにUIスレッドで最大1回呼ばれます。返した `Control` は繰り返し使われるため、パネルの状態はコントロール側に保持します。ホストサービスのイベントを購読した場合は、コントロールを破棄するときに解除します。
+左ペインのパネルの `CreateView` は、タブを初めて開いたときにUIスレッドで最大1回呼ばれます。返した `Control` は繰り返し使われるため、パネルの状態はコントロール側に保持します。コントロールが `IDisposable` を実装している場合、ホストはタブの破棄時に `Dispose` を呼びます。ホストサービスのイベントを購読した場合は、コントロールを破棄するときに解除します。
 
 ## API版の互換性
 
