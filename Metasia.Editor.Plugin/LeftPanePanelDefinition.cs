@@ -3,8 +3,20 @@ using Avalonia.Media;
 
 namespace Metasia.Editor.Plugin;
 
+/// <summary>
+/// 左ペインのタブとして表示するパネルの定義。
+/// プラグインは<see cref="ILeftPanePanelProvider.GetLeftPanePanels"/>からこの定義を返す。
+/// </summary>
 public sealed class LeftPanePanelDefinition
 {
+    /// <summary>
+    /// パネルの定義を作成する。
+    /// </summary>
+    /// <param name="id">パネルを識別するID。<see cref="ILeftPanePanelProvider.GetLeftPanePanels"/>が返す複数の定義の間で一意にすること。並び順の設定にはこのIDが保存されるため、変更すると保存済みの並び順を引き継げない。</param>
+    /// <param name="title">パネルの名前。アイコンを省略したときは、この文字列の先頭1文字を大文字化してタブに表示する。<paramref name="tooltip"/>を省略した場合はツールチップにも使われる。</param>
+    /// <param name="createView">タブを初めて開いたときにパネルの内容を生成する処理。呼び出し条件は<see cref="CreateView"/>に記載する。</param>
+    /// <param name="tooltip">タブに表示するツールチップ。nullまたは空白の場合は<paramref name="title"/>と同じ文字列になる。</param>
+    /// <param name="icon">タブに表示するアイコン。省略した場合は<paramref name="title"/>の先頭1文字を大文字化して表示する。</param>
     public LeftPanePanelDefinition(
         string id,
         string title,
@@ -31,5 +43,16 @@ public sealed class LeftPanePanelDefinition
 
     public Geometry? Icon { get; }
 
+    /// <summary>
+    /// タブを初めて開いたときにパネルの内容を生成する処理。
+    /// </summary>
+    /// <remarks>
+    /// <list type="bullet">
+    /// <item><description>この処理はUIスレッドで呼ばれる。プラグインのInitializeAsyncはUIスレッド以外のスレッドで実行されるため、InitializeAsyncやその中で開始した処理からUI要素を生成してはならない。</description></item>
+    /// <item><description>1つの定義につき呼び出されるのは最大1回である。返したControlはToolsViewModelの生存期間中キャッシュされ、タブを切り替えても同じControlが再利用される。パネルの状態はControl側で保持すること。</description></item>
+    /// <item><description>例外を投げた場合、ホストは内容をログへ記録してタブ内にエラーを表示する。呼び出しは再試行されない。</description></item>
+    /// <item><description>ControlがIDisposableを実装している場合、ホストはToolsViewModelのDispose時にそのDisposeを呼ぶ。イベントの購読を解除する処理はControlのDisposeへ置くこと。</description></item>
+    /// </list>
+    /// </remarks>
     public Func<Control> CreateView { get; }
 }
