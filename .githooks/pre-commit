@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 
-changed_files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.cs' '*.axaml' '*.csproj' '*.props' '*.sln' '*.yml' '.editorconfig' 'global.json' 'Taskfile.yml')
+changed_files=$(git diff --cached --name-only -- '*.cs' '*.axaml' '*.csproj' '*.props' '*.sln' '*.yml' '.editorconfig' 'global.json' 'Taskfile.yml')
 if [ -z "$changed_files" ]; then
     exit 0
 fi
