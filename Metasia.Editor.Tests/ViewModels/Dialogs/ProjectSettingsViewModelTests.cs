@@ -171,47 +171,6 @@ public class ProjectSettingsViewModelTests
         }
     }
 
-    private sealed class FakePlaybackState : IPlaybackState
-    {
-        public int CurrentFrame => 0;
-        public bool IsPlaying => false;
-        public int SamplingRate => 44100;
-        public int AudioChannels => 2;
-        public IRenderImageCache? ImageCache => null;
-        public int PauseCallCount { get; private set; }
-
-        public event EventHandler<PlaybackEventArgs>? PlaybackStarted;
-        public event EventHandler<PlaybackEventArgs>? PlaybackPaused;
-        public event EventHandler<PlaybackEventArgs>? PlaybackSeeked;
-        public event EventHandler<PlaybackEventArgs>? PlaybackFrameChanged;
-        public event EventHandler<PlaybackEventArgs>? ReRenderingRequested;
-
-        public void Play()
-        {
-            PlaybackStarted?.Invoke(this, new PlaybackEventArgs(CurrentFrame));
-        }
-
-        public void Pause()
-        {
-            PauseCallCount++;
-            PlaybackPaused?.Invoke(this, new PlaybackEventArgs(CurrentFrame));
-        }
-
-        public void Seek(int frame)
-        {
-            PlaybackSeeked?.Invoke(this, new PlaybackEventArgs(CurrentFrame));
-        }
-
-        public void RequestReRendering()
-        {
-            ReRenderingRequested?.Invoke(this, new PlaybackEventArgs(CurrentFrame));
-        }
-
-        public void Dispose()
-        {
-        }
-    }
-
     private sealed class FakeNotificationService : INotificationService
     {
         public List<NotificationItem> Notifications { get; } = [];
