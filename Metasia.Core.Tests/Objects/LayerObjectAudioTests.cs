@@ -146,6 +146,41 @@ public class LayerObjectAudioTests
         Assert.That(chunk.Samples.Skip(frameSamples * 2).All(s => Math.Abs(s) < 0.0001), Is.True);
     }
 
+    [Test]
+    public async Task GetAudioChunkAsync_TwoLayersAt80PercentWithTimeline50Percent_IsLinear()
+    {
+        var accessor = new FakeAudioFileAccessor(1.0);
+        var timeline = new TimelineObject("timeline") { Volume = 50 };
+        for (int i = 0; i < 2; i++)
+        {
+            var layer = new LayerObject($"layer-{i}", $"layer-{i}") { Volume = 80 };
+            layer.Objects.Add(CreateAudioClip(0, 119, volume: 100));
+            timeline.Layers.Add(layer);
+        }
+
+        var chunk = await timeline.GetAudioChunkAsync(CreateContext(0, SampleRate, 2.0, accessor));
+
+        // 0.8 + 0.8 = 1.6 を途中で丸めずに 0.5 を掛けると 0.8 になる
+        Assert.That(chunk.Samples.All(s => Math.Abs(s - 0.8) < 0.0001), Is.True);
+    }
+
+    [Test]
+    public async Task GetAudioChunkAsync_MixExceedingFullScale_IsLinearBeforeLimiter()
+    {
+        var accessor = new FakeAudioFileAccessor(1.0);
+        var timeline = new TimelineObject("timeline");
+        for (int i = 0; i < 2; i++)
+        {
+            var layer = new LayerObject($"layer-{i}", $"layer-{i}") { Volume = 100 };
+            layer.Objects.Add(CreateAudioClip(0, 119, volume: 100));
+            timeline.Layers.Add(layer);
+        }
+
+        var chunk = await timeline.GetAudioChunkAsync(CreateContext(0, SampleRate, 2.0, accessor));
+
+        Assert.That(chunk.Samples[0], Is.EqualTo(2.0).Within(0.0001));
+    }
+
     private sealed class FakeAudioFileAccessor(double sampleValue = 1.0) : IAudioFileAccessor
     {
         public Task<AudioFileAccessorResult> GetAudioAsync(string path, TimeSpan? startTime = null, TimeSpan? duration = null)

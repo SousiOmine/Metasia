@@ -115,6 +115,43 @@ public class EncoderBaseTests
         Assert.That(chunk.Samples.Skip(frameSamples * 2).All(s => Math.Abs(s) < 0.0001), Is.True);
     }
 
+    [Test]
+    public async Task GetAudioChunkAsync_LoudMix_IsLimitedToFullScale()
+    {
+        var encoder = new TestEncoder();
+        var timeline = new TimelineObject("timeline");
+        for (int i = 0; i < 2; i++)
+        {
+            var layer = new LayerObject($"layer-{i}", $"layer-{i}");
+            layer.Objects.Add(new AudioObject($"clip-{i}")
+            {
+                StartFrame = 0,
+                EndFrame = 119,
+                AudioPath = MediaPath.CreateFromPath(".", "audio.wav"),
+                Volume = 100,
+            });
+            timeline.Layers.Add(layer);
+        }
+        timeline.SelectionStart = 0;
+        timeline.SelectionEnd = 119;
+        var project = new MetasiaProject(new ProjectInfo(60, new SKSize(1920, 1080), 44100, 2));
+        var accessor = new FakeMediaAccessorWithTone();
+        encoder.Initialize(new EncodeRequest(
+            project.Info,
+            timeline,
+            project.Timelines,
+            accessor,
+            accessor,
+            accessor,
+            ".",
+            "out.mp4"));
+
+        var chunk = await encoder.GetAudioChunkAsyncForTest(0, 441, 44100, 2);
+
+        Assert.That(chunk.Samples.All(s => s >= -1.0 && s <= 1.0), Is.True);
+        Assert.That(chunk.Samples.All(s => Math.Abs(s - 1.0) < 0.0001), Is.True);
+    }
+
     private static TimelineObject CreateTimelineWithLastFrame(int lastFrame)
     {
         var timeline = new TimelineObject("timeline");

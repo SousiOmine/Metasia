@@ -105,14 +105,16 @@ namespace Metasia.Core.Tests.Sounds
         }
 
         [Test]
-        public void Surround5_1ToStereo_ClampsWhenSumExceedsFullScale()
+        public void Surround5_1ToStereo_KeepsSumExceedingFullScaleLinear()
         {
+            // チャンネル変換でも途中で切り詰めず、線形の計算結果をそのまま返す
             var source = CreateChunk(6, 1.0, 1.0, 1.0, 0.0, 1.0, 1.0);
 
             var result = Convert(source, 2);
 
-            Assert.That(result.Samples[0], Is.EqualTo(1.0).Within(Tolerance));
-            Assert.That(result.Samples[1], Is.EqualTo(1.0).Within(Tolerance));
+            double expected = 1.0 + (SurroundCoefficient * (1.0 + 1.0));
+            Assert.That(result.Samples[0], Is.EqualTo(expected).Within(Tolerance));
+            Assert.That(result.Samples[1], Is.EqualTo(expected).Within(Tolerance));
         }
 
         [Test]
