@@ -392,7 +392,7 @@ namespace Metasia.Editor
                 }
                 catch (Exception ex)
                 {
-                    _logger?.LogError(ex, "左ペインのパネルを破棄できませんでした。");
+                    _logger?.LogError(ex, "ツールパネルを破棄できませんでした。");
                 }
                 finally
                 {

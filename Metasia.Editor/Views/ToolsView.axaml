@@ -16,7 +16,7 @@
             <behaviors:ReorderableItemsBehavior MoveCommand="{Binding MovePanelCommand}"/>
         </i:Interaction.Behaviors>
         <TabControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:LeftPanePanelItemViewModel">
+            <DataTemplate x:DataType="vm:ToolPanelItemViewModel">
                 <Border Padding="6"
                         ToolTip.Tip="{Binding Tooltip}">
                     <Grid Width="16" Height="16">
@@ -33,7 +33,7 @@
             </DataTemplate>
         </TabControl.ItemTemplate>
         <TabControl.ContentTemplate>
-            <DataTemplate x:DataType="vm:LeftPanePanelItemViewModel">
+            <DataTemplate x:DataType="vm:ToolPanelItemViewModel">
                 <ContentControl Content="{Binding Content}"/>
             </DataTemplate>
         </TabControl.ContentTemplate>

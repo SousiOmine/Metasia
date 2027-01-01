@@ -61,7 +61,7 @@ public class PluginListViewModelTests
             return Task.FromResult<IEnumerable<IEditorPlugin>>(_editorPlugins);
         }
 
-        public IEnumerable<LeftPanePanelDefinition> GetLeftPanePanels()
+        public IEnumerable<ToolPanelDefinition> GetToolPanels()
         {
             return [];
         }

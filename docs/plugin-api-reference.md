@@ -1,6 +1,6 @@
 # プラグインAPIリファレンス
 
-この文書はMetasiaエディタのプラグイン向け公開APIをまとめたものです。現在のリポジトリはプラグインAPI版 `0.24.0-preview.1`、`Metasia.Core` と `Metasia.Editor.Abstractions` は `0.7.0-preview.1` です。版は `versions.props` で確認できます。公開シグネチャの網羅的な一覧は `Metasia.Editor.Plugin.Contract/PluginContract.snapshot.txt` にあり、テストで固定されています。
+この文書はMetasiaエディタのプラグイン向け公開APIをまとめたものです。現在のリポジトリはプラグインAPI版 `0.25.0-preview.1`、`Metasia.Core` と `Metasia.Editor.Abstractions` は `0.7.0-preview.1` です。版は `versions.props` で確認できます。公開シグネチャの網羅的な一覧は `Metasia.Editor.Plugin.Contract/PluginContract.snapshot.txt` にあり、テストで固定されています。
 
 ## バージョン互換性
 
@@ -14,7 +14,7 @@
 
 パッチ番号とプレリリース識別子は判定に使いません。`PluginApi.IsCompatible` で同じ判定を利用できます。
 
-Avaloniaを参照するプラグインは、ホストと同じmajor版のAvaloniaを参照する必要があります。major版が異なる場合は読み込みません。`LeftPanePanelDefinition` の公開シグネチャが `Avalonia.Controls.Control` と `Avalonia.Media.Geometry` を含むため、Avaloniaのmajor版はプラグインAPIのmajor版ごとに1つだけ対応します。プラグインAPIのmajor版を上げるときにAvaloniaのmajor版を上げ、期間中はAvaloniaのmajor版を変えません。
+Avaloniaを参照するプラグインは、ホストと同じmajor版のAvaloniaを参照する必要があります。major版が異なる場合は読み込みません。`ToolPanelDefinition` の公開シグネチャが `Avalonia.Controls.Control` と `Avalonia.Media.Geometry` を含むため、Avaloniaのmajor版はプラグインAPIのmajor版ごとに1つだけ対応します。プラグインAPIのmajor版を上げるときにAvaloniaのmajor版を上げ、期間中はAvaloniaのmajor版を変えません。
 
 ## プラグインのエントリーポイント
 
@@ -26,7 +26,7 @@ Avaloniaを参照するプラグインは、ホストと同じmajor版のAvaloni
 | `PluginIdentity` | プラグインの識別子、名前、版を持つ。識別子は `PluginIdentifierRules` の規約に従う |
 | `PluginApi` | `Current`、`Major`、`Minor` と `IsCompatible` を提供する |
 | `PluginIdentifierRules` | プラグイン識別子と型識別子の検証 |
-| `LeftPanePanelDefinition` | 左ペインのパネルの定義 |
+| `ToolPanelDefinition` | ツールパネルの定義 |
 | `IMediaOutputSettings` | 出力プラグインの設定の不透明なハンドル |
 | `IMediaOutputSession` | 1回のエンコードに対応する出力セッション。`IAsyncDisposable` を継承する |
 
@@ -53,11 +53,11 @@ Avaloniaを参照するプラグインは、ホストと同じmajor版のAvaloni
 | `IMediaInputPlugin` | 画像、動画、音声ファイルのアクセサー | メディアの読み込み |
 | `IMediaOutputPlugin` | 出力エンコーダーの設定とセッション | 動画などの書き出し |
 | `IPluginSettingsProvider` | `SettingsDisplayName` と `CreateSettingsWindow()` | 設定ウィンドウを開くメニュー |
-| `ILeftPanePanelProvider` | `GetLeftPanePanels()` | 左ペインのパネル一覧 |
+| `IToolPanelProvider` | `GetToolPanels()` | ツールパネルの一覧 |
 
 `IClipTypeProvider`、`IVisualEffectTypeProvider`、`IAudioEffectTypeProvider` は `IEditorPlugin` を継承します。返す型は対応する基底型の派生型で、識別子属性を持ち、公開の引数なしコンストラクターが必要です。型一覧の取得は `InitializeAsync` より前に行われるため、初期化処理の結果に依存させないでください。
 
-`IPluginSettingsProvider` と `ILeftPanePanelProvider` は `IEditorPlugin` を継承しません。プラグインのクラスに追加で実装します。`CreateSettingsWindow` は呼ばれるたびに新しい `Window` を返し、UIスレッドから呼ばれる前提です。`GetLeftPanePanels` が返す `LeftPanePanelDefinition` の `CreateView` は、タブを初めて開いたときにUIスレッドで最大1回呼ばれます。返した `Control` はタブの表示中に再利用されます。例外を投げた場合はホストがログへ記録し、タブ内にエラーを表示します。コントロールが `IDisposable` を実装している場合、ホストはアプリケーションの終了時にUIスレッドで `Dispose` を呼びます。プラグインはコントロールを自分で破棄しません。ホストサービスのイベントはコントロールの破棄時に解除します。パネルの一覧は起動時のプラグイン読み込みが終わった後に1回だけ取得します。起動後にプラグインを再読み込みする機能はありません。
+`IPluginSettingsProvider` と `IToolPanelProvider` は `IEditorPlugin` を継承しません。プラグインのクラスに追加で実装します。`CreateSettingsWindow` は呼ばれるたびに新しい `Window` を返し、UIスレッドから呼ばれる前提です。`GetToolPanels` が返す `ToolPanelDefinition` の `CreateView` は、タブを初めて開いたときにUIスレッドで最大1回呼ばれます。返した `Control` はタブの表示中に再利用されます。例外を投げた場合はホストがログへ記録し、タブ内にエラーを表示します。コントロールが `IDisposable` を実装している場合、ホストはアプリケーションの終了時にUIスレッドで `Dispose` を呼びます。プラグインはコントロールを自分で破棄しません。ホストサービスのイベントはコントロールの破棄時に解除します。パネルの一覧は起動時のプラグイン読み込みが終わった後に1回だけ取得します。起動後にプラグインを再読み込みする機能はありません。
 
 ### メディア入出力プラグイン
 

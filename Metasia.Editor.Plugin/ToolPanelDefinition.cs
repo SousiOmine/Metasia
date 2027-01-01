@@ -4,20 +4,21 @@ using Avalonia.Media;
 namespace Metasia.Editor.Plugin;
 
 /// <summary>
-/// 左ペインのタブとして表示するパネルの定義。
-/// プラグインは<see cref="ILeftPanePanelProvider.GetLeftPanePanels"/>からこの定義を返す。
+/// ツールパネルの定義。ツールパネルは編集画面のペインのタブとして表示される。
+/// 配置先のペインはホストが決め、プラグインから指定することはできない。現在は左ペインに表示される。
+/// プラグインは<see cref="IToolPanelProvider.GetToolPanels"/>からこの定義を返す。
 /// </summary>
-public sealed class LeftPanePanelDefinition
+public sealed class ToolPanelDefinition
 {
     /// <summary>
     /// パネルの定義を作成する。
     /// </summary>
-    /// <param name="id">パネルを識別するID。<see cref="ILeftPanePanelProvider.GetLeftPanePanels"/>が返す複数の定義の間で一意にすること。並び順の設定にはこのIDが保存されるため、変更すると保存済みの並び順を引き継げない。</param>
+    /// <param name="id">パネルを識別するID。<see cref="IToolPanelProvider.GetToolPanels"/>が返す複数の定義の間で一意にすること。並び順の設定にはこのIDが保存されるため、変更すると保存済みの並び順を引き継げない。</param>
     /// <param name="title">パネルの名前。アイコンを省略したときは、この文字列の先頭1文字を大文字化してタブに表示する。<paramref name="tooltip"/>を省略した場合はツールチップにも使われる。</param>
     /// <param name="createView">タブを初めて開いたときにパネルの内容を生成する処理。呼び出し条件は<see cref="CreateView"/>に記載する。</param>
     /// <param name="tooltip">タブに表示するツールチップ。nullまたは空白の場合は<paramref name="title"/>と同じ文字列になる。</param>
     /// <param name="icon">タブに表示するアイコン。省略した場合は<paramref name="title"/>の先頭1文字を大文字化して表示する。</param>
-    public LeftPanePanelDefinition(
+    public ToolPanelDefinition(
         string id,
         string title,
         Func<Control> createView,
