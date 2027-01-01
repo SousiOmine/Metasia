@@ -676,9 +676,9 @@ namespace Metasia.Core.Tests.Objects
         }
 
         [Test]
-        public async Task RenderAsync_GroupControl_AppliesToGrandchildNodes()
+        public async Task RenderAsync_TwoGroupControls_ApplyInnerThenOuter()
         {
-            // グループ制御は子ノードだけでなく孫ノードにも適用される
+            // 2つのグループ制御が重なるレイヤーでは、下位のグループ制御を先に適用し、その結果に上位のグループ制御を適用する
             var timeline = new TimelineObject("timeline");
 
             var groupLayer = new LayerObject("layer-0", "Group");
