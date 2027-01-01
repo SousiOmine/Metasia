@@ -314,6 +314,130 @@ public class ToolsViewModelTests
         });
     }
 
+    [Test]
+    public void Dispose_DisposesCreatedPanelControlOnce()
+    {
+        var pluginService = new FakePluginService();
+        var control = new DisposableControl();
+        pluginService.Panels.Add(new LeftPanePanelDefinition("sample.panel", "Sample", () => control));
+        var viewModel = CreateToolsViewModel(pluginService);
+        var panel = viewModel.Panels.Single(x => x.Id == "sample.panel");
+        _ = panel.Content;
+
+        viewModel.Dispose();
+        viewModel.Dispose();
+
+        Assert.That(control.DisposeCount, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Dispose_DoesNotCreateUnopenedPanelControl()
+    {
+        var pluginService = new FakePluginService();
+        var factoryCallCount = 0;
+        pluginService.Panels.Add(new LeftPanePanelDefinition(
+            "sample.panel",
+            "Sample",
+            () =>
+            {
+                factoryCallCount++;
+                return new DisposableControl();
+            }));
+        var viewModel = CreateToolsViewModel(pluginService);
+
+        viewModel.Dispose();
+
+        Assert.That(factoryCallCount, Is.Zero);
+    }
+
+    [Test]
+    public void Content_AfterDispose_DoesNotCallFactoryAgain()
+    {
+        var pluginService = new FakePluginService();
+        var factoryCallCount = 0;
+        var control = new DisposableControl();
+        pluginService.Panels.Add(new LeftPanePanelDefinition(
+            "sample.panel",
+            "Sample",
+            () =>
+            {
+                factoryCallCount++;
+                return control;
+            }));
+        var viewModel = CreateToolsViewModel(pluginService);
+        var panel = viewModel.Panels.Single(x => x.Id == "sample.panel");
+        _ = panel.Content;
+
+        viewModel.Dispose();
+        var contentAfterDispose = panel.Content;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(factoryCallCount, Is.EqualTo(1));
+            Assert.That(control.DisposeCount, Is.EqualTo(1));
+            Assert.That(contentAfterDispose, Is.Not.SameAs(control));
+        });
+    }
+
+    [Test]
+    public void Dispose_WhenPanelControlDisposeThrows_StillDisposesOtherPanels()
+    {
+        var pluginService = new FakePluginService();
+        var remainingControl = new DisposableControl();
+        pluginService.Panels.Add(new LeftPanePanelDefinition("sample.throwing", "Throwing", () => new ThrowingDisposableControl()));
+        pluginService.Panels.Add(new LeftPanePanelDefinition("sample.remaining", "Remaining", () => remainingControl));
+        var viewModel = CreateToolsViewModel(pluginService);
+        _ = viewModel.Panels.Single(x => x.Id == "sample.throwing").Content;
+        _ = viewModel.Panels.Single(x => x.Id == "sample.remaining").Content;
+
+        Assert.DoesNotThrow(() => viewModel.Dispose());
+        Assert.That(remainingControl.DisposeCount, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Dispose_AfterUnopenedPanel_ContentDoesNotCallFactory()
+    {
+        var pluginService = new FakePluginService();
+        var factoryCallCount = 0;
+        pluginService.Panels.Add(new LeftPanePanelDefinition(
+            "sample.panel",
+            "Sample",
+            () =>
+            {
+                factoryCallCount++;
+                return new DisposableControl();
+            }));
+        var viewModel = CreateToolsViewModel(pluginService);
+        var panel = viewModel.Panels.Single(x => x.Id == "sample.panel");
+
+        viewModel.Dispose();
+        var contentAfterDispose = panel.Content;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(factoryCallCount, Is.Zero);
+            Assert.That(contentAfterDispose, Is.Not.Null);
+        });
+    }
+
+    private sealed class ThrowingDisposableControl : Control, IDisposable
+    {
+        public void Dispose()
+        {
+            throw new InvalidOperationException("dispose failed");
+        }
+    }
+
+    private sealed class DisposableControl : Control, IDisposable
+    {
+        public int DisposeCount { get; private set; }
+
+        public void Dispose()
+        {
+            DisposeCount++;
+        }
+    }
+
     private static void AddPanels(FakePluginService pluginService, params string[] ids)
     {
         foreach (var id in ids)

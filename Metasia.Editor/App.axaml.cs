@@ -65,6 +65,7 @@ namespace Metasia.Editor
         public IServiceProvider? Services { get; internal set; }
 
         private MainWindow? _mainWindow;
+        private ToolsViewModel? _toolsViewModel;
         private Window? _splashScreen;
         private ISettingsService? _settingsService;
         private ILogger<App>? _logger;
@@ -299,6 +300,7 @@ namespace Metasia.Editor
 
 
             _mainWindow!.DataContext = Services.GetRequiredService<MainWindowViewModel>();
+            _toolsViewModel = Services.GetRequiredService<ToolsViewModel>();
             desktop.MainWindow = _mainWindow;
 
             _mainWindow!.Show();
@@ -379,6 +381,24 @@ namespace Metasia.Editor
         private void OnShutdownRequested(object? sender, ShutdownRequestedEventArgs e)
         {
             AppLog.Info("Shutdown", "アプリケーションを終了します。");
+
+            // パネルのControlはUIスレッドで破棄する必要があるため、コンテナを破棄する前にここで破棄する。
+            // 起動完了前に終了要求が来た場合は_toolsViewModelがnullなので、生成せずに何もしない
+            if (_toolsViewModel is not null)
+            {
+                try
+                {
+                    _toolsViewModel.Dispose();
+                }
+                catch (Exception ex)
+                {
+                    _logger?.LogError(ex, "左ペインのパネルを破棄できませんでした。");
+                }
+                finally
+                {
+                    _toolsViewModel = null;
+                }
+            }
 
             // ServiceProviderを破棄
             if (Services is IAsyncDisposable asyncDisposable)

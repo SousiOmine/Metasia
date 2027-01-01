@@ -51,7 +51,8 @@ public sealed class LeftPanePanelDefinition
     /// <item><description>この処理はUIスレッドで呼ばれる。プラグインのInitializeAsyncはUIスレッド以外のスレッドで実行されるため、InitializeAsyncやその中で開始した処理からUI要素を生成してはならない。</description></item>
     /// <item><description>1つの定義につき呼び出されるのは最大1回である。返したControlはToolsViewModelの生存期間中キャッシュされ、タブを切り替えても同じControlが再利用される。パネルの状態はControl側で保持すること。</description></item>
     /// <item><description>例外を投げた場合、ホストは内容をログへ記録してタブ内にエラーを表示する。呼び出しは再試行されない。</description></item>
-    /// <item><description>ControlがIDisposableを実装している場合、ホストはToolsViewModelのDispose時にそのDisposeを呼ぶ。イベントの購読を解除する処理はControlのDisposeへ置くこと。</description></item>
+    /// <item><description>ControlがIDisposableを実装している場合、ホストはアプリケーションの終了時にUIスレッドでそのDisposeを呼ぶ。プラグインはControlを自分で破棄しないこと。イベントの購読を解除する処理はControlのDisposeへ置くこと。</description></item>
+    /// <item><description>パネルの一覧は起動時のプラグイン読み込みが終わった後に1回だけ取得する。起動後にプラグインを再読み込みする機能はない。</description></item>
     /// </list>
     /// </remarks>
     public Func<Control> CreateView { get; }

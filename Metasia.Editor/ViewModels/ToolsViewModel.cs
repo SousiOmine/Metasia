@@ -1,4 +1,6 @@
 using Metasia.Editor.Services.Notification;
+using Metasia.Editor.Services.Logging;
+using Microsoft.Extensions.Logging;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
@@ -175,15 +177,27 @@ namespace Metasia.Editor.ViewModels
             _settingsService.UpdateSettingsSilent(currentSettings);
         }
 
+        private volatile bool _isDisposed;
+
         protected override void Dispose(bool disposing)
         {
-            if (disposing)
+            if (disposing && !_isDisposed)
             {
+                _isDisposed = true;
+
                 _settingsService.SettingsChanged -= OnSettingsChanged;
 
                 foreach (var panel in Panels)
                 {
-                    panel.Dispose();
+                    try
+                    {
+                        panel.Dispose();
+                    }
+                    catch (Exception ex)
+                    {
+                        // プラグインのControlのDisposeが例外を投げても、残りのパネルは破棄する
+                        AppLogging.For(typeof(ToolsViewModel)).LogError(ex, "左ペインのパネルを破棄できませんでした。パネル: {PanelId}", panel.Id);
+                    }
                 }
 
                 ProjectToolVM.Dispose();
@@ -195,7 +209,7 @@ namespace Metasia.Editor.ViewModels
 
     public sealed class LeftPanePanelItemViewModel : ReactiveObject, IDisposable
     {
-        private readonly Func<Control> _createView;
+        private Func<Control>? _createView;
         private Control? _content;
         private bool _isDisposed;
 
@@ -234,7 +248,23 @@ namespace Metasia.Editor.ViewModels
 
         public string ShortTitle { get; }
 
-        public Control Content => _content ??= CreateContent();
+        public Control Content
+        {
+            get
+            {
+                if (_content is not null)
+                {
+                    return _content;
+                }
+
+                if (_isDisposed || _createView is null)
+                {
+                    return _content = CreateDisposedView();
+                }
+
+                return _content = CreateContent(_createView);
+            }
+        }
 
         public void Dispose()
         {
@@ -243,24 +273,41 @@ namespace Metasia.Editor.ViewModels
                 return;
             }
 
-            if (_content is IDisposable disposable)
+            _isDisposed = true;
+            _createView = null;
+
+            var content = _content;
+            _content = null;
+
+            if (content is IDisposable disposable)
             {
                 disposable.Dispose();
             }
-
-            _isDisposed = true;
         }
 
-        private Control CreateContent()
+        private static Control CreateContent(Func<Control> createView)
         {
             try
             {
-                return _createView() ?? CreateErrorView(new InvalidOperationException("Panel factory returned null."));
+                return createView() ?? CreateErrorView(new InvalidOperationException("Panel factory returned null."));
             }
             catch (Exception ex)
             {
                 return CreateErrorView(ex);
             }
+        }
+
+        private static Control CreateDisposedView()
+        {
+            return new Border
+            {
+                Padding = new Avalonia.Thickness(12),
+                Child = new TextBlock
+                {
+                    Text = "パネルは終了しました。",
+                    TextWrapping = TextWrapping.Wrap
+                }
+            };
         }
 
         private static Control CreateErrorView(Exception ex)
