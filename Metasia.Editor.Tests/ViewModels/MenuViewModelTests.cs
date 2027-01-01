@@ -448,7 +448,7 @@ public class MenuViewModelTests
         public IReadOnlyList<PluginIdentity> DetectedPlugins => [];
 
         public Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync() => Task.FromResult<IEnumerable<IEditorPlugin>>(_editorPlugins);
-        public IEnumerable<LeftPanePanelDefinition> GetLeftPanePanels() => [];
+        public IEnumerable<ToolPanelDefinition> GetToolPanels() => [];
         public IEnumerable<IPluginSettingsProvider> GetSettingsProviders() => [];
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;

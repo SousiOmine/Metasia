@@ -29,7 +29,7 @@ namespace Metasia.Editor.Services.PluginService
 
         Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync();
 
-        IEnumerable<LeftPanePanelDefinition> GetLeftPanePanels();
+        IEnumerable<ToolPanelDefinition> GetToolPanels();
 
         IEnumerable<IPluginSettingsProvider> GetSettingsProviders();
     }

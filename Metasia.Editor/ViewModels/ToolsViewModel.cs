@@ -27,17 +27,17 @@ namespace Metasia.Editor.ViewModels
     {
         public ProjectToolViewModel ProjectToolVM { get; }
 
-        public ObservableCollection<LeftPanePanelItemViewModel> Panels { get; } = [];
+        public ObservableCollection<ToolPanelItemViewModel> Panels { get; } = [];
 
-        public LeftPanePanelItemViewModel? SelectedPanel
+        public ToolPanelItemViewModel? SelectedPanel
         {
             get => _selectedPanel;
             set => this.RaiseAndSetIfChanged(ref _selectedPanel, value);
         }
 
-        private LeftPanePanelItemViewModel? _selectedPanel;
+        private ToolPanelItemViewModel? _selectedPanel;
         private readonly ISettingsService _settingsService;
-        private readonly List<LeftPanePanelItemViewModel> _defaultPanelOrder = [];
+        private readonly List<ToolPanelItemViewModel> _defaultPanelOrder = [];
 
         public ICommand MovePanelCommand { get; }
 
@@ -55,7 +55,7 @@ namespace Metasia.Editor.ViewModels
 
             ProjectToolVM = new ProjectToolViewModel(playerParentViewModel, projectState, selectionState, editingService);
 
-            Panels.Add(new LeftPanePanelItemViewModel(
+            Panels.Add(new ToolPanelItemViewModel(
                 "builtin.project",
                 "Project",
                 "Project",
@@ -65,9 +65,9 @@ namespace Metasia.Editor.ViewModels
                     DataContext = ProjectToolVM
                 }));
 
-            foreach (var panel in pluginService.GetLeftPanePanels())
+            foreach (var panel in pluginService.GetToolPanels())
             {
-                Panels.Add(new LeftPanePanelItemViewModel(
+                Panels.Add(new ToolPanelItemViewModel(
                     panel.Id,
                     panel.Title,
                     panel.Tooltip,
@@ -126,8 +126,8 @@ namespace Metasia.Editor.ViewModels
         /// </summary>
         internal void ApplySavedPanelOrder()
         {
-            var savedOrder = _settingsService.CurrentSettings?.Editor?.LeftPanePanelOrder;
-            var orderedPanels = new List<LeftPanePanelItemViewModel>(_defaultPanelOrder.Count);
+            var savedOrder = _settingsService.CurrentSettings?.Editor?.ToolPanelOrder;
+            var orderedPanels = new List<ToolPanelItemViewModel>(_defaultPanelOrder.Count);
             if (savedOrder is not null)
             {
                 foreach (var id in savedOrder)
@@ -173,7 +173,7 @@ namespace Metasia.Editor.ViewModels
                 return;
             }
 
-            editorSettings.LeftPanePanelOrder = Panels.Select(panel => panel.Id).ToList();
+            editorSettings.ToolPanelOrder = Panels.Select(panel => panel.Id).ToList();
             _settingsService.UpdateSettingsSilent(currentSettings);
         }
 
@@ -196,7 +196,7 @@ namespace Metasia.Editor.ViewModels
                     catch (Exception ex)
                     {
                         // プラグインのControlのDisposeが例外を投げても、残りのパネルは破棄する
-                        AppLogging.For(typeof(ToolsViewModel)).LogError(ex, "左ペインのパネルを破棄できませんでした。パネル: {PanelId}", panel.Id);
+                        AppLogging.For(typeof(ToolsViewModel)).LogError(ex, "ツールパネルを破棄できませんでした。パネル: {PanelId}", panel.Id);
                     }
                 }
 
@@ -207,13 +207,13 @@ namespace Metasia.Editor.ViewModels
         }
     }
 
-    public sealed class LeftPanePanelItemViewModel : ReactiveObject, IDisposable
+    public sealed class ToolPanelItemViewModel : ReactiveObject, IDisposable
     {
         private Func<Control>? _createView;
         private Control? _content;
         private bool _isDisposed;
 
-        public LeftPanePanelItemViewModel(
+        public ToolPanelItemViewModel(
             string id,
             string title,
             string tooltip,

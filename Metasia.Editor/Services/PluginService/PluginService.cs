@@ -868,27 +868,27 @@ namespace Metasia.Editor.Services.PluginService
             }
         }
 
-        public IEnumerable<LeftPanePanelDefinition> GetLeftPanePanels()
+        public IEnumerable<ToolPanelDefinition> GetToolPanels()
         {
             foreach (var plugin in _editorPlugins)
             {
-                if (plugin is not ILeftPanePanelProvider panelProvider)
+                if (plugin is not IToolPanelProvider panelProvider)
                 {
                     continue;
                 }
 
                 var identity = plugin.Identity;
-                var safePanels = new List<LeftPanePanelDefinition>();
+                var safePanels = new List<ToolPanelDefinition>();
                 try
                 {
-                    foreach (var panel in panelProvider.GetLeftPanePanels() ?? [])
+                    foreach (var panel in panelProvider.GetToolPanels() ?? [])
                     {
                         if (panel is null)
                         {
                             continue;
                         }
 
-                        safePanels.Add(new LeftPanePanelDefinition(
+                        safePanels.Add(new ToolPanelDefinition(
                             $"{identity.Identifier}:{panel.Id}",
                             panel.Title,
                             WrapCreateView(identity, panel),
@@ -898,7 +898,7 @@ namespace Metasia.Editor.Services.PluginService
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "左ペインのパネルを取得できませんでした。プラグイン: {PluginIdentifier}", identity.Identifier);
+                    _logger.LogError(ex, "ツールパネルを取得できませんでした。プラグイン: {PluginIdentifier}", identity.Identifier);
                 }
 
                 foreach (var panel in safePanels)
@@ -908,7 +908,7 @@ namespace Metasia.Editor.Services.PluginService
             }
         }
 
-        private Func<Control> WrapCreateView(PluginIdentity identity, LeftPanePanelDefinition panel)
+        private Func<Control> WrapCreateView(PluginIdentity identity, ToolPanelDefinition panel)
         {
             return () =>
             {
@@ -918,7 +918,7 @@ namespace Metasia.Editor.Services.PluginService
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "左ペインのビューを作成できませんでした。パネル: {PanelId}, プラグイン: {PluginIdentifier}", panel.Id, identity.Identifier);
+                    _logger.LogError(ex, "ツールパネルのビューを作成できませんでした。パネル: {PanelId}, プラグイン: {PluginIdentifier}", panel.Id, identity.Identifier);
                     throw;
                 }
             };

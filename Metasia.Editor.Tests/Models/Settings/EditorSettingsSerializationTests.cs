@@ -7,26 +7,26 @@ namespace Metasia.Editor.Tests.Models.Settings
     public class EditorSettingsSerializationTests
     {
         [Test]
-        public void EditorSettings_RoundTripsLeftPanePanelOrder()
+        public void EditorSettings_RoundTripsToolPanelOrder()
         {
             var settings = new EditorSettings();
-            settings.Editor.LeftPanePanelOrder = ["builtin.project", "plugin:x"];
+            settings.Editor.ToolPanelOrder = ["builtin.project", "plugin:x"];
 
             var json = JsonSerializer.Serialize(settings);
             var restored = JsonSerializer.Deserialize<EditorSettings>(json);
 
-            Assert.That(json, Does.Contain("\"leftPanePanelOrder\""));
+            Assert.That(json, Does.Contain("\"toolPanelOrder\""));
             Assert.That(restored, Is.Not.Null);
-            Assert.That(restored!.Editor.LeftPanePanelOrder, Is.EqualTo(new[] { "builtin.project", "plugin:x" }));
+            Assert.That(restored!.Editor.ToolPanelOrder, Is.EqualTo(new[] { "builtin.project", "plugin:x" }));
         }
 
         [Test]
-        public void Deserialize_WithoutEditorSection_UsesEmptyLeftPanePanelOrder()
+        public void Deserialize_WithoutEditorSection_UsesEmptyToolPanelOrder()
         {
             var restored = JsonSerializer.Deserialize<EditorSettings>("{}");
 
             Assert.That(restored, Is.Not.Null);
-            Assert.That(restored!.Editor.LeftPanePanelOrder, Is.Empty);
+            Assert.That(restored!.Editor.ToolPanelOrder, Is.Empty);
         }
     }
 }

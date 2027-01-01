@@ -138,7 +138,7 @@ public class PluginServiceTests
     }
 
     [Test]
-    public void GetLeftPanePanels_IgnoresPluginsWithoutPanelProvider()
+    public void GetToolPanels_IgnoresPluginsWithoutToolPanelProvider()
     {
         var settingsService = new FakeSettingsService();
         var router = new MediaAccessorRouter(settingsService);
@@ -146,22 +146,22 @@ public class PluginServiceTests
 
         AddEditorPlugin(service, new FakeEditorPlugin("plugin.a", "Plugin A"));
 
-        var panels = service.GetLeftPanePanels().ToList();
+        var panels = service.GetToolPanels().ToList();
 
         Assert.That(panels, Is.Empty);
     }
 
     [Test]
-    public void GetLeftPanePanels_ReturnsNormalizedIdsInPluginOrder()
+    public void GetToolPanels_ReturnsNormalizedIdsInPluginOrder()
     {
         var settingsService = new FakeSettingsService();
         var router = new MediaAccessorRouter(settingsService);
         var service = CreateService(router, new TypeRegistry());
 
-        AddEditorPlugin(service, new FakePanelPlugin("plugin.a", "Plugin A", "alpha", "beta"));
-        AddEditorPlugin(service, new FakePanelPlugin("plugin.b", "Plugin B", "main"));
+        AddEditorPlugin(service, new FakeToolPanelPlugin("plugin.a", "Plugin A", "alpha", "beta"));
+        AddEditorPlugin(service, new FakeToolPanelPlugin("plugin.b", "Plugin B", "main"));
 
-        var panels = service.GetLeftPanePanels().ToList();
+        var panels = service.GetToolPanels().ToList();
 
         Assert.That(panels.Select(x => x.Id), Is.EqualTo(new[]
         {
@@ -172,16 +172,16 @@ public class PluginServiceTests
     }
 
     [Test]
-    public void GetLeftPanePanels_IgnoresExceptionsThrownDuringLazyEnumeration()
+    public void GetToolPanels_IgnoresExceptionsThrownDuringLazyEnumeration()
     {
         var settingsService = new FakeSettingsService();
         var router = new MediaAccessorRouter(settingsService);
         var service = CreateService(router, new TypeRegistry());
 
-        AddEditorPlugin(service, new ThrowingPanelPlugin("plugin.a", "Plugin A"));
-        AddEditorPlugin(service, new FakePanelPlugin("plugin.b", "Plugin B", "main"));
+        AddEditorPlugin(service, new ThrowingToolPanelPlugin("plugin.a", "Plugin A"));
+        AddEditorPlugin(service, new FakeToolPanelPlugin("plugin.b", "Plugin B", "main"));
 
-        var panels = service.GetLeftPanePanels().ToList();
+        var panels = service.GetToolPanels().ToList();
 
         Assert.That(panels.Select(x => x.Id), Is.EqualTo(new[]
         {
@@ -1159,35 +1159,35 @@ public class PluginServiceTests
         }
     }
 
-    private sealed class FakePanelPlugin : FakeEditorPlugin, ILeftPanePanelProvider
+    private sealed class FakeToolPanelPlugin : FakeEditorPlugin, IToolPanelProvider
     {
         private readonly string[] _panelIds;
 
-        public FakePanelPlugin(string id, string name, params string[] panelIds)
+        public FakeToolPanelPlugin(string id, string name, params string[] panelIds)
             : base(id, name)
         {
             _panelIds = panelIds;
         }
 
-        public IEnumerable<LeftPanePanelDefinition> GetLeftPanePanels()
+        public IEnumerable<ToolPanelDefinition> GetToolPanels()
         {
             foreach (var panelId in _panelIds)
             {
-                yield return new LeftPanePanelDefinition(panelId, panelId, static () => new TextBlock());
+                yield return new ToolPanelDefinition(panelId, panelId, static () => new TextBlock());
             }
         }
     }
 
-    private sealed class ThrowingPanelPlugin : FakeEditorPlugin, ILeftPanePanelProvider
+    private sealed class ThrowingToolPanelPlugin : FakeEditorPlugin, IToolPanelProvider
     {
-        public ThrowingPanelPlugin(string id, string name)
+        public ThrowingToolPanelPlugin(string id, string name)
             : base(id, name)
         {
         }
 
-        public IEnumerable<LeftPanePanelDefinition> GetLeftPanePanels()
+        public IEnumerable<ToolPanelDefinition> GetToolPanels()
         {
-            yield return new LeftPanePanelDefinition("first", "First", static () => new TextBlock());
+            yield return new ToolPanelDefinition("first", "First", static () => new TextBlock());
 
             throw new InvalidOperationException("boom");
         }

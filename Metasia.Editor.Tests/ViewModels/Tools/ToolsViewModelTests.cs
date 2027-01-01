@@ -43,7 +43,7 @@ public class ToolsViewModelTests
     {
         var pluginService = new FakePluginService();
         var factoryCallCount = 0;
-        pluginService.Panels.Add(new LeftPanePanelDefinition(
+        pluginService.Panels.Add(new ToolPanelDefinition(
             "sample.panel",
             "Sample",
             () =>
@@ -75,7 +75,7 @@ public class ToolsViewModelTests
         var pluginService = new FakePluginService();
         AddPanels(pluginService, "sample.a", "sample.b", "sample.c");
         var settingsService = new FakeSettingsService();
-        settingsService.CurrentSettings.Editor.LeftPanePanelOrder = ["sample.c", "builtin.project", "sample.a"];
+        settingsService.CurrentSettings.Editor.ToolPanelOrder = ["sample.c", "builtin.project", "sample.a"];
 
         using var viewModel = CreateToolsViewModel(pluginService, settingsService);
 
@@ -90,7 +90,7 @@ public class ToolsViewModelTests
         var pluginService = new FakePluginService();
         AddPanels(pluginService, "sample.a", "sample.b", "sample.c");
         var settingsService = new FakeSettingsService();
-        settingsService.CurrentSettings.Editor.LeftPanePanelOrder = ["missing.panel", "sample.c"];
+        settingsService.CurrentSettings.Editor.ToolPanelOrder = ["missing.panel", "sample.c"];
 
         using var viewModel = CreateToolsViewModel(pluginService, settingsService);
 
@@ -105,7 +105,7 @@ public class ToolsViewModelTests
         var pluginService = new FakePluginService();
         AddPanels(pluginService, "sample.a", "sample.b");
         var settingsService = new FakeSettingsService();
-        settingsService.CurrentSettings.Editor.LeftPanePanelOrder = ["sample.b", "", "sample.b", "sample.a"];
+        settingsService.CurrentSettings.Editor.ToolPanelOrder = ["sample.b", "", "sample.b", "sample.a"];
 
         using var viewModel = CreateToolsViewModel(pluginService, settingsService);
 
@@ -131,7 +131,7 @@ public class ToolsViewModelTests
                 viewModel.Panels.Select(x => x.Id),
                 Is.EqualTo(new[] { "sample.a", "sample.b", "builtin.project" }));
             Assert.That(
-                settingsService.CurrentSettings.Editor.LeftPanePanelOrder,
+                settingsService.CurrentSettings.Editor.ToolPanelOrder,
                 Is.EqualTo(new[] { "sample.a", "sample.b", "builtin.project" }));
             Assert.That(settingsService.UpdateSettingsSilentCount, Is.EqualTo(1));
             Assert.That(viewModel.SelectedPanel, Is.SameAs(selectedPanel));
@@ -178,7 +178,7 @@ public class ToolsViewModelTests
                 viewModel.Panels.Select(x => x.Id),
                 Is.EqualTo(new[] { "sample.a", "builtin.project", "sample.b" }));
             Assert.That(
-                settingsService.CurrentSettings.Editor.LeftPanePanelOrder,
+                settingsService.CurrentSettings.Editor.ToolPanelOrder,
                 Is.EqualTo(new[] { "sample.a", "builtin.project", "sample.b" }));
         });
     }
@@ -197,7 +197,7 @@ public class ToolsViewModelTests
         var pluginService = new FakePluginService();
         AddPanels(pluginService, "sample.a", "sample.b");
         var settingsService = new FakeSettingsService();
-        settingsService.CurrentSettings.Editor.LeftPanePanelOrder = ["   ", null!, "sample.b"];
+        settingsService.CurrentSettings.Editor.ToolPanelOrder = ["   ", null!, "sample.b"];
 
         using var viewModel = CreateToolsViewModel(pluginService, settingsService);
 
@@ -212,7 +212,7 @@ public class ToolsViewModelTests
         var pluginService = new FakePluginService();
         AddPanels(pluginService, "sample.a", "sample.b");
         var settingsService = new FakeSettingsService();
-        settingsService.CurrentSettings.Editor.LeftPanePanelOrder = ["sample.b", "sample.a"];
+        settingsService.CurrentSettings.Editor.ToolPanelOrder = ["sample.b", "sample.a"];
 
         using var viewModel = CreateToolsViewModel(pluginService, settingsService);
 
@@ -258,7 +258,7 @@ public class ToolsViewModelTests
 
         var saved = JsonSerializer.Deserialize<EditorSettings>(settingsService.LastSavedSettingsJson!);
         Assert.That(
-            saved!.Editor.LeftPanePanelOrder,
+            saved!.Editor.ToolPanelOrder,
             Is.EqualTo(new[] { "sample.b", "builtin.project", "sample.a" }));
     }
 
@@ -270,7 +270,7 @@ public class ToolsViewModelTests
         var settingsService = new FakeSettingsService();
         using var viewModel = CreateToolsViewModel(pluginService, settingsService);
 
-        settingsService.CurrentSettings.Editor.LeftPanePanelOrder = ["sample.b", "sample.a"];
+        settingsService.CurrentSettings.Editor.ToolPanelOrder = ["sample.b", "sample.a"];
         settingsService.RaiseSettingsChanged();
 
         Assert.Multiple(() =>
@@ -291,7 +291,7 @@ public class ToolsViewModelTests
         using var viewModel = CreateToolsViewModel(pluginService, settingsService);
         viewModel.MovePanel(0, 2);
 
-        settingsService.CurrentSettings.Editor.LeftPanePanelOrder = [];
+        settingsService.CurrentSettings.Editor.ToolPanelOrder = [];
         settingsService.RaiseSettingsChanged();
 
         Assert.That(
@@ -319,7 +319,7 @@ public class ToolsViewModelTests
     {
         var pluginService = new FakePluginService();
         var control = new DisposableControl();
-        pluginService.Panels.Add(new LeftPanePanelDefinition("sample.panel", "Sample", () => control));
+        pluginService.Panels.Add(new ToolPanelDefinition("sample.panel", "Sample", () => control));
         var viewModel = CreateToolsViewModel(pluginService);
         var panel = viewModel.Panels.Single(x => x.Id == "sample.panel");
         _ = panel.Content;
@@ -335,7 +335,7 @@ public class ToolsViewModelTests
     {
         var pluginService = new FakePluginService();
         var factoryCallCount = 0;
-        pluginService.Panels.Add(new LeftPanePanelDefinition(
+        pluginService.Panels.Add(new ToolPanelDefinition(
             "sample.panel",
             "Sample",
             () =>
@@ -356,7 +356,7 @@ public class ToolsViewModelTests
         var pluginService = new FakePluginService();
         var factoryCallCount = 0;
         var control = new DisposableControl();
-        pluginService.Panels.Add(new LeftPanePanelDefinition(
+        pluginService.Panels.Add(new ToolPanelDefinition(
             "sample.panel",
             "Sample",
             () =>
@@ -384,8 +384,8 @@ public class ToolsViewModelTests
     {
         var pluginService = new FakePluginService();
         var remainingControl = new DisposableControl();
-        pluginService.Panels.Add(new LeftPanePanelDefinition("sample.throwing", "Throwing", () => new ThrowingDisposableControl()));
-        pluginService.Panels.Add(new LeftPanePanelDefinition("sample.remaining", "Remaining", () => remainingControl));
+        pluginService.Panels.Add(new ToolPanelDefinition("sample.throwing", "Throwing", () => new ThrowingDisposableControl()));
+        pluginService.Panels.Add(new ToolPanelDefinition("sample.remaining", "Remaining", () => remainingControl));
         var viewModel = CreateToolsViewModel(pluginService);
         _ = viewModel.Panels.Single(x => x.Id == "sample.throwing").Content;
         _ = viewModel.Panels.Single(x => x.Id == "sample.remaining").Content;
@@ -399,7 +399,7 @@ public class ToolsViewModelTests
     {
         var pluginService = new FakePluginService();
         var factoryCallCount = 0;
-        pluginService.Panels.Add(new LeftPanePanelDefinition(
+        pluginService.Panels.Add(new ToolPanelDefinition(
             "sample.panel",
             "Sample",
             () =>
@@ -442,7 +442,7 @@ public class ToolsViewModelTests
     {
         foreach (var id in ids)
         {
-            pluginService.Panels.Add(new LeftPanePanelDefinition(
+            pluginService.Panels.Add(new ToolPanelDefinition(
                 id,
                 id,
                 () => new TextBlock { Text = id }));
@@ -541,14 +541,14 @@ public class ToolsViewModelTests
         public IReadOnlyList<PluginTypeInfo> PluginVisualEffectTypes { get; } = [];
         public IReadOnlyList<PluginTypeInfo> PluginAudioEffectTypes { get; } = [];
         public IReadOnlyList<PluginIdentity> DetectedPlugins { get; } = [];
-        public List<LeftPanePanelDefinition> Panels { get; } = [];
+        public List<ToolPanelDefinition> Panels { get; } = [];
 
         public Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync()
         {
             return Task.FromResult<IEnumerable<IEditorPlugin>>(_editorPlugins);
         }
 
-        public IEnumerable<LeftPanePanelDefinition> GetLeftPanePanels()
+        public IEnumerable<ToolPanelDefinition> GetToolPanels()
         {
             return Panels;
         }
