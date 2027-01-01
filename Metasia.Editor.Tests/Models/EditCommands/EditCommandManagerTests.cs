@@ -2,7 +2,6 @@ using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using NUnit.Framework;
-using Metasia.Editor.Abstractions.EditCommands;
 using Moq;
 
 namespace Metasia.Editor.Tests.Models.EditCommands
@@ -292,6 +291,63 @@ namespace Metasia.Editor.Tests.Models.EditCommands
             _manager.Execute(_mockCommand.Object);
             _manager.Clear();
             Assert.That(_projectState.IsDirty, Is.False);
+        }
+
+        [Test]
+        public void Undo_WhenCommandThrows_LeavesHistoryAndStateUnchanged()
+        {
+            _manager.Execute(_mockCommand.Object);
+            _mockCommand.Setup(c => c.Undo()).Throws(new InvalidOperationException("失敗"));
+            bool undoneFired = false;
+            _manager.CommandUndone += (_, _) => undoneFired = true;
+            _projectState.IsDirty = false;
+
+            Assert.Throws<InvalidOperationException>(() => _manager.Undo());
+
+            Assert.That(_manager.CanUndo, Is.True);
+            Assert.That(_manager.CanRedo, Is.False);
+            Assert.That(undoneFired, Is.False);
+            Assert.That(_projectState.IsDirty, Is.False);
+
+            _mockCommand.Setup(c => c.Undo());
+            _manager.Undo();
+            Assert.That(_manager.CanUndo, Is.False);
+            Assert.That(_manager.CanRedo, Is.True);
+        }
+
+        [Test]
+        public void Redo_WhenCommandThrows_LeavesHistoryUnchanged()
+        {
+            _manager.Execute(_mockCommand.Object);
+            _manager.Undo();
+            _mockCommand.Setup(c => c.Execute()).Throws(new InvalidOperationException("失敗"));
+            bool redoneFired = false;
+            _manager.CommandRedone += (_, _) => redoneFired = true;
+
+            Assert.Throws<InvalidOperationException>(() => _manager.Redo());
+
+            Assert.That(_manager.CanUndo, Is.False);
+            Assert.That(_manager.CanRedo, Is.True);
+            Assert.That(redoneFired, Is.False);
+
+            _mockCommand.Setup(c => c.Execute());
+            _manager.Redo();
+            Assert.That(_manager.CanUndo, Is.True);
+            Assert.That(_manager.CanRedo, Is.False);
+        }
+
+        [Test]
+        public void Execute_WhenPreviewCancelThrows_LeavesHistoryUnchanged()
+        {
+            var previewCommand = new Mock<IEditCommand>();
+            previewCommand.Setup(c => c.Undo()).Throws(new InvalidOperationException("失敗"));
+            _manager.PreviewExecute(previewCommand.Object);
+
+            Assert.Throws<InvalidOperationException>(() => _manager.Execute(_mockCommand.Object));
+
+            Assert.That(_manager.CanUndo, Is.False);
+            Assert.That(_manager.CanRedo, Is.False);
+            _mockCommand.Verify(c => c.Execute(), Times.Never);
         }
 
         [Test]

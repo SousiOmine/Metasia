@@ -7,9 +7,9 @@ using System.Linq;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
 using Metasia.Editor.Models.DragDropData;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
+using Metasia.Editor.Services.Editing;
 
 namespace Metasia.Editor.Models.Interactor
 {
@@ -273,23 +273,7 @@ namespace Metasia.Editor.Models.Interactor
             int newEnd,
             LayerObject layer)
         {
-            // 基本的な検証
-            if (newStart < 0) return false;
-            if (newEnd <= newStart) return false;
-
-            // 他のクリップとの重複チェック
-            foreach (var other in layer.Objects)
-            {
-                if (other.Id == clip.Id) continue;
-
-                // 重複判定: newStart <= other.EndFrame && newEnd >= other.StartFrame
-                if (newStart <= other.EndFrame && newEnd >= other.StartFrame)
-                {
-                    return false;
-                }
-            }
-
-            return true;
+            return EditValidator.CanPlace(clip, layer.Objects, newStart, newEnd);
         }
 
         /// <summary>
@@ -310,30 +294,7 @@ namespace Metasia.Editor.Models.Interactor
             int adjNewStart, int adjNewEnd,
             LayerObject layer)
         {
-            // 基本的な検証（両クリップとも長さ1以上）
-            if (newStart < 0 || adjNewStart < 0) return false;
-            if (newEnd <= newStart) return false;
-            if (adjNewEnd <= adjNewStart) return false;
-
-            // 両クリップ間の重複チェック
-            if (newStart <= adjNewEnd && newEnd >= adjNewStart) return false;
-
-            // 他のクリップとの重複チェック（両クリップを除外）
-            var excludeIds = new HashSet<string> { clip.Id, adjacentClip.Id };
-            foreach (var other in layer.Objects)
-            {
-                if (excludeIds.Contains(other.Id)) continue;
-
-                // clip の新範囲との重複
-                if (newStart <= other.EndFrame && newEnd >= other.StartFrame)
-                    return false;
-
-                // adjacentClip の新範囲との重複
-                if (adjNewStart <= other.EndFrame && adjNewEnd >= other.StartFrame)
-                    return false;
-            }
-
-            return true;
+            return EditValidator.CanRollEdit(clip, newStart, newEnd, adjacentClip, adjNewStart, adjNewEnd, layer.Objects);
         }
 
         #endregion
@@ -492,39 +453,10 @@ namespace Metasia.Editor.Models.Interactor
         /// </summary>
         private static bool IsMoveValid(IEnumerable<ClipMove> moves)
         {
-            var moveList = moves.ToList();
-            var movingClipIds = new HashSet<string>(moveList.Select(x => x.Clip.Id));
-
-            foreach (var group in moveList.GroupBy(x => x.TargetLayer))
-            {
-                // 既存クリップ（移動対象を除外）の区間
-                var ranges = group.Key.Objects
-                    .Where(o => !movingClipIds.Contains(o.Id))
-                    .Select(o => (o.StartFrame, o.EndFrame))
-                    .ToList();
-
-                // 移動後クリップの区間を追加
-                foreach (var info in group)
-                {
-                    if (info.NewStartFrame < 0 || info.NewStartFrame > info.NewEndFrame)
-                    {
-                        return false;
-                    }
-                    ranges.Add((info.NewStartFrame, info.NewEndFrame));
-                }
-
-                // 始端でソートして隣接比較で重複判定
-                var ordered = ranges.OrderBy(r => r.StartFrame).ToList();
-                for (int i = 1; i < ordered.Count; i++)
-                {
-                    if (ordered[i].StartFrame <= ordered[i - 1].EndFrame)
-                    {
-                        return false;
-                    }
-                }
-            }
-
-            return true;
+            var plans = moves
+                .Select(x => new ClipMovePlan(x.Clip, x.TargetLayer, x.NewStartFrame, x.NewEndFrame))
+                .ToList();
+            return EditValidator.CanMoveAll(plans);
         }
 
         /// <summary>

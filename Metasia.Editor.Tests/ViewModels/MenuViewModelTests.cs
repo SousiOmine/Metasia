@@ -8,7 +8,6 @@ using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
 using Metasia.Core.Project;
 using Metasia.Core.Render.Cache;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Abstractions.Events;
 using Metasia.Editor.Models.Plugins;

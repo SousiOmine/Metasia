@@ -4,7 +4,6 @@ using System.Windows.Input;
 using Metasia.Core.Coordinate;
 using Metasia.Core.Coordinate.InterpolationLogic;
 using Metasia.Core.Objects.Parameters;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.States;

@@ -7,7 +7,6 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using Metasia.Core.Objects;
 using Metasia.Core.Render;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Interactor;

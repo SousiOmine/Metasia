@@ -10,7 +10,6 @@ using System;
 using System.Collections.ObjectModel;
 using System.Collections.Generic;
 using System.Linq;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Abstractions.States;
@@ -347,7 +346,9 @@ namespace Metasia.Editor.ViewModels
             var clipsWithLayers = ClipTemplateSerializer.InstantiateClips(template, targetFrame, startLayerIndex, Timeline);
 
             var validClips = clipsWithLayers
-                .Where(item => item.layerIndex >= 0)
+                .Where(item => item.layerIndex >= 0
+                    && item.clip.StartFrame >= 0
+                    && item.clip.EndFrame >= item.clip.StartFrame)
                 .Select(item => (item.clip, item.layerIndex))
                 .ToList();
 

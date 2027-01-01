@@ -4,9 +4,9 @@ using Metasia.Editor.Models.EditCommands;
 using System;
 using Metasia.Core.Objects;
 using Metasia.Editor.Models.DragDrop;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.States;
+using Metasia.Editor.Abstractions.Notification;
 
 namespace Metasia.Editor.ViewModels.Timeline;
 
@@ -19,6 +19,7 @@ public class LayerCanvasViewModelFactory : ILayerCanvasViewModelFactory
     private readonly ITimelineViewStateStore timelineViewStateStore;
     private readonly IDropHandlerRegistry dropHandlerRegistry;
     private readonly INewObjectSelectViewModelFactory _newObjectSelectViewModelFactory;
+    private readonly INotificationService _notificationService;
 
     public LayerCanvasViewModelFactory(
         IClipViewModelFactory clipViewModelFactory,
@@ -27,7 +28,8 @@ public class LayerCanvasViewModelFactory : ILayerCanvasViewModelFactory
         IProjectState projectState,
         ITimelineViewStateStore timelineViewStateStore,
         IDropHandlerRegistry dropHandlerRegistry,
-        INewObjectSelectViewModelFactory newObjectSelectViewModelFactory)
+        INewObjectSelectViewModelFactory newObjectSelectViewModelFactory,
+        INotificationService notificationService)
     {
         ArgumentNullException.ThrowIfNull(clipViewModelFactory);
         ArgumentNullException.ThrowIfNull(selectionState);
@@ -43,6 +45,7 @@ public class LayerCanvasViewModelFactory : ILayerCanvasViewModelFactory
         this.timelineViewStateStore = timelineViewStateStore;
         this.dropHandlerRegistry = dropHandlerRegistry;
         _newObjectSelectViewModelFactory = newObjectSelectViewModelFactory;
+        _notificationService = notificationService;
     }
 
     public LayerCanvasViewModel Create(TimelineViewModel parentTimelineViewModel, LayerObject targetLayerObject)
@@ -59,7 +62,8 @@ public class LayerCanvasViewModelFactory : ILayerCanvasViewModelFactory
             editingService,
             viewState,
             dropHandlerRegistry,
-            _newObjectSelectViewModelFactory);
+            _newObjectSelectViewModelFactory,
+            _notificationService);
     }
 
 }

@@ -7,7 +7,6 @@ using ReactiveUI;
 using Metasia.Editor.ViewModels.Inspector;
 using Metasia.Core.Objects;
 using Metasia.Editor.Models;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Abstractions.Events;
 

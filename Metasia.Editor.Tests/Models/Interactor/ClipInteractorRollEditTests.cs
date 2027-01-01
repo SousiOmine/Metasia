@@ -254,8 +254,7 @@ namespace Metasia.Editor.Tests.Models.Interactor
 
                 editingService.Edit("ロールエディット", session =>
                 {
-                    session.ResizeClip(_clipA, 0, 59);
-                    session.ResizeClip(_clipB, 60, 99);
+                    session.RollEditClips(_clipA, 0, 59, _clipB, 60, 99);
                 });
 
                 Assert.That(_clipA.EndFrame, Is.EqualTo(59));

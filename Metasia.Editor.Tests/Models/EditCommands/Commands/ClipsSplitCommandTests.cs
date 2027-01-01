@@ -336,5 +336,61 @@ namespace Metasia.Editor.Tests.Models.EditCommands.Commands
             var ex = Assert.Throws<ArgumentException>(() => _command.Execute());
             Assert.That(ex.Message, Is.EqualTo("クリップ 'end-frame-clip' はフレーム 50 で分割できません。"));
         }
+
+        [Test]
+        public void Undo_CalledTwice_DoesNotDuplicateOriginalClip()
+        {
+            var layer = new LayerObject();
+            var clip = new ClipObject("clip") { StartFrame = 0, EndFrame = 40 };
+            layer.Objects.Add(clip);
+            var command = new ClipsSplitCommand([clip], [layer], 20);
+
+            command.Execute();
+            command.Undo();
+            command.Undo();
+
+            Assert.That(layer.Objects, Is.EqualTo(new[] { clip }));
+        }
+
+        [Test]
+        public void Execute_WhenSplitFailsMidway_RollsBackCompletedClipsOnUndo()
+        {
+            var layer = new LayerObject();
+            var first = new ClipObject("first") { StartFrame = 0, EndFrame = 40 };
+            var failing = new ThrowingSplitAtSecondClip("failing") { StartFrame = 0, EndFrame = 40 };
+            layer.Objects.Add(first);
+            layer.Objects.Add(failing);
+            // 失敗するクリップは1回目の分割だけ成功させる
+            var command = new ClipsSplitCommand([first, failing], [layer, layer], 20);
+
+            Assert.Throws<System.InvalidOperationException>(() => command.Execute());
+
+            // firstは分割済み、failingは未分割のまま残る
+            Assert.That(layer.Objects, Has.Count.EqualTo(3));
+            Assert.That(layer.Objects, Does.Contain(failing));
+
+            // 途中失敗したコマンドのUndoを呼ぶと、分割済みのfirstだけが元に戻る
+            command.Undo();
+            Assert.That(layer.Objects, Is.EquivalentTo(new ClipObject[] { first, failing }));
+        }
+
+        private sealed class ThrowingSplitAtSecondClip : ClipObject
+        {
+            private int _splitCount;
+
+            public ThrowingSplitAtSecondClip(string id) : base(id)
+            {
+            }
+
+            public override (ClipObject firstClip, ClipObject secondClip) SplitAtFrame(int splitFrame, SplitContext? context = null)
+            {
+                _splitCount++;
+                if (_splitCount >= 1)
+                {
+                    throw new System.InvalidOperationException("分割に失敗しました。");
+                }
+                return base.SplitAtFrame(splitFrame, context);
+            }
+        }
     }
 }

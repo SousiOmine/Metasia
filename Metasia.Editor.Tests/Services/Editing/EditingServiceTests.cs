@@ -13,7 +13,6 @@ using Metasia.Core.Render;
 using Metasia.Core.Objects.Clips;
 using Metasia.Core.Project;
 using Metasia.Core.Xml;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands;
 using Metasia.Editor.Models.FileSystem;
@@ -267,8 +266,8 @@ public class EditingServiceTests
     [Test]
     public void Edit_NestedEdit_IsMergedIntoOuterHistoryEntry()
     {
-        var clip1 = new ClipObject("clip1");
-        var clip2 = new ClipObject("clip2");
+        var clip1 = new ClipObject("clip1") { StartFrame = 0, EndFrame = 20 };
+        var clip2 = new ClipObject("clip2") { StartFrame = 30, EndFrame = 50 };
         int executedCount = 0;
         IEditCommand? executedCommand = null;
         _editCommandManager.CommandExecuted += (_, command) =>
@@ -295,9 +294,9 @@ public class EditingServiceTests
     [Test]
     public void Edit_NestedEditThrowsAndOuterCatches_InnerChangesAreRolledBack()
     {
-        var clip1 = new ClipObject("clip1");
-        var clip2 = new ClipObject("clip2");
-        var clip3 = new ClipObject("clip3");
+        var clip1 = new ClipObject("clip1") { StartFrame = 0, EndFrame = 20 };
+        var clip2 = new ClipObject("clip2") { StartFrame = 30, EndFrame = 50 };
+        var clip3 = new ClipObject("clip3") { StartFrame = 60, EndFrame = 80 };
 
         _editingService.Edit("外側の編集", outer =>
         {
@@ -374,9 +373,9 @@ public class EditingServiceTests
     [Test]
     public void RemoveClips_RemovesAllAndUndoRestoresOrder()
     {
-        var clip1 = new ClipObject("clip1");
-        var clip2 = new ClipObject("clip2");
-        var clip3 = new ClipObject("clip3");
+        var clip1 = new ClipObject("clip1") { StartFrame = 0, EndFrame = 20 };
+        var clip2 = new ClipObject("clip2") { StartFrame = 30, EndFrame = 50 };
+        var clip3 = new ClipObject("clip3") { StartFrame = 60, EndFrame = 80 };
         _layer.Objects.Add(clip1);
         _layer.Objects.Add(clip2);
         _layer.Objects.Add(clip3);
@@ -1189,6 +1188,280 @@ public class EditingServiceTests
         _editingService.Undo();
 
         Assert.That(clip.Contents, Is.EqualTo("before"));
+    }
+
+    [Test]
+    public void AddClip_OverlappingExistingClip_ThrowsAndLeavesNoHistory()
+    {
+        var existing = new ClipObject("existing") { StartFrame = 10, EndFrame = 20 };
+        _layer.Objects.Add(existing);
+
+        Assert.Throws<ArgumentException>(() => _editingService.Edit("追加", session =>
+            session.AddClip(_layer, new ClipObject("added") { StartFrame = 20, EndFrame = 30 })));
+        Assert.Throws<ArgumentException>(() => _editingService.Edit("追加", session =>
+            session.AddClip(_layer, "metasia/core:Text", 0, 10)));
+
+        Assert.That(_layer.Objects, Is.EqualTo(new[] { existing }));
+        Assert.That(_editingService.CanUndo, Is.False);
+    }
+
+    [Test]
+    public void AddClip_AdjacentToExistingClip_IsAllowed()
+    {
+        var existing = new ClipObject("existing") { StartFrame = 10, EndFrame = 20 };
+        _layer.Objects.Add(existing);
+
+        var added = new ClipObject("added") { StartFrame = 21, EndFrame = 30 };
+
+        _editingService.Edit("追加", session => session.AddClip(_layer, added));
+
+        Assert.That(_layer.Objects, Is.EqualTo(new[] { existing, added }));
+    }
+
+    [Test]
+    public void MoveClips_OverlappingTarget_ThrowsAndLeavesNoHistory()
+    {
+        var clip = new ClipObject("clip") { StartFrame = 0, EndFrame = 20 };
+        var other = new ClipObject("other") { StartFrame = 40, EndFrame = 60 };
+        _layer.Objects.Add(clip);
+        _secondLayer.Objects.Add(other);
+
+        Assert.Throws<ArgumentException>(() => _editingService.Edit("移動", session =>
+            session.MoveClips([new ClipMove(clip, _secondLayer, 50, 70)])));
+
+        Assert.That(_layer.Objects, Is.EqualTo(new[] { clip }));
+        Assert.That(_secondLayer.Objects, Is.EqualTo(new[] { other }));
+        Assert.That(clip.StartFrame, Is.EqualTo(0));
+        Assert.That(_editingService.CanUndo, Is.False);
+    }
+
+    [Test]
+    public void MoveClips_TwoClipsToSameRange_Throws()
+    {
+        var clip1 = new ClipObject("clip1") { StartFrame = 0, EndFrame = 20 };
+        var clip2 = new ClipObject("clip2") { StartFrame = 30, EndFrame = 50 };
+        _layer.Objects.Add(clip1);
+        _layer.Objects.Add(clip2);
+
+        Assert.Throws<ArgumentException>(() => _editingService.Edit("移動", session =>
+            session.MoveClips([
+                new ClipMove(clip1, _layer, 100, 120),
+                new ClipMove(clip2, _layer, 110, 130)])));
+
+        Assert.That(clip1.StartFrame, Is.EqualTo(0));
+        Assert.That(clip2.StartFrame, Is.EqualTo(30));
+        Assert.That(_editingService.CanUndo, Is.False);
+    }
+
+    [Test]
+    public void MoveClips_SwappingTwoClipsInSameLayer_IsAllowed()
+    {
+        var clip1 = new ClipObject("clip1") { StartFrame = 0, EndFrame = 20 };
+        var clip2 = new ClipObject("clip2") { StartFrame = 30, EndFrame = 50 };
+        _layer.Objects.Add(clip1);
+        _layer.Objects.Add(clip2);
+
+        _editingService.Edit("移動", session =>
+            session.MoveClips([
+                new ClipMove(clip1, _layer, 30, 50),
+                new ClipMove(clip2, _layer, 0, 20)]));
+
+        Assert.That(clip1.StartFrame, Is.EqualTo(30));
+        Assert.That(clip2.StartFrame, Is.EqualTo(0));
+
+        _editingService.Undo();
+        Assert.That(clip1.StartFrame, Is.EqualTo(0));
+        Assert.That(clip2.StartFrame, Is.EqualTo(30));
+    }
+
+    [Test]
+    public void ResizeClip_OverlappingOtherClip_ThrowsAndKeepsModel()
+    {
+        var clip = new ClipObject("clip") { StartFrame = 0, EndFrame = 20 };
+        var other = new ClipObject("other") { StartFrame = 30, EndFrame = 50 };
+        _layer.Objects.Add(clip);
+        _layer.Objects.Add(other);
+
+        Assert.Throws<ArgumentException>(() => _editingService.Edit("リサイズ", session =>
+            session.ResizeClip(clip, 0, 30)));
+
+        Assert.That(clip.EndFrame, Is.EqualTo(20));
+        Assert.That(_editingService.CanUndo, Is.False);
+    }
+
+    [Test]
+    public void ResizeClip_ToOneFrame_IsAllowed()
+    {
+        var clip = new ClipObject("clip") { StartFrame = 0, EndFrame = 20 };
+        _layer.Objects.Add(clip);
+
+        _editingService.Edit("リサイズ", session => session.ResizeClip(clip, 10, 10));
+
+        Assert.That(clip.StartFrame, Is.EqualTo(10));
+        Assert.That(clip.EndFrame, Is.EqualTo(10));
+    }
+
+    [Test]
+    public void RollEditClips_ValidChange_IsOneUndoAndRedoRestores()
+    {
+        var clipA = new ClipObject("clipA") { StartFrame = 0, EndFrame = 49 };
+        var clipB = new ClipObject("clipB") { StartFrame = 50, EndFrame = 99 };
+        _layer.Objects.Add(clipA);
+        _layer.Objects.Add(clipB);
+
+        _editingService.Edit("ロールエディット", session =>
+            session.RollEditClips(clipA, 0, 59, clipB, 60, 99));
+
+        Assert.That(clipA.EndFrame, Is.EqualTo(59));
+        Assert.That(clipB.StartFrame, Is.EqualTo(60));
+        Assert.That(_editCommandManager.CanUndo, Is.True);
+
+        _editingService.Undo();
+        Assert.That(clipA.EndFrame, Is.EqualTo(49));
+        Assert.That(clipB.StartFrame, Is.EqualTo(50));
+
+        _editingService.Redo();
+        Assert.That(clipA.EndFrame, Is.EqualTo(59));
+        Assert.That(clipB.StartFrame, Is.EqualTo(60));
+    }
+
+    [Test]
+    public void RollEditClips_OverlappingOrInvalid_Throws()
+    {
+        var clipA = new ClipObject("clipA") { StartFrame = 0, EndFrame = 49 };
+        var clipB = new ClipObject("clipB") { StartFrame = 50, EndFrame = 99 };
+        _layer.Objects.Add(clipA);
+        _layer.Objects.Add(clipB);
+
+        Assert.Throws<ArgumentException>(() => _editingService.Edit("ロール", session =>
+            session.RollEditClips(clipA, 0, 60, clipB, 60, 99)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => _editingService.Edit("ロール", session =>
+            session.RollEditClips(clipA, -1, 49, clipB, 50, 99)));
+        Assert.Throws<ArgumentException>(() => _editingService.Edit("ロール", session =>
+            session.RollEditClips(clipA, 0, 49, clipA, 50, 99)));
+
+        Assert.That(clipA.EndFrame, Is.EqualTo(49));
+        Assert.That(clipB.StartFrame, Is.EqualTo(50));
+        Assert.That(_editingService.CanUndo, Is.False);
+    }
+
+    [Test]
+    public void RemoveTimeline_RootTimeline_Throws()
+    {
+        Assert.Throws<InvalidOperationException>(() => _editingService.Edit("タイムラインを削除", session =>
+            session.RemoveTimeline(_timeline)));
+
+        Assert.That(_project.Timelines, Does.Contain(_timeline));
+        Assert.That(_editingService.CanUndo, Is.False);
+    }
+
+    [Test]
+    public void UndoAndRedo_DoNotRevalidateOverlap()
+    {
+        var clipA = new ClipObject("clipA") { StartFrame = 0, EndFrame = 20 };
+        var clipB = new ClipObject("clipB") { StartFrame = 40, EndFrame = 60 };
+        _layer.Objects.Add(clipA);
+        _layer.Objects.Add(clipB);
+
+        _editingService.Edit("リサイズ", session => session.ResizeClip(clipB, 30, 60));
+
+        // 編集の外で別の変更により重なりが生じた後でも、履歴のUndoとRedoは検証し直さない
+        clipA.EndFrame = 45;
+
+        _editingService.Undo();
+        Assert.That(clipB.StartFrame, Is.EqualTo(40));
+
+        _editingService.Redo();
+        Assert.That(clipB.StartFrame, Is.EqualTo(30));
+    }
+
+    [Test]
+    public void SplitClips_WhenSecondClipFails_RollsBackFirstSplit()
+    {
+        var first = new ClipObject("first") { StartFrame = 0, EndFrame = 40 };
+        var throwing = new ThrowingSplitClip("throwing") { StartFrame = 0, EndFrame = 40 };
+        _layer.Objects.Add(first);
+        _layer.Objects.Add(throwing);
+
+        Assert.Throws<InvalidOperationException>(() => _editingService.Edit("分割", session =>
+            session.SplitClips([first, throwing], 20)));
+
+        Assert.That(_layer.Objects, Is.EqualTo(new[] { first, throwing }));
+        Assert.That(_editingService.CanUndo, Is.False);
+    }
+
+    [Test]
+    public void TransactionEditCommand_WhenRedoFailsMidway_UndoesCompletedCommands()
+    {
+        var first = new RecordingCommand("first");
+        var second = new RecordingCommand("second");
+        var transaction = new TransactionEditCommand([first, second], "まとめ");
+        transaction.Execute();
+
+        second.ThrowOnExecute = true;
+
+        Assert.Throws<InvalidOperationException>(() => transaction.Execute());
+
+        Assert.That(first.Applied, Is.False);
+        Assert.That(second.Applied, Is.False);
+    }
+
+    [Test]
+    public void TransactionEditCommand_WhenUndoFailsMidway_ReexecutesUndoneCommands()
+    {
+        var first = new RecordingCommand("first");
+        var second = new RecordingCommand("second");
+        var third = new RecordingCommand("third");
+        var transaction = new TransactionEditCommand([first, second, third], "まとめ");
+        first.Execute();
+        second.Execute();
+        third.Execute();
+        transaction.Execute();
+
+        second.ThrowOnUndo = true;
+
+        Assert.Throws<InvalidOperationException>(() => transaction.Undo());
+
+        // thirdはUndo済みのため再実行して戻す。firstはまだUndoされていない
+        Assert.That(first.Applied, Is.True);
+        Assert.That(second.Applied, Is.True);
+        Assert.That(third.Applied, Is.True);
+    }
+
+    private sealed class RecordingCommand : IEditCommand
+    {
+        private readonly string _name;
+
+        public RecordingCommand(string name)
+        {
+            _name = name;
+        }
+
+        public string Description => _name;
+
+        public bool Applied { get; private set; }
+
+        public bool ThrowOnExecute { get; set; }
+
+        public bool ThrowOnUndo { get; set; }
+
+        public void Execute()
+        {
+            if (ThrowOnExecute)
+            {
+                throw new InvalidOperationException("execute失敗:" + _name);
+            }
+            Applied = true;
+        }
+
+        public void Undo()
+        {
+            if (ThrowOnUndo)
+            {
+                throw new InvalidOperationException("undo失敗:" + _name);
+            }
+            Applied = false;
+        }
     }
 
     private MetasiaEditorProject CreateProject(string rootTimelineId)

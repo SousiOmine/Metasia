@@ -1,6 +1,6 @@
 # プラグインAPIリファレンス
 
-この文書はMetasiaエディタのプラグイン向け公開APIをまとめたものです。現在のリポジトリはプラグインAPI版 `0.25.0-preview.1`、`Metasia.Core` と `Metasia.Editor.Abstractions` は `0.7.0-preview.1` です。版は `versions.props` で確認できます。公開シグネチャの網羅的な一覧は `Metasia.Editor.Plugin.Contract/PluginContract.snapshot.txt` にあり、テストで固定されています。
+この文書はMetasiaエディタのプラグイン向け公開APIをまとめたものです。現在のリポジトリはプラグインAPI版 `0.26.0-preview.1`、`Metasia.Core` と `Metasia.Editor.Abstractions` は `0.7.0-preview.1` です。版は `versions.props` で確認できます。公開シグネチャの網羅的な一覧は `Metasia.Editor.Plugin.Contract/PluginContract.snapshot.txt` にあり、テストで固定されています。
 
 ## バージョン互換性
 
@@ -136,19 +136,21 @@ Avaloniaを参照するプラグインは、ホストと同じmajor版のAvaloni
 | `CancelPreview()` | プレビュー中の変更を取り消す |
 | `ClearHistory()` | UndoとRedoの履歴を消し、未保存状態を解除する |
 | `CanUndo` / `CanRedo` | UndoとRedoができるか |
-| `Undo()` / `Redo()` | 履歴を1つ戻す、やり直す |
+| `Undo()` / `Redo()` | 履歴を1つ戻す、やり直す。途中で失敗した場合は例外を投げ、履歴とモデルは変更前の状態のまま残す |
 | `EditApplied` / `PreviewApplied` / `Undone` / `Redone` | 編集、プレビュー、Undo、Redoの通知。`EditEventArgs.Description` に説明が入る |
 
 `Edit` のコールバック内から別の `Edit` を呼ぶと外側の編集にまとめられます。`PreviewEdit`、`CancelPreview`、`ClearHistory`、`Undo`、`Redo` は編集コールバック内で呼べません。`Edit` はUIスレッドから呼びます。
 
 `IEditSession` は編集コールバック内で使います。主な操作は次のとおりです。
 
-- クリップの追加、削除、移動、長さ変更、分割、有効状態の変更
+- クリップの追加、削除、移動、長さ変更、ロールエディット、分割、有効状態の変更
 - タイムラインの追加と削除、レイヤーの追加と有効状態の変更、選択範囲の変更
 - 文字列、真偽値、色、フォント、対象レイヤー、列挙型、メディアパス、数値パラメータ、座標点、補間ロジックの変更
 - 視覚エフェクトと音声エフェクトの追加、削除、移動、有効状態の変更
 
 型IDからクリップやエフェクトを生成する `AddClip`、`AddVisualEffect`、`AddAudioEffect` のオーバーロードもあります。操作は呼び出し時点で対象を検証して即時に反映します。コールバックが例外で終わると、記録済みの操作を逆順に巻き戻します。
+
+クリップの追加、移動、長さ変更、ロールエディットでは、操作した時点のモデルに対して同じレイヤーの他のクリップと重なる変更を `ArgumentException` で拒否します。1フレームのクリップは許します。重なりの判定は履歴へ登録する前に行い、UndoとRedoのときには判定し直しません。そのため、別の経路でクリップが重なった後でも、履歴のUndoとRedoはそのまま実行されます。ルートタイムラインの削除は `InvalidOperationException` で拒否します。
 
 ### タイムライン検索とプロパティ
 

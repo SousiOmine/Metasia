@@ -13,10 +13,10 @@ using Metasia.Core.Objects.Parameters.Color;
 using Metasia.Core.Render;
 using Metasia.Core.Sounds;
 using Metasia.Core.Xml;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.Types;
 using Metasia.Editor.Models;
+using Metasia.Editor.Models.EditCommands;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Models.States;
@@ -82,6 +82,14 @@ internal sealed class EditSession : IEditSession
                 throw new ArgumentException("指定したクリップは現在のタイムラインの別のレイヤーに含まれています。", nameof(clip));
             }
         }
+        if (!EditValidator.IsValidRange(clip.StartFrame, clip.EndFrame))
+        {
+            throw new ArgumentOutOfRangeException(nameof(clip), "開始フレームは0以上、終了フレームは開始フレーム以上である必要があります。");
+        }
+        if (!EditValidator.CanPlace(clip, layer.Objects, clip.StartFrame, clip.EndFrame))
+        {
+            throw new ArgumentException($"クリップ '{clip.Id}' はレイヤー '{layer.Id}' のフレーム {clip.StartFrame} から {clip.EndFrame} にある別のクリップと重なります。", nameof(clip));
+        }
 
         if (string.IsNullOrWhiteSpace(clip.Id))
         {
@@ -111,8 +119,11 @@ internal sealed class EditSession : IEditSession
         {
             throw new ArgumentOutOfRangeException(nameof(endFrame), "終了フレームは開始フレーム以上である必要があります。");
         }
-
         ClipObject clip = CreateClip(typeId);
+        if (!EditValidator.CanPlace(clip, layer.Objects, startFrame, endFrame))
+        {
+            throw new ArgumentException($"フレーム {startFrame} から {endFrame} は、レイヤー '{layer.Id}' にある別のクリップと重なります。", nameof(endFrame));
+        }
         clip.StartFrame = startFrame;
         clip.EndFrame = endFrame;
         ExecuteCommand(new AddClipCommand(layer, clip));
@@ -170,6 +181,16 @@ internal sealed class EditSession : IEditSession
                 move.NewEndFrame));
         }
 
+        List<ClipMovePlan> plans = new(moveInfos.Count);
+        foreach (ClipMoveInfo info in moveInfos)
+        {
+            plans.Add(new ClipMovePlan(info.TargetObject, info.TargetLayer, info.NewStartFrame, info.NewEndFrame));
+        }
+        if (!EditValidator.CanMoveAll(plans))
+        {
+            throw new ArgumentException("移動後のクリップが移動先のレイヤーにある別のクリップ、または移動する別のクリップと重なります。", nameof(moves));
+        }
+
         if (moveInfos.Count > 0)
         {
             ExecuteCommand(new MoveClipsCommand(moveInfos));
@@ -181,7 +202,7 @@ internal sealed class EditSession : IEditSession
         EnsureActive();
         ArgumentNullException.ThrowIfNull(clip);
 
-        FindOwnerLayer(clip, nameof(clip));
+        LayerObject ownerLayer = FindOwnerLayer(clip, nameof(clip));
         if (newStartFrame < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(newStartFrame), "開始フレームは0以上である必要があります。");
@@ -190,8 +211,57 @@ internal sealed class EditSession : IEditSession
         {
             throw new ArgumentOutOfRangeException(nameof(newEndFrame), "終了フレームは開始フレーム以上である必要があります。");
         }
+        if (!EditValidator.CanPlace(clip, ownerLayer.Objects, newStartFrame, newEndFrame))
+        {
+            throw new ArgumentException($"クリップ '{clip.Id}' の新しい範囲 {newStartFrame} から {newEndFrame} は、レイヤー '{ownerLayer.Id}' にある別のクリップと重なります。", nameof(clip));
+        }
 
         ExecuteCommand(new ClipResizeCommand(clip, clip.StartFrame, newStartFrame, clip.EndFrame, newEndFrame));
+    }
+
+    /// <summary>
+    /// 隣接する2つのクリップの境界を一度に動かすロールエディットを行う。
+    /// 2つのクリップの新しい範囲は現在の状態から互いに重ならず、他のクリップとも重ならない必要がある。
+    /// </summary>
+    public void RollEditClips(ClipObject clip, int newStartFrame, int newEndFrame, ClipObject adjacentClip, int adjacentNewStartFrame, int adjacentNewEndFrame)
+    {
+        EnsureActive();
+        ArgumentNullException.ThrowIfNull(clip);
+        ArgumentNullException.ThrowIfNull(adjacentClip);
+        if (ReferenceEquals(clip, adjacentClip))
+        {
+            throw new ArgumentException("同じクリップを2回指定することはできません。", nameof(adjacentClip));
+        }
+        if (newStartFrame < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(newStartFrame), "開始フレームは0以上である必要があります。");
+        }
+        if (newEndFrame < newStartFrame)
+        {
+            throw new ArgumentOutOfRangeException(nameof(newEndFrame), "終了フレームは開始フレーム以上である必要があります。");
+        }
+        if (adjacentNewStartFrame < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(adjacentNewStartFrame), "開始フレームは0以上である必要があります。");
+        }
+        if (adjacentNewEndFrame < adjacentNewStartFrame)
+        {
+            throw new ArgumentOutOfRangeException(nameof(adjacentNewEndFrame), "終了フレームは開始フレーム以上である必要があります。");
+        }
+
+        LayerObject ownerLayer = FindOwnerLayer(clip, nameof(clip));
+        LayerObject adjacentOwnerLayer = FindOwnerLayer(adjacentClip, nameof(adjacentClip));
+        if (!ReferenceEquals(ownerLayer, adjacentOwnerLayer))
+        {
+            throw new ArgumentException("ロールエディットする2つのクリップは同じレイヤーに属している必要があります。", nameof(adjacentClip));
+        }
+        if (!EditValidator.CanRollEdit(clip, newStartFrame, newEndFrame, adjacentClip, adjacentNewStartFrame, adjacentNewEndFrame, ownerLayer.Objects))
+        {
+            throw new ArgumentException("ロールエディット後のクリップが別のクリップと重なります、または範囲が無効です。", nameof(clip));
+        }
+
+        ExecuteCommand(new ClipResizeCommand(clip, clip.StartFrame, newStartFrame, clip.EndFrame, newEndFrame));
+        ExecuteCommand(new ClipResizeCommand(adjacentClip, adjacentClip.StartFrame, adjacentNewStartFrame, adjacentClip.EndFrame, adjacentNewEndFrame));
     }
 
     public void SplitClips(IEnumerable<ClipObject> clips, int splitFrame)
@@ -203,7 +273,7 @@ internal sealed class EditSession : IEditSession
         List<LayerObject> ownerLayers = FindOwnerLayers(targets, nameof(clips));
         foreach (ClipObject clip in targets)
         {
-            if (splitFrame <= clip.StartFrame || splitFrame >= clip.EndFrame)
+            if (!EditValidator.CanSplit(clip, splitFrame))
             {
                 throw new ArgumentOutOfRangeException(nameof(splitFrame), $"クリップ '{clip.Id}' はフレーム {splitFrame} で分割できません。");
             }
@@ -258,6 +328,10 @@ internal sealed class EditSession : IEditSession
         if (!project.Timelines.Contains(timeline))
         {
             throw new ArgumentException("指定したタイムラインはプロジェクトに含まれていません。", nameof(timeline));
+        }
+        if (timeline.Id == project.ProjectFile.RootTimelineId)
+        {
+            throw new InvalidOperationException("ルートタイムラインは削除できません。");
         }
 
         ExecuteCommand(new TimelineRemoveCommand(project, timeline));
@@ -625,8 +699,25 @@ internal sealed class EditSession : IEditSession
 
     private void ExecuteCommand(IEditCommand command)
     {
-        command.Execute();
+        // 記録してから実行する。実行が途中で失敗したら記録を取り消し、適用済みの変更を戻す
         _commands.Add(command);
+        try
+        {
+            command.Execute();
+        }
+        catch
+        {
+            _commands.RemoveAt(_commands.Count - 1);
+            try
+            {
+                command.Undo();
+            }
+            catch
+            {
+                // 復元中の例外は握り、最初の例外を呼び出し元へ返す
+            }
+            throw;
+        }
     }
 
     private void EnsureActive()

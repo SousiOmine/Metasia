@@ -1,7 +1,6 @@
 using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
 using System;
@@ -87,7 +86,6 @@ namespace Metasia.Editor.Models.EditCommands.Commands
                 }
             }
 
-            // すべてのクリップを分割（TimelineViewModelで事前にフィルタリング済み）
             for (int i = 0; i < _targetClips.Count; i++)
             {
                 var targetClip = _targetClips[i];
@@ -104,9 +102,6 @@ namespace Metasia.Editor.Models.EditCommands.Commands
 
                 var firstClip = splitResult.Item1;
                 var secondClip = splitResult.Item2;
-
-                _firstClips.Add(firstClip);
-                _secondClips.Add(secondClip);
 
                 // 元のクリップを削除
                 if (ownerLayer.Objects.Contains(targetClip))
@@ -126,39 +121,52 @@ namespace Metasia.Editor.Models.EditCommands.Commands
                     ownerLayer.Objects.Add(firstClip);
                     ownerLayer.Objects.Add(secondClip);
                 }
+
+                // 途中で失敗したときは、ここまでに分割したクリップだけをUndoで戻せるようにする
+                _firstClips.Add(firstClip);
+                _secondClips.Add(secondClip);
             }
         }
 
         public void Undo()
         {
-            // 逆順に処理してインデックスの問題を防ぐ
-            for (int i = _targetClips.Count - 1; i >= 0; i--)
+            // 逆順に処理してインデックスの問題を防ぐ。途中失敗で分割済みの数だけ戻せるようにする
+            try
             {
-                var targetClip = _targetClips[i];
-                var ownerLayer = _ownerLayers[i];
-                var firstClip = _firstClips[i];
-                var secondClip = _secondClips[i];
+                for (int i = _firstClips.Count - 1; i >= 0; i--)
+                {
+                    var targetClip = _targetClips[i];
+                    var ownerLayer = _ownerLayers[i];
+                    var firstClip = _firstClips[i];
+                    var secondClip = _secondClips[i];
 
-                // 分割されたクリップを削除
-                if (ownerLayer.Objects.Contains(firstClip))
-                {
-                    ownerLayer.Objects.Remove(firstClip);
-                }
-                if (ownerLayer.Objects.Contains(secondClip))
-                {
-                    ownerLayer.Objects.Remove(secondClip);
-                }
+                    // 分割されたクリップを削除
+                    if (ownerLayer.Objects.Contains(firstClip))
+                    {
+                        ownerLayer.Objects.Remove(firstClip);
+                    }
+                    if (ownerLayer.Objects.Contains(secondClip))
+                    {
+                        ownerLayer.Objects.Remove(secondClip);
+                    }
 
-                // 元のクリップを元の位置に戻す
-                int originalIndex = _objectIndices[i];
-                if (originalIndex >= 0 && originalIndex <= ownerLayer.Objects.Count)
-                {
-                    ownerLayer.Objects.Insert(originalIndex, targetClip);
+                    // 元のクリップを元の位置に戻す
+                    int originalIndex = _objectIndices[i];
+                    if (originalIndex >= 0 && originalIndex <= ownerLayer.Objects.Count)
+                    {
+                        ownerLayer.Objects.Insert(originalIndex, targetClip);
+                    }
+                    else
+                    {
+                        ownerLayer.Objects.Add(targetClip);
+                    }
                 }
-                else
-                {
-                    ownerLayer.Objects.Add(targetClip);
-                }
+            }
+            finally
+            {
+                // Undo済みの分割結果を残さない。次にUndoが呼ばれても二重に戻さない
+                _firstClips.Clear();
+                _secondClips.Clear();
             }
         }
 

@@ -11,7 +11,6 @@ using Metasia.Core.Coordinate;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
 using Metasia.Core.Project;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Abstractions.States;

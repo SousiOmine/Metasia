@@ -6,7 +6,6 @@ using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
 using Metasia.Core.Render.Cache;
 using Metasia.Core.Xml;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Hosting;
 using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Abstractions.States;

@@ -1,19 +1,14 @@
-using Metasia.Editor.Services.Notification;
-using Metasia.Editor.Models.States;
-using Metasia.Editor.Models.EditCommands;
-using Metasia.Editor.Abstractions.EditCommands;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using Metasia.Editor.Models.States;
 
 namespace Metasia.Editor.Models.EditCommands
 {
     /// <summary>
-    /// 戻る進むの履歴を保存する編集をEditCommandでやるクラス
+    /// 戻る進むの履歴を保存する。コマンドの実行とUndoが成功したときだけ、履歴のスタックを動かす。
+    /// UndoまたはRedoの途中で例外が発生した場合は、履歴を変更せずに例外を呼び出し元へ返す。
     /// </summary>
-    public class EditCommandManager : IEditCommandManager
+    internal sealed class EditCommandManager : IEditCommandManager
     {
         private readonly IProjectState _projectState;
         private readonly Stack<IEditCommand> undoStack = new();
@@ -28,6 +23,7 @@ namespace Metasia.Editor.Models.EditCommands
 
         public bool CanUndo => undoStack.Count > 0;
         public bool CanRedo => redoStack.Count > 0;
+        public bool HasPreview => lastPreviewCommand is not null;
 
         public event EventHandler<IEditCommand> CommandExecuted = delegate { };
         public event EventHandler<IEditCommand> CommandPreviewExecuted = delegate { };
@@ -36,7 +32,9 @@ namespace Metasia.Editor.Models.EditCommands
 
         public void Execute(IEditCommand command)
         {
-            PreviewUndo();
+            ArgumentNullException.ThrowIfNull(command);
+
+            CancelPreview();
 
             command.Execute();
             undoStack.Push(command);
@@ -44,44 +42,50 @@ namespace Metasia.Editor.Models.EditCommands
 
             _projectState.IsDirty = true;
             CommandExecuted?.Invoke(this, command);
-
         }
 
         public void PreviewExecute(IEditCommand command)
         {
-            PreviewUndo();
+            ArgumentNullException.ThrowIfNull(command);
+
+            CancelPreview();
             command.Execute();
             lastPreviewCommand = command;
             CommandPreviewExecuted?.Invoke(this, command);
-
         }
 
         public void Undo()
         {
-            if (undoStack.Count > 0)
+            if (undoStack.Count == 0)
             {
-                PreviewUndo();
-                var command = undoStack.Pop();
-                command.Undo();
-                redoStack.Push(command);
-
-                _projectState.IsDirty = true;
-                CommandUndone?.Invoke(this, command);
+                return;
             }
+
+            CancelPreview();
+            IEditCommand command = undoStack.Peek();
+            command.Undo();
+            undoStack.Pop();
+            redoStack.Push(command);
+
+            _projectState.IsDirty = true;
+            CommandUndone?.Invoke(this, command);
         }
 
         public void Redo()
         {
-            if (redoStack.Count > 0)
+            if (redoStack.Count == 0)
             {
-                PreviewUndo();
-                var command = redoStack.Pop();
-                command.Execute();
-                undoStack.Push(command);
-
-                _projectState.IsDirty = true;
-                CommandRedone?.Invoke(this, command);
+                return;
             }
+
+            CancelPreview();
+            IEditCommand command = redoStack.Peek();
+            command.Execute();
+            redoStack.Pop();
+            undoStack.Push(command);
+
+            _projectState.IsDirty = true;
+            CommandRedone?.Invoke(this, command);
         }
 
         public void Clear()
@@ -94,12 +98,12 @@ namespace Metasia.Editor.Models.EditCommands
 
         public void CancelPreview()
         {
-            PreviewUndo();
-        }
+            if (lastPreviewCommand is null)
+            {
+                return;
+            }
 
-        private void PreviewUndo()
-        {
-            lastPreviewCommand?.Undo();
+            lastPreviewCommand.Undo();
             lastPreviewCommand = null;
         }
     }

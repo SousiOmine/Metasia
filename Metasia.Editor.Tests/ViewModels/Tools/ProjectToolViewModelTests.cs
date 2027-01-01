@@ -11,7 +11,6 @@ using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
 using Metasia.Core.Project;
 using Metasia.Core.Render.Cache;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Models.FileSystem;
 using Metasia.Editor.Models.Projects;
 using Metasia.Editor.Abstractions.States;

@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Metasia.Core.Coordinate;
 using Metasia.Core.Objects.Parameters;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using ReactiveUI;

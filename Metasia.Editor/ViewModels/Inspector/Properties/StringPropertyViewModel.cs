@@ -8,7 +8,6 @@ using System.Timers;
 using Avalonia.Threading;
 using Metasia.Core.Objects;
 using Metasia.Editor.Models;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Interactor;

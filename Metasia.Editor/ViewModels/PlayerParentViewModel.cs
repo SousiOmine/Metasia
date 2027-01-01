@@ -6,7 +6,6 @@ using ReactiveUI;
 using System.Linq;
 using Metasia.Editor.Services;
 using Metasia.Editor.Abstractions.States;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.Events;
 using Metasia.Core.Objects;

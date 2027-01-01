@@ -11,7 +11,6 @@ using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Plugin;

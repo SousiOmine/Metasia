@@ -9,7 +9,6 @@ using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
 using Metasia.Core.Objects.Parameters;
 using Metasia.Editor.Models;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.Models.Interactor;
@@ -394,8 +393,7 @@ namespace Metasia.Editor.ViewModels.Timeline
                 {
                     _editingService.PreviewEdit("ロールエディット", session =>
                     {
-                        session.ResizeClip(TargetObject, newStart, newEnd);
-                        session.ResizeClip(_adjacentClip, adjNewStart, adjNewEnd);
+                        session.RollEditClips(TargetObject, newStart, newEnd, _adjacentClip, adjNewStart, adjNewEnd);
                     });
                 }
                 else
@@ -461,8 +459,7 @@ namespace Metasia.Editor.ViewModels.Timeline
                     {
                         _editingService.Edit("ロールエディット", session =>
                         {
-                            session.ResizeClip(TargetObject, newStart, newEnd);
-                            session.ResizeClip(_adjacentClip, adjNewStart, adjNewEnd);
+                            session.RollEditClips(TargetObject, newStart, newEnd, _adjacentClip, adjNewStart, adjNewEnd);
                         });
 
                         RecalculateSize();
