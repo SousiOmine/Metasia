@@ -148,7 +148,8 @@ public abstract class EncoderBase : IEncoder, IEncoderFailureInfo, IDisposable
             _request.ProjectPath,
             CreateTimelineLookup(_request.Timelines),
             string.IsNullOrWhiteSpace(_request.TargetTimeline.Id) ? Array.Empty<string>() : [_request.TargetTimeline.Id]));
-        return chunk;
+        // ミックスは線形のまま扱い、エンコードへ渡す直前にだけ [-1, 1] へ切り詰める
+        return AudioChunkLimiter.Clip(chunk);
     }
 
     private static IReadOnlyDictionary<string, TimelineObject> CreateTimelineLookup(IEnumerable<TimelineObject> timelines)

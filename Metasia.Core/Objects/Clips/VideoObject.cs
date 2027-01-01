@@ -215,7 +215,7 @@ public class VideoObject : ClipObject, IRenderable, IAudible
             double gain = Volume.Value / 100.0;
             for (long i = 0; i < result.Samples.Length; i++)
             {
-                result.Samples[i] = Math.Clamp(result.Samples[i] * gain, -1.0, 1.0);
+                result.Samples[i] *= gain;
             }
         }
         catch (Exception ex)

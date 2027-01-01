@@ -161,7 +161,8 @@ namespace Metasia.Editor.Services.Audio
                 chunk = AudioChunkConverter.ConvertToFormat(chunk, outputFormat, chunk.Length);
             }
 
-            audioService.InsertQueue(chunk);
+            // ミックスは線形のまま扱い、再生へ渡す直前にだけ [-1, 1] へ切り詰める
+            audioService.InsertQueue(AudioChunkLimiter.Clip(chunk));
         }
 
         private static long SecondsToSamples(int sampleRate, double seconds)

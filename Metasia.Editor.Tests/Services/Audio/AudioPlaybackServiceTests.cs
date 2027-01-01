@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Metasia.Core.Media;
 using Metasia.Core.Objects;
+using Metasia.Core.Objects.Clips;
 using Metasia.Core.Project;
 using Metasia.Core.Sounds;
 using Metasia.Editor.Services;
@@ -111,6 +112,36 @@ public class AudioPlaybackServiceTests
         var insertedFormat = audio.InsertedFormats[0];
         Assert.That(insertedFormat.SampleRate, Is.EqualTo(44100));
         Assert.That(insertedFormat.ChannelCount, Is.EqualTo(2));
+
+        service.Pause();
+    }
+
+    [Test]
+    public void Play_ClipsChunkToFullScaleBeforeInsertQueue()
+    {
+        var audio = new RecordingSamplesAudioService();
+        var service = new AudioPlaybackService(audio);
+        var projectInfo = CreateProjectInfo();
+        var timeline = new TimelineObject("timeline");
+        for (int i = 0; i < 2; i++)
+        {
+            var layer = new LayerObject($"layer-{i}", $"layer-{i}");
+            layer.Objects.Add(new AudioObject($"clip-{i}")
+            {
+                StartFrame = 0,
+                EndFrame = 1199,
+                AudioPath = MediaPath.CreateFromPath(".", "audio.wav"),
+                Volume = 100,
+            });
+            timeline.Layers.Add(layer);
+        }
+
+        service.Play(timeline, projectInfo, 0, 1.0, projectInfo.AudioSamplingRate, projectInfo.AudioChannels, new FakeLoudAudioFileAccessor(), ".", new Dictionary<string, TimelineObject>());
+
+        Assert.That(SpinWait.SpinUntil(() => audio.InsertedSamples.Count > 0, 5000), Is.True, "チャンクが再生キューに挿入されませんでした");
+        var samples = audio.InsertedSamples[0].Take(200).ToArray();
+        Assert.That(samples.All(s => s >= -1.0 && s <= 1.0), Is.True);
+        Assert.That(samples.All(s => Math.Abs(s - 1.0) < 0.0001), Is.True);
 
         service.Pause();
     }
@@ -225,6 +256,76 @@ public class AudioPlaybackServiceTests
         public void Dispose()
         {
         }
+    }
+
+    /// <summary>
+    /// 挿入されたチャンクのサンプルを記録するテスト用のIAudioService。
+    /// </summary>
+    private sealed class RecordingSamplesAudioService : IAudioService
+    {
+        private readonly List<double[]> _samples = [];
+
+        public IAudioFormat Format { get; } = new AudioFormat(44100, 2);
+
+        public bool EnsureFormat(int sampleRate, int channelCount) => true;
+
+        public IReadOnlyList<double[]> InsertedSamples
+        {
+            get
+            {
+                lock (_samples)
+                {
+                    return _samples.ToList();
+                }
+            }
+        }
+
+        public void InsertQueue(IAudioChunk chunk)
+        {
+            lock (_samples)
+            {
+                _samples.Add(chunk.Samples.ToArray());
+            }
+        }
+
+        public void ClearQueue()
+        {
+        }
+
+        public long GetQueuedSamplesCount()
+        {
+            lock (_samples)
+            {
+                return _samples.Count > 0 ? 1_000_000 : 0;
+            }
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
+    /// <summary>
+    /// 常に +1.0 の音声サンプルを返すテスト用のアクセサー。2レイヤーの加算で範囲を超える。
+    /// </summary>
+    private sealed class FakeLoudAudioFileAccessor : IAudioFileAccessor
+    {
+        public Task<AudioFileAccessorResult> GetAudioAsync(string path, TimeSpan? startTime = null, TimeSpan? duration = null)
+            => Task.FromResult(new AudioFileAccessorResult { IsSuccessful = false, Chunk = null });
+
+        public Task<AudioSampleResult> GetAudioBySampleAsync(string path, long startSample, long sampleCount, int sampleRate)
+        {
+            var samples = new double[sampleCount * 2];
+            Array.Fill(samples, 1.0);
+            return Task.FromResult(new AudioSampleResult
+            {
+                IsSuccessful = true,
+                Chunk = new AudioChunk(new AudioFormat(sampleRate, 2), samples),
+            });
+        }
+
+        public Task<AudioMediaInfoResult?> GetAudioMediaInfoAsync(string path)
+            => Task.FromResult<AudioMediaInfoResult?>(null);
     }
 
     private sealed class FakeAudioFileAccessor : IAudioFileAccessor

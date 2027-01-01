@@ -151,7 +151,6 @@ namespace Metasia.Core.Objects
                         long sourceIndex = i * context.Format.ChannelCount + ch;
                         long resultIndex = i * context.Format.ChannelCount + ch;
                         resultChunk.Samples[resultIndex] += processedChunk.Samples[sourceIndex];
-                        resultChunk.Samples[resultIndex] = Math.Max(-1.0, Math.Min(1.0, resultChunk.Samples[resultIndex]));
                     }
                 }
             }
@@ -162,7 +161,7 @@ namespace Metasia.Core.Objects
             {
                 for (long i = 0; i < resultChunk.Samples.Length; i++)
                 {
-                    resultChunk.Samples[i] = Math.Max(-1.0, Math.Min(1.0, resultChunk.Samples[i] * timelineGain));
+                    resultChunk.Samples[i] *= timelineGain;
                 }
             }
 

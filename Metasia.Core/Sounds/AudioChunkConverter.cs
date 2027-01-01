@@ -44,7 +44,7 @@ public static class AudioChunkConverter
                 double sample = current + ((next - current) * interpolation);
 
                 long outputIndex = (outputFrame * targetFormat.ChannelCount) + outputChannel;
-                result.Samples[outputIndex] = Math.Clamp(sample, -1.0, 1.0);
+                result.Samples[outputIndex] = sample;
             }
         }
 

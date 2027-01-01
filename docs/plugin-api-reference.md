@@ -213,6 +213,10 @@ Avaloniaを参照するプラグインは、ホストと同じmajor版のAvaloni
 | `LastPreviewFrame_Changed` | `ITimelineViewState` | `LastPreviewFrameChangedEventArgs`。`LastPreviewFrame` |
 | `TimelineDisplayTextChanged` | `ClipObject` | `EventArgs`。クリップの表示名が変わった通知。プラグインのクリップが `NotifyTimelineDisplayTextChanged()` を呼ぶと発生する |
 
+## 音声サンプルの値の範囲
+
+音声のミックスは線形に行い、途中のクリップ、レイヤー、タイムラインの音量適用やチャンネル変換ではサンプルを `[-1, 1]` に収めません。そのため `IAudible.GetAudioChunkAsync` や `TimelineObject.GetAudioChunkAsync` が返すサンプルは `[-1, 1]` を超えることがあります。`[-1, 1]` への切り詰めは、再生や書き出しの最終出力の直前でホストが `AudioChunkLimiter.Clip` を使って行います。プラグインが音声エフェクトやエンコーダーを実装する場合は、入力がこの範囲に収まっていると仮定せず、必要なら出力側で処理してください。
+
 ## 拡張の土台になるCoreの型
 
 プラグインは `Metasia.Core` の型を継承してクリップやエフェクトを追加します。
