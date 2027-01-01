@@ -24,6 +24,7 @@ public interface IEditSession
     /// <summary>
     /// レイヤーへクリップを追加する。
     /// Idが空のクリップには呼び出し時にIdを割り当てる。
+    /// 追加するクリップの範囲がレイヤーの他のクリップと重なる場合は拒否する。
     /// </summary>
     /// <param name="layer">追加先のレイヤー。現在のタイムラインに属している必要がある</param>
     /// <param name="clip">追加するクリップ</param>
@@ -50,17 +51,31 @@ public interface IEditSession
 
     /// <summary>
     /// クリップを指定したレイヤーとフレームへ移動する。
+    /// 移動後の範囲が移動先レイヤーの他のクリップ、または同時に移動する別のクリップと重なる場合は拒否する。
     /// </summary>
     /// <param name="moves">移動するクリップと移動先</param>
     void MoveClips(IEnumerable<ClipMove> moves);
 
     /// <summary>
     /// クリップの開始フレームと終了フレームを変更する。
+    /// 新しい範囲が同じレイヤーの他のクリップと重なる場合は拒否する。1フレームのクリップは許す。
     /// </summary>
     /// <param name="clip">対象のクリップ。現在のタイムラインに属している必要がある</param>
     /// <param name="newStartFrame">新しい開始フレーム</param>
     /// <param name="newEndFrame">新しい終了フレーム</param>
     void ResizeClip(ClipObject clip, int newStartFrame, int newEndFrame);
+
+    /// <summary>
+    /// 隣接する2つのクリップの境界を動かすロールエディットを行う。
+    /// 2つの新しい範囲は現在のモデルに対して有効で、互いに重ならず、同じレイヤーの他のクリップとも重ならない必要がある。
+    /// </summary>
+    /// <param name="clip">対象のクリップ。現在のタイムラインに属している必要がある</param>
+    /// <param name="newStartFrame">対象のクリップの新しい開始フレーム</param>
+    /// <param name="newEndFrame">対象のクリップの新しい終了フレーム</param>
+    /// <param name="adjacentClip">隣接するクリップ。clipと同じレイヤーに属している必要がある</param>
+    /// <param name="adjacentNewStartFrame">隣接するクリップの新しい開始フレーム</param>
+    /// <param name="adjacentNewEndFrame">隣接するクリップの新しい終了フレーム</param>
+    void RollEditClips(ClipObject clip, int newStartFrame, int newEndFrame, ClipObject adjacentClip, int adjacentNewStartFrame, int adjacentNewEndFrame);
 
     /// <summary>
     /// クリップを指定したフレームで分割する。
@@ -85,6 +100,7 @@ public interface IEditSession
 
     /// <summary>
     /// プロジェクトからタイムラインを削除する。プロジェクトが開かれている必要がある。
+    /// ルートタイムラインは削除できない。
     /// </summary>
     /// <param name="timeline">削除するタイムライン。プロジェクトに含まれている必要がある</param>
     void RemoveTimeline(TimelineObject timeline);

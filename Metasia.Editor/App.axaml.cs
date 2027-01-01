@@ -19,7 +19,6 @@ using Metasia.Core.Xml;
 using Metasia.Editor.Models;
 using Metasia.Editor.Models.DragDrop;
 using Metasia.Editor.Models.DragDrop.Handlers;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.Media;
 using Metasia.Editor.Abstractions.States;
@@ -204,8 +203,10 @@ namespace Metasia.Editor
             services.AddSingleton<IAutoSaveService, AutoSaveService>();
             services.AddSingleton<SettingsWindowViewModel>();
 
-            services.AddSingleton<IEditCommandManager, EditCommandManager>();
-            services.AddSingleton<IEditingService, EditingService>();
+            services.AddSingleton<IEditingService>(sp => new EditingService(
+                new EditCommandManager(sp.GetRequiredService<IProjectState>()),
+                sp.GetRequiredService<IProjectState>(),
+                sp.GetRequiredService<TypeRegistry>()));
             services.AddSingleton<IAudioService>(sp =>
             {
                 try

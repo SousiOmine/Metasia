@@ -18,7 +18,6 @@ using Metasia.Editor.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Metasia.Editor.Models.EditCommands.Commands;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Services.PluginService;
 using Metasia.Editor.Abstractions.Notification;
@@ -352,7 +351,14 @@ namespace Metasia.Editor.ViewModels
         {
             if (_playerParentViewModel.TargetPlayerViewModel is not null)
             {
-                _playerParentViewModel.TryUndo();
+                try
+                {
+                    _playerParentViewModel.TryUndo();
+                }
+                catch (System.Exception ex)
+                {
+                    _notificationService.ShowWarning("元に戻せませんでした", ex.Message);
+                }
             }
         }
 
@@ -360,7 +366,14 @@ namespace Metasia.Editor.ViewModels
         {
             if (_playerParentViewModel.TargetPlayerViewModel is not null)
             {
-                _playerParentViewModel.TryRedo();
+                try
+                {
+                    _playerParentViewModel.TryRedo();
+                }
+                catch (System.Exception ex)
+                {
+                    _notificationService.ShowWarning("やり直せませんでした", ex.Message);
+                }
             }
         }
 

@@ -4,7 +4,6 @@ using Metasia.Editor.Models.EditCommands;
 using System;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Parameters;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.States;
 

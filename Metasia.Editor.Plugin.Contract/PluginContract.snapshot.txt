@@ -368,23 +368,6 @@ METHOD|Metasia.Core.Sounds.IAudioEffect|public|Metasia.Core.Sounds.IAudioChunk|A
 TYPE|Metasia.Core.Sounds.IAudioFormat|base=none|interfaces=
 PROPERTY|Metasia.Core.Sounds.IAudioFormat|System.Int32|ChannelCount|get|none
 PROPERTY|Metasia.Core.Sounds.IAudioFormat|System.Int32|SampleRate|get|none
-TYPE|Metasia.Editor.Abstractions.EditCommands.IEditCommand|base=none|interfaces=
-METHOD|Metasia.Editor.Abstractions.EditCommands.IEditCommand|public|System.Void|Execute()
-METHOD|Metasia.Editor.Abstractions.EditCommands.IEditCommand|public|System.Void|Undo()
-PROPERTY|Metasia.Editor.Abstractions.EditCommands.IEditCommand|System.String|Description|get|none
-TYPE|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|base=none|interfaces=
-EVENT|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|System.EventHandler`1<Metasia.Editor.Abstractions.EditCommands.IEditCommand>|CommandExecuted
-EVENT|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|System.EventHandler`1<Metasia.Editor.Abstractions.EditCommands.IEditCommand>|CommandPreviewExecuted
-EVENT|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|System.EventHandler`1<Metasia.Editor.Abstractions.EditCommands.IEditCommand>|CommandRedone
-EVENT|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|System.EventHandler`1<Metasia.Editor.Abstractions.EditCommands.IEditCommand>|CommandUndone
-METHOD|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|public|System.Void|CancelPreview()
-METHOD|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|public|System.Void|Clear()
-METHOD|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|public|System.Void|Execute(Metasia.Editor.Abstractions.EditCommands.IEditCommand command)
-METHOD|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|public|System.Void|PreviewExecute(Metasia.Editor.Abstractions.EditCommands.IEditCommand command)
-METHOD|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|public|System.Void|Redo()
-METHOD|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|public|System.Void|Undo()
-PROPERTY|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|System.Boolean|CanRedo|get|none
-PROPERTY|Metasia.Editor.Abstractions.EditCommands.IEditCommandManager|System.Boolean|CanUndo|get|none
 TYPE|Metasia.Editor.Abstractions.Editing.ClipMove|base=System.Object|interfaces=
 CTOR|Metasia.Editor.Abstractions.Editing.ClipMove|public(Metasia.Core.Objects.Clips.ClipObject clip,Metasia.Core.Objects.LayerObject targetLayer,System.Int32 newStartFrame,System.Int32 newEndFrame)
 PROPERTY|Metasia.Editor.Abstractions.Editing.ClipMove|Metasia.Core.Objects.Clips.ClipObject|Clip|get|none
@@ -411,6 +394,7 @@ METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|Remov
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|RemoveTimeline(Metasia.Core.Objects.TimelineObject timeline)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|RemoveVisualEffect(Metasia.Core.Objects.IRenderable target,Metasia.Core.Objects.VisualEffects.VisualEffectBase effect)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|ResizeClip(Metasia.Core.Objects.Clips.ClipObject clip,System.Int32 newStartFrame,System.Int32 newEndFrame)
+METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|RollEditClips(Metasia.Core.Objects.Clips.ClipObject clip,System.Int32 newStartFrame,System.Int32 newEndFrame,Metasia.Core.Objects.Clips.ClipObject adjacentClip,System.Int32 adjacentNewStartFrame,System.Int32 adjacentNewEndFrame)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetAudioEffectActive(Metasia.Core.Objects.IAudible target,Metasia.Core.Objects.AudioEffects.AudioEffectBase effect,System.Boolean isActive)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetBlendMode(Metasia.Core.Render.BlendModeParam param,Metasia.Core.Render.BlendModeKind value)
 METHOD|Metasia.Editor.Abstractions.Editing.IEditSession|public|System.Void|SetBool(Metasia.Core.Objects.IMetasiaObject owner,System.String propertyIdentifier,System.Boolean value)

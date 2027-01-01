@@ -2,9 +2,9 @@ using System;
 using Avalonia;
 using Avalonia.Threading;
 using Metasia.Core.Xml;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Abstractions.Events;
+using Metasia.Editor.Models.EditCommands;
 using Metasia.Editor.Models.States;
 
 namespace Metasia.Editor.Services.Editing;
@@ -14,7 +14,7 @@ namespace Metasia.Editor.Services.Editing;
 /// 1回のEditで受け付けた操作はその場で実行して記録し、終了時に1つの履歴として<see cref="IEditCommandManager"/>へ登録する。
 /// UIスレッド以外から編集メソッドを呼ぶとInvalidOperationExceptionを投げる。
 /// </summary>
-public sealed class EditingService : IEditingService
+internal sealed class EditingService : IEditingService
 {
     private readonly IEditCommandManager _editCommandManager;
     private readonly IProjectState _projectState;
@@ -165,10 +165,11 @@ public sealed class EditingService : IEditingService
         try
         {
             _editCommandManager.Undo();
-            _hasPreview = false;
         }
         finally
         {
+            // プレビューの解除に成功して本体のUndoだけが失敗した場合に備え、コマンド履歴側の状態に合わせる
+            _hasPreview = _editCommandManager.HasPreview;
             _editCommandManager.CommandUndone -= onUndone;
         }
         Undone?.Invoke(this, new EditEventArgs(description));
@@ -188,10 +189,10 @@ public sealed class EditingService : IEditingService
         try
         {
             _editCommandManager.Redo();
-            _hasPreview = false;
         }
         finally
         {
+            _hasPreview = _editCommandManager.HasPreview;
             _editCommandManager.CommandRedone -= onRedone;
         }
         Redone?.Invoke(this, new EditEventArgs(description));

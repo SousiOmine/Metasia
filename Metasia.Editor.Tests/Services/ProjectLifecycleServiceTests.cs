@@ -334,7 +334,7 @@ public class ProjectLifecycleServiceTests
         LayerObject layer = timeline.Layers[0];
         ClipObject existingClip = (ClipObject)layer.Objects[0];
         harness.Editing.Edit("クリップ追加", session =>
-            session.AddClip(layer, new ClipObject("newClip") { StartFrame = 10, EndFrame = 20 }));
+            session.AddClip(layer, new ClipObject("newClip") { StartFrame = 40, EndFrame = 50 }));
         harness.Selection.SelectLayer(layer);
         harness.Selection.SelectClip(existingClip);
         harness.Playback.Play();

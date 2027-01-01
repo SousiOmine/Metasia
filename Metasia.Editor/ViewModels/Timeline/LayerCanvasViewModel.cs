@@ -14,11 +14,11 @@ using System.Windows.Input;
 using Metasia.Editor.Models.Interactor;
 using Metasia.Editor.Abstractions.States;
 using Metasia.Editor.Abstractions.Events;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Models.EditCommands.Commands;
 using Metasia.Editor.ViewModels.Dialogs;
 using Metasia.Editor.Models.DragDrop;
+using Metasia.Editor.Abstractions.Notification;
 using Metasia.Editor.Views.Behaviors;
 
 namespace Metasia.Editor.ViewModels.Timeline
@@ -72,6 +72,7 @@ namespace Metasia.Editor.ViewModels.Timeline
         private readonly ITimelineViewState _timelineViewState;
         private readonly IDropHandlerRegistry _dropHandlerRegistry;
         private readonly INewObjectSelectViewModelFactory _newObjectSelectViewModelFactory;
+        private readonly INotificationService _notificationService;
         public ObservableCollection<ControlHighlightInfo> ControlHighlights { get; } = new();
 
         private double _frame_per_DIP;
@@ -87,7 +88,8 @@ namespace Metasia.Editor.ViewModels.Timeline
             IEditingService editingService,
             ITimelineViewState timelineViewState,
             IDropHandlerRegistry dropHandlerRegistry,
-            INewObjectSelectViewModelFactory newObjectSelectViewModelFactory)
+            INewObjectSelectViewModelFactory newObjectSelectViewModelFactory,
+            INotificationService notificationService)
         {
             this.parentTimeline = parentTimeline;
             TargetLayer = targetLayer;
@@ -98,6 +100,7 @@ namespace Metasia.Editor.ViewModels.Timeline
             this._timelineViewState = timelineViewState;
             this._dropHandlerRegistry = dropHandlerRegistry;
             this._newObjectSelectViewModelFactory = newObjectSelectViewModelFactory;
+            _notificationService = notificationService;
 
             HandleDropCommand = ReactiveCommand.CreateFromTask<DropEventData>(
                 execute: ExecuteHandleDropAsync,
@@ -169,7 +172,15 @@ namespace Metasia.Editor.ViewModels.Timeline
             clipObject.StartFrame = startFrame;
             clipObject.EndFrame = startFrame + 100;
 
-            _editingService.Edit("クリップの追加", session => session.AddClip(TargetLayer, clipObject));
+            try
+            {
+                _editingService.Edit("クリップの追加", session => session.AddClip(TargetLayer, clipObject));
+            }
+            catch (ArgumentException)
+            {
+                _notificationService.ShowWarning("クリップを追加できません", "指定した位置には、同じレイヤーの別のクリップと重なるため追加できません。");
+                return;
+            }
 
             RelocateClips();
         }
@@ -191,7 +202,14 @@ namespace Metasia.Editor.ViewModels.Timeline
             var operation = await handler.HandleDropAsync(dropEventData.Data, context);
             if (operation is not null)
             {
-                _editingService.Edit(operation.Description, operation.Apply);
+                try
+                {
+                    _editingService.Edit(operation.Description, operation.Apply);
+                }
+                catch (ArgumentException)
+                {
+                    _notificationService.ShowWarning("ドロップできません", "ドロップした位置には、同じレイヤーの別のクリップと重なるため配置できません。");
+                }
             }
         }
 

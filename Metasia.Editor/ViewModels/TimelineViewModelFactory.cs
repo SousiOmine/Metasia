@@ -5,7 +5,6 @@ using System;
 using Metasia.Core.Objects;
 using Metasia.Editor.ViewModels.Timeline;
 using Metasia.Editor.Abstractions.States;
-using Metasia.Editor.Abstractions.EditCommands;
 using Metasia.Editor.Abstractions.Editing;
 using Metasia.Editor.Services;
 

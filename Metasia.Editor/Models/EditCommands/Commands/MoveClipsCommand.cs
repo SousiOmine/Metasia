@@ -1,8 +1,8 @@
 using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
-using Metasia.Editor.Abstractions.EditCommands;
 using System.Collections;
+using System;
 using System.Collections.Generic;
 using Metasia.Core.Objects;
 
@@ -12,17 +12,24 @@ namespace Metasia.Editor.Models.EditCommands.Commands
     {
         public string Description => "クリップの移動";
 
-        private readonly IEnumerable<ClipMoveInfo> _moveInfos;
+        private readonly IReadOnlyList<ClipMoveInfo> _moveInfos;
 
         public MoveClipsCommand(IEnumerable<ClipMoveInfo> moveInfos)
         {
-            _moveInfos = moveInfos;
+            ArgumentNullException.ThrowIfNull(moveInfos);
+            _moveInfos = new List<ClipMoveInfo>(moveInfos);
         }
+
+        private int _appliedCount;
 
         public void Execute()
         {
-            foreach (var moveInfo in _moveInfos)
+            _appliedCount = 0;
+            for (int i = 0; i < _moveInfos.Count; i++)
             {
+                // 要素の途中で失敗してもUndoで戻せるよう、適用を始める前に件数へ含める
+                _appliedCount = i + 1;
+                var moveInfo = _moveInfos[i];
                 if (moveInfo.SourceLayer != moveInfo.TargetLayer)
                 {
                     moveInfo.SourceLayer.Objects.Remove(moveInfo.TargetObject);
@@ -41,8 +48,9 @@ namespace Metasia.Editor.Models.EditCommands.Commands
 
         public void Undo()
         {
-            foreach (var moveInfo in _moveInfos)
+            for (int i = _appliedCount - 1; i >= 0; i--)
             {
+                var moveInfo = _moveInfos[i];
                 if (moveInfo.SourceLayer != moveInfo.TargetLayer)
                 {
                     moveInfo.TargetLayer.Objects.Remove(moveInfo.TargetObject);
@@ -56,6 +64,7 @@ namespace Metasia.Editor.Models.EditCommands.Commands
                     moveInfo.SourceLayer.Objects.Add(moveInfo.TargetObject);
                 }
             }
+            _appliedCount = 0;
         }
     }
 }
