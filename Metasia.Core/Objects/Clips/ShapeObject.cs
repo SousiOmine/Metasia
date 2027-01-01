@@ -76,7 +76,7 @@ namespace Metasia.Core.Objects.Clips
             //このオブジェクトのStartFrameを基準としたフレーム
             int relativeFrame = context.Frame - StartFrame;
 
-            int clipLength = EndFrame - StartFrame + 1;
+            int clipLength = Range.FrameCount;
 
             var shapeColor = new SKColor(Color.R, Color.G, Color.B);
             int size = (int)Size.Get(relativeFrame, clipLength);
@@ -229,7 +229,7 @@ namespace Metasia.Core.Objects.Clips
             // MetaNumberParamプロパティの分割
             int relativeSplitFrame = splitFrame - StartFrame;
 
-            int oldClipLength = EndFrame - StartFrame + 1;
+            int oldClipLength = Range.FrameCount;
 
             var (firstX, secondX) = X.Split(relativeSplitFrame, oldClipLength);
             firstObject.X = firstX;
@@ -297,8 +297,8 @@ namespace Metasia.Core.Objects.Clips
             hash.Add(nameof(ShapeObject));
             hash.Add(renderScaleWidth);
             hash.Add(renderScaleHeight);
-            hash.Add(Size.Get(relativeFrame, EndFrame - StartFrame + 1));
-            hash.Add(AspectRatio.Get(relativeFrame, EndFrame - StartFrame + 1));
+            hash.Add(Size.Get(relativeFrame, Range.FrameCount));
+            hash.Add(AspectRatio.Get(relativeFrame, Range.FrameCount));
             hash.Add(Shape.SelectedIndex);
             hash.Add(Color);
             hash.Add(BlendMode.GetHashCode());

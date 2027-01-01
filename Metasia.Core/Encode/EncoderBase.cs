@@ -29,7 +29,7 @@ public abstract class EncoderBase : IEncoder, IEncoderFailureInfo, IDisposable
     /// </summary>
     public Exception? LastError { get; private set; }
 
-    protected int FrameCount => _endFrame - _startFrame + 1;
+    protected int FrameCount => new FrameRange(_startFrame, _endFrame).FrameCount;
 
     public IRenderSurfaceFactory? SurfaceFactory { get; set; }
 
@@ -137,7 +137,7 @@ public abstract class EncoderBase : IEncoder, IEncoderFailureInfo, IDisposable
         }
 
         long startPosition = (long)((double)sampleRate / _request.ProjectInfo.Framerate * _startFrame) + startSample;
-        double lengthInSecond = (_endFrame - _startFrame) / _request.ProjectInfo.Framerate;
+        double lengthInSecond = new FrameRange(_startFrame, _endFrame).FrameCount / _request.ProjectInfo.Framerate;
         var chunk = await _request.TargetTimeline.GetAudioChunkAsync(new GetAudioContext(
             new AudioFormat(sampleRate, channelCount),
             startPosition,

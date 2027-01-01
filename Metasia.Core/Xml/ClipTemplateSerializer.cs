@@ -117,9 +117,9 @@ namespace Metasia.Core.Xml
                 clip.Id = Guid.NewGuid().ToString();
                 AssignNewIdsToEffects(clip);
 
-                int clipDuration = clip.EndFrame - clip.StartFrame;
+                int clipLength = clip.Range.FrameCount;
                 clip.StartFrame = targetBaseFrame + entry.FrameOffset;
-                clip.EndFrame = clip.StartFrame + clipDuration;
+                clip.EndFrame = clip.StartFrame + clipLength - 1;
 
                 int targetLayerIndex = baseLayerIndex + (entry.LayerIndex - minLayerIndex);
                 result.Add((clip, targetLayerIndex));

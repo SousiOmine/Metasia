@@ -86,7 +86,7 @@ namespace Metasia.Core.Objects.Clips
 
             //このオブジェクトのStartFrameを基準としたフレーム
             int relativeFrame = context.Frame - StartFrame;
-            int clipLength = EndFrame - StartFrame + 1;
+            int clipLength = Range.FrameCount;
 
             var transform = new Transform()
             {
@@ -150,7 +150,7 @@ namespace Metasia.Core.Objects.Clips
             // MetaNumberParamプロパティの分割
             // 相対フレーム位置で分割するため、オブジェクトの開始フレームを基準とした相対位置で分割
             int relativeSplitFrame = splitFrame - StartFrame;
-            int clipLength = EndFrame - StartFrame + 1;
+            int clipLength = Range.FrameCount;
 
             // Xプロパティの分割
             var (firstX, secondX) = X.Split(relativeSplitFrame, clipLength);

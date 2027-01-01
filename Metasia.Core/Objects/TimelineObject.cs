@@ -125,9 +125,11 @@ namespace Metasia.Core.Objects
                         if (control.AudioEffects.Count > 0)
                         {
                             // グループ制御の長さを計算（制御オブジェクトの期間）
-                            double controlDuration = (control.EndFrame - control.StartFrame) / framerate;
+                            if (control.StartFrame > control.EndFrame) continue;
+                            var controlRange = new FrameRange(control.StartFrame, control.EndFrame);
+                            double controlDuration = controlRange.FrameCount / framerate;
                             // エフェクトの時間基準を制御オブジェクトの開始位置に揃える（クリップと同じ挙動）
-                            long controlStartSample = (long)(control.StartFrame * (context.Format.SampleRate / framerate));
+                            long controlStartSample = controlRange.StartSamplePosition(context.Format.SampleRate, framerate);
                             long controlRelativePosition = Math.Max(0, context.StartSamplePosition - controlStartSample);
                             var controlContext = context.CreateChildContext(controlRelativePosition, context.RequiredLength, controlDuration);
                             AudioEffectContext effectContext = new AudioEffectContext(control, controlContext);
@@ -166,7 +168,7 @@ namespace Metasia.Core.Objects
 
             // TimelineObject全体の長さを計算（実際のクリップの範囲）
             int lastFrame = GetLastFrameOfClips();
-            double timelineDuration = Math.Max(1, lastFrame) / framerate;
+            double timelineDuration = new FrameRange(0, Math.Max(0, lastFrame)).FrameCount / framerate;
 
             var timelineContext = context.CreateChildContext(context.StartSamplePosition, context.RequiredLength, timelineDuration);
             AudioEffectContext timelineEffectContext = new AudioEffectContext(this, timelineContext);

@@ -53,7 +53,7 @@ public class ImageObject : ClipObject, IRenderable
         ArgumentNullException.ThrowIfNull(context);
 
         int relativeFrame = context.Frame - StartFrame;
-        int clipLength = EndFrame - StartFrame + 1;
+        int clipLength = Range.FrameCount;
         if (ImagePath is null || string.IsNullOrWhiteSpace(ImagePath.FileName))
         {
             return new NormalRenderNode();

@@ -117,6 +117,35 @@ public class LayerObjectAudioTests
         Assert.That(chunk.Samples[2205 * 2], Is.EqualTo(0.05).Within(0.001));
     }
 
+    [Test]
+    public async Task GetAudioChunkAsync_Clip0To10_ContainsElevenFramesOfAudio()
+    {
+        var accessor = new FakeAudioFileAccessor(1.0);
+        var layer = new LayerObject("layer", "layer");
+        layer.Objects.Add(CreateAudioClip(0, 10, volume: 100));
+        int frameSamples = SampleRate / (int)FrameRate;
+
+        var chunk = await layer.GetAudioChunkAsync(CreateContext(0, frameSamples * 12L, 1.0, accessor));
+
+        // 0〜10の11フレーム分が鳴り、その後の1フレーム分は無音になる
+        Assert.That(chunk.Samples.Take(11 * frameSamples * 2).All(s => Math.Abs(s - 1.0) < 0.0001), Is.True);
+        Assert.That(chunk.Samples.Skip(11 * frameSamples * 2).All(s => Math.Abs(s) < 0.0001), Is.True);
+    }
+
+    [Test]
+    public async Task GetAudioChunkAsync_SingleFrameClip_ProducesOneFrameOfAudio()
+    {
+        var accessor = new FakeAudioFileAccessor(1.0);
+        var layer = new LayerObject("layer", "layer");
+        layer.Objects.Add(CreateAudioClip(5, 5, volume: 100));
+        int frameSamples = SampleRate / (int)FrameRate;
+
+        var chunk = await layer.GetAudioChunkAsync(CreateContext(frameSamples * 5L, frameSamples * 2L, 1.0, accessor));
+
+        Assert.That(chunk.Samples.Take(frameSamples * 2).All(s => Math.Abs(s - 1.0) < 0.0001), Is.True);
+        Assert.That(chunk.Samples.Skip(frameSamples * 2).All(s => Math.Abs(s) < 0.0001), Is.True);
+    }
+
     private sealed class FakeAudioFileAccessor(double sampleValue = 1.0) : IAudioFileAccessor
     {
         public Task<AudioFileAccessorResult> GetAudioAsync(string path, TimeSpan? startTime = null, TimeSpan? duration = null)

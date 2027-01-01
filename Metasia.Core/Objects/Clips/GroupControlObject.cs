@@ -55,7 +55,7 @@ public class GroupControlObject : ClipObject, IRenderable, IAudible, ILayerInter
         cancellationToken.ThrowIfCancellationRequested();
         //このオブジェクトのStartFrameを基準としたフレーム
         int relativeFrame = context.Frame - StartFrame;
-        int clipLength = EndFrame - StartFrame + 1;
+        int clipLength = Range.FrameCount;
 
         var transform = new Transform()
         {
