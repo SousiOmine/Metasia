@@ -28,6 +28,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Metasia.Core.Tests" />
+    <InternalsVisibleTo Include="Metasia.Editor" />
+    <InternalsVisibleTo Include="Metasia.Editor.Tests" />
   </ItemGroup>
 
   <ItemGroup>

@@ -98,8 +98,8 @@ public class ProjectToolViewModelTests
             StartFrame = 0,
             EndFrame = 30
         };
-        layer.Objects.Add(clip);
-        secondTimeline.Layers.Add(layer);
+        layer.AddClip(clip);
+        secondTimeline.AddLayer(layer);
 
         var project = CreateProject(rootTimeline, secondTimeline);
         projectState.LoadProjectAsync(project).GetAwaiter().GetResult();

@@ -69,7 +69,7 @@ public class ProjectUiWorkflowTests
         var harness = CreateHarness();
         string filePath = Path.Combine(_tempDirectory, "dirty-save.mtpj");
         await harness.LifecycleService.CreateNewProjectAsync(new NewProjectOptions { FilePath = filePath });
-        harness.State.CurrentTimeline!.Layers.Add(new LayerObject("UnsavedLayer", "Unsaved Layer"));
+        harness.State.CurrentTimeline!.AddLayer(new LayerObject("UnsavedLayer", "Unsaved Layer"));
         harness.State.IsDirty = true;
         int confirmCount = 0;
 
@@ -156,7 +156,7 @@ public class ProjectUiWorkflowTests
         var harness = CreateHarness();
         string filePath = Path.Combine(_tempDirectory, "recover-open.mtpj");
         await harness.LifecycleService.CreateNewProjectAsync(new NewProjectOptions { FilePath = filePath });
-        harness.State.CurrentTimeline!.Layers.Add(new LayerObject("RecoveredLayer", "Recovered Layer"));
+        harness.State.CurrentTimeline!.AddLayer(new LayerObject("RecoveredLayer", "Recovered Layer"));
         harness.State.IsDirty = true;
         string autoSavePath = harness.LifecycleService.GetAutoSaveFilePath(filePath);
         Assert.That(await harness.LifecycleService.SaveSnapshotAsync(autoSavePath), Is.True);
@@ -226,13 +226,13 @@ public class ProjectUiWorkflowTests
         harness = CreateHarness();
         string filePath = Path.Combine(_tempDirectory, "has-recovery.mtpj");
         harness.LifecycleService.CreateNewProjectAsync(new NewProjectOptions { FilePath = filePath }).GetAwaiter().GetResult();
-        harness.State.CurrentTimeline!.Layers.Add(new LayerObject("RecoveredLayer", "Recovered Layer"));
+        harness.State.CurrentTimeline!.AddLayer(new LayerObject("RecoveredLayer", "Recovered Layer"));
         harness.State.IsDirty = true;
         string autoSavePath = harness.LifecycleService.GetAutoSaveFilePath(filePath);
         Assert.That(harness.LifecycleService.SaveSnapshotAsync(autoSavePath).GetAwaiter().GetResult(), Is.True);
 
         // 本体のファイルとメモリ上のプロジェクトを、自動保存より前の保存済みの状態に戻す
-        harness.State.CurrentTimeline.Layers.RemoveAll(layer => layer.Id == "RecoveredLayer");
+        harness.State.CurrentTimeline.RemoveAllLayers(layer => layer.Id == "RecoveredLayer");
         harness.State.MarkProjectSaved();
         Assert.That(harness.State.IsDirty, Is.False);
         Assert.That(File.Exists(autoSavePath), Is.True);

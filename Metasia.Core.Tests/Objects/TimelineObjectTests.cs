@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Metasia.Core.Media;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
@@ -28,7 +29,7 @@ namespace Metasia.Core.Tests.Objects
             Assert.That(timeline.Id, Is.EqualTo("test-id"));
             Assert.That(timeline.Volume.Value, Is.EqualTo(100.0));
             Assert.That(timeline.Layers, Is.Not.Null);
-            Assert.That(timeline.Layers, Is.InstanceOf<List<LayerObject>>());
+            Assert.That(timeline.Layers, Is.InstanceOf<ReadOnlyCollection<LayerObject>>());
             Assert.That(timeline.Layers.Count, Is.EqualTo(0));
         }
 
@@ -58,14 +59,14 @@ namespace Metasia.Core.Tests.Objects
             var layer1 = new LayerObject("layer1", "Layer 1");
             var layer2 = new LayerObject("layer2", "Layer 2");
 
-            _timelineObject.Layers.Add(layer1);
-            _timelineObject.Layers.Add(layer2);
+            _timelineObject.AddLayer(layer1);
+            _timelineObject.AddLayer(layer2);
 
             Assert.That(_timelineObject.Layers.Count, Is.EqualTo(2));
             Assert.That(_timelineObject.Layers[0].Id, Is.EqualTo("layer1"));
             Assert.That(_timelineObject.Layers[1].Id, Is.EqualTo("layer2"));
 
-            _timelineObject.Layers.Remove(layer1);
+            _timelineObject.RemoveLayer(layer1);
 
             Assert.That(_timelineObject.Layers.Count, Is.EqualTo(1));
             Assert.That(_timelineObject.Layers[0].Id, Is.EqualTo("layer2"));
@@ -78,9 +79,9 @@ namespace Metasia.Core.Tests.Objects
             var layer2 = new LayerObject("layer2", "Layer 2");
             var layer3 = new LayerObject("layer3", "Layer 3");
 
-            _timelineObject.Layers.Add(layer1);
-            _timelineObject.Layers.Add(layer2);
-            _timelineObject.Layers.Add(layer3);
+            _timelineObject.AddLayer(layer1);
+            _timelineObject.AddLayer(layer2);
+            _timelineObject.AddLayer(layer3);
 
             Assert.That(_timelineObject.Layers[0].Name, Is.EqualTo("Layer 1"));
             Assert.That(_timelineObject.Layers[1].Name, Is.EqualTo("Layer 2"));
@@ -94,10 +95,10 @@ namespace Metasia.Core.Tests.Objects
             var layer2 = new LayerObject("layer2", "Layer 2");
             var layer3 = new LayerObject("layer3", "Layer 3");
 
-            _timelineObject.Layers.Add(layer1);
-            _timelineObject.Layers.Add(layer3);
+            _timelineObject.AddLayer(layer1);
+            _timelineObject.AddLayer(layer3);
 
-            _timelineObject.Layers.Insert(1, layer2);
+            _timelineObject.InsertLayer(1, layer2);
 
             Assert.That(_timelineObject.Layers.Count, Is.EqualTo(3));
             Assert.That(_timelineObject.Layers[0].Name, Is.EqualTo("Layer 1"));
@@ -108,11 +109,11 @@ namespace Metasia.Core.Tests.Objects
         [Test]
         public void Layers_CanClear()
         {
-            _timelineObject.Layers.Add(new LayerObject("layer1", "Layer 1"));
-            _timelineObject.Layers.Add(new LayerObject("layer2", "Layer 2"));
+            _timelineObject.AddLayer(new LayerObject("layer1", "Layer 1"));
+            _timelineObject.AddLayer(new LayerObject("layer2", "Layer 2"));
             Assert.That(_timelineObject.Layers.Count, Is.EqualTo(2));
 
-            _timelineObject.Layers.Clear();
+            _timelineObject.ClearLayers();
 
             Assert.That(_timelineObject.Layers.Count, Is.EqualTo(0));
         }
@@ -166,15 +167,15 @@ namespace Metasia.Core.Tests.Objects
         {
             var timeline = new TimelineObject();
             var layer = new LayerObject("layer1", "Layer 1");
-            timeline.Layers.Add(layer);
+            timeline.AddLayer(layer);
 
             var clip1 = new ClipObject("clip1") { StartFrame = 0, EndFrame = 50 };
             var clip2 = new ClipObject("clip2") { StartFrame = 60, EndFrame = 150 };
             var clip3 = new ClipObject("clip3") { StartFrame = 200, EndFrame = 300 };
 
-            layer.Objects.Add(clip1);
-            layer.Objects.Add(clip2);
-            layer.Objects.Add(clip3);
+            layer.AddClip(clip1);
+            layer.AddClip(clip2);
+            layer.AddClip(clip3);
 
             int lastFrame = timeline.GetLastFrameOfClips();
 
@@ -188,11 +189,11 @@ namespace Metasia.Core.Tests.Objects
             var layer1 = new LayerObject("layer1", "Layer 1");
             var layer2 = new LayerObject("layer2", "Layer 2");
 
-            timeline.Layers.Add(layer1);
-            timeline.Layers.Add(layer2);
+            timeline.AddLayer(layer1);
+            timeline.AddLayer(layer2);
 
-            layer1.Objects.Add(new ClipObject("clip1") { StartFrame = 0, EndFrame = 100 });
-            layer2.Objects.Add(new ClipObject("clip2") { StartFrame = 50, EndFrame = 200 });
+            layer1.AddClip(new ClipObject("clip1") { StartFrame = 0, EndFrame = 100 });
+            layer2.AddClip(new ClipObject("clip2") { StartFrame = 50, EndFrame = 200 });
 
             int lastFrame = timeline.GetLastFrameOfClips();
 
@@ -205,7 +206,7 @@ namespace Metasia.Core.Tests.Objects
             var timeline = new TimelineObject("timeline");
 
             var outerLayer = new LayerObject("layer-1", "Outer");
-            outerLayer.Objects.Add(new GroupControlObject("outer")
+            outerLayer.AddClip(new GroupControlObject("outer")
             {
                 StartFrame = 0,
                 EndFrame = 10,
@@ -213,7 +214,7 @@ namespace Metasia.Core.Tests.Objects
             });
 
             var innerLayer = new LayerObject("layer-2", "Inner");
-            innerLayer.Objects.Add(new GroupControlObject("inner")
+            innerLayer.AddClip(new GroupControlObject("inner")
             {
                 StartFrame = 0,
                 EndFrame = 10,
@@ -221,16 +222,16 @@ namespace Metasia.Core.Tests.Objects
             });
 
             var contentLayer = new LayerObject("layer-3", "Content");
-            contentLayer.Objects.Add(new kariHelloObject("content")
+            contentLayer.AddClip(new kariHelloObject("content")
             {
                 StartFrame = 0,
                 EndFrame = 10,
                 X = new(5)
             });
 
-            timeline.Layers.Add(outerLayer);
-            timeline.Layers.Add(innerLayer);
-            timeline.Layers.Add(contentLayer);
+            timeline.AddLayer(outerLayer);
+            timeline.AddLayer(innerLayer);
+            timeline.AddLayer(contentLayer);
 
             var context = new RenderContext(
                 frame: 0,
@@ -263,21 +264,21 @@ namespace Metasia.Core.Tests.Objects
             var timeline = new TimelineObject("timeline");
 
             var groupLayer = new LayerObject("layer-1", "Group");
-            groupLayer.Objects.Add(new GroupControlObject("group")
+            groupLayer.AddClip(new GroupControlObject("group")
             {
                 StartFrame = 0,
                 EndFrame = 10
             });
 
             var contentLayer = new LayerObject("layer-2", "Content");
-            contentLayer.Objects.Add(new kariHelloObject("content")
+            contentLayer.AddClip(new kariHelloObject("content")
             {
                 StartFrame = 0,
                 EndFrame = 10
             });
 
-            timeline.Layers.Add(groupLayer);
-            timeline.Layers.Add(contentLayer);
+            timeline.AddLayer(groupLayer);
+            timeline.AddLayer(contentLayer);
 
             var context = new RenderContext(
                 frame: 0,
@@ -321,17 +322,17 @@ namespace Metasia.Core.Tests.Objects
             });
 
             var groupLayer = new LayerObject("layer-1", "Group");
-            groupLayer.Objects.Add(group);
+            groupLayer.AddClip(group);
 
             var contentLayer = new LayerObject("layer-2", "Content");
-            contentLayer.Objects.Add(new kariHelloObject("content")
+            contentLayer.AddClip(new kariHelloObject("content")
             {
                 StartFrame = 0,
                 EndFrame = 10
             });
 
-            timeline.Layers.Add(groupLayer);
-            timeline.Layers.Add(contentLayer);
+            timeline.AddLayer(groupLayer);
+            timeline.AddLayer(contentLayer);
 
             var context = new RenderContext(
                 frame: 0,
@@ -364,21 +365,21 @@ namespace Metasia.Core.Tests.Objects
             var timeline = new TimelineObject("timeline");
 
             var cameraLayer = new LayerObject("layer-1", "Camera");
-            cameraLayer.Objects.Add(new CameraControlObject("camera")
+            cameraLayer.AddClip(new CameraControlObject("camera")
             {
                 StartFrame = 0,
                 EndFrame = 10
             });
 
             var contentLayer = new LayerObject("layer-2", "Content");
-            contentLayer.Objects.Add(new kariHelloObject("content")
+            contentLayer.AddClip(new kariHelloObject("content")
             {
                 StartFrame = 0,
                 EndFrame = 10
             });
 
-            timeline.Layers.Add(cameraLayer);
-            timeline.Layers.Add(contentLayer);
+            timeline.AddLayer(cameraLayer);
+            timeline.AddLayer(contentLayer);
 
             var context = new RenderContext(
                 frame: 0,
@@ -415,17 +416,17 @@ namespace Metasia.Core.Tests.Objects
             camera.VisualEffects.Add(new FlipEffect { FlipHorizontal = true });
 
             var cameraLayer = new LayerObject("layer-1", "Camera");
-            cameraLayer.Objects.Add(camera);
+            cameraLayer.AddClip(camera);
 
             var contentLayer = new LayerObject("layer-2", "Content");
-            contentLayer.Objects.Add(new kariHelloObject("content")
+            contentLayer.AddClip(new kariHelloObject("content")
             {
                 StartFrame = 0,
                 EndFrame = 10
             });
 
-            timeline.Layers.Add(cameraLayer);
-            timeline.Layers.Add(contentLayer);
+            timeline.AddLayer(cameraLayer);
+            timeline.AddLayer(contentLayer);
 
             var context = new RenderContext(
                 frame: 0,
@@ -465,17 +466,17 @@ namespace Metasia.Core.Tests.Objects
             });
 
             var cameraLayer = new LayerObject("layer-1", "Camera");
-            cameraLayer.Objects.Add(camera);
+            cameraLayer.AddClip(camera);
 
             var contentLayer = new LayerObject("layer-2", "Content");
-            contentLayer.Objects.Add(new kariHelloObject("content")
+            contentLayer.AddClip(new kariHelloObject("content")
             {
                 StartFrame = 0,
                 EndFrame = 10
             });
 
-            timeline.Layers.Add(cameraLayer);
-            timeline.Layers.Add(contentLayer);
+            timeline.AddLayer(cameraLayer);
+            timeline.AddLayer(contentLayer);
 
             var context = new RenderContext(
                 frame: 0,
@@ -507,32 +508,32 @@ namespace Metasia.Core.Tests.Objects
             var timeline = new TimelineObject("timeline");
 
             var cameraLayer = new LayerObject("layer-0", "Camera");
-            cameraLayer.Objects.Add(new CameraControlObject("camera")
+            cameraLayer.AddClip(new CameraControlObject("camera")
             {
                 StartFrame = 0,
                 EndFrame = 10,
                 TargetLayers = new LayerTarget(1)
             });
-            timeline.Layers.Add(cameraLayer);
+            timeline.AddLayer(cameraLayer);
 
             var groupLayer = new LayerObject("layer-1", "Group");
-            groupLayer.Objects.Add(new GroupControlObject("group")
+            groupLayer.AddClip(new GroupControlObject("group")
             {
                 StartFrame = 0,
                 EndFrame = 10,
                 X = new(40),
                 TargetLayers = new LayerTarget(2)
             });
-            timeline.Layers.Add(groupLayer);
+            timeline.AddLayer(groupLayer);
 
             var contentLayer = new LayerObject("layer-2", "Content");
-            contentLayer.Objects.Add(new kariHelloObject("content")
+            contentLayer.AddClip(new kariHelloObject("content")
             {
                 StartFrame = 0,
                 EndFrame = 10,
                 X = new(5)
             });
-            timeline.Layers.Add(contentLayer);
+            timeline.AddLayer(contentLayer);
 
             var result = await RenderTimelineRootAsync(timeline);
 
@@ -553,38 +554,38 @@ namespace Metasia.Core.Tests.Objects
             var timeline = new TimelineObject("timeline");
 
             var outerCameraLayer = new LayerObject("layer-0", "OuterCamera");
-            outerCameraLayer.Objects.Add(new CameraControlObject("outer-camera")
+            outerCameraLayer.AddClip(new CameraControlObject("outer-camera")
             {
                 StartFrame = 0,
                 EndFrame = 10,
                 TargetLayers = new LayerTarget(2)
             });
-            timeline.Layers.Add(outerCameraLayer);
+            timeline.AddLayer(outerCameraLayer);
 
             var innerCameraLayer = new LayerObject("layer-1", "InnerCamera");
-            innerCameraLayer.Objects.Add(new CameraControlObject("inner-camera")
+            innerCameraLayer.AddClip(new CameraControlObject("inner-camera")
             {
                 StartFrame = 0,
                 EndFrame = 10,
                 TargetLayers = LayerTarget.Infinite
             });
-            timeline.Layers.Add(innerCameraLayer);
+            timeline.AddLayer(innerCameraLayer);
 
             var innerContentLayer = new LayerObject("layer-2", "InnerContent");
-            innerContentLayer.Objects.Add(new kariHelloObject("inner-content")
+            innerContentLayer.AddClip(new kariHelloObject("inner-content")
             {
                 StartFrame = 0,
                 EndFrame = 10
             });
-            timeline.Layers.Add(innerContentLayer);
+            timeline.AddLayer(innerContentLayer);
 
             var outsideLayer = new LayerObject("layer-3", "Outside");
-            outsideLayer.Objects.Add(new kariHelloObject("outside")
+            outsideLayer.AddClip(new kariHelloObject("outside")
             {
                 StartFrame = 0,
                 EndFrame = 10
             });
-            timeline.Layers.Add(outsideLayer);
+            timeline.AddLayer(outsideLayer);
 
             var result = await RenderTimelineRootAsync(timeline);
 
@@ -604,23 +605,23 @@ namespace Metasia.Core.Tests.Objects
             var timeline = new TimelineObject("timeline");
 
             var groupLayer = new LayerObject("layer-0", "Group");
-            groupLayer.Objects.Add(new GroupControlObject("group")
+            groupLayer.AddClip(new GroupControlObject("group")
             {
                 StartFrame = 0,
                 EndFrame = 10,
                 X = new(15),
                 TargetLayers = LayerTarget.Infinite
             });
-            timeline.Layers.Add(groupLayer);
+            timeline.AddLayer(groupLayer);
 
             var contentLayer = new LayerObject("layer-1", "Content");
-            contentLayer.Objects.Add(new kariHelloObject("content")
+            contentLayer.AddClip(new kariHelloObject("content")
             {
                 StartFrame = 0,
                 EndFrame = 10,
                 X = new(5)
             });
-            timeline.Layers.Add(contentLayer);
+            timeline.AddLayer(contentLayer);
 
             var result = await RenderTimelineRootAsync(timeline);
 
@@ -635,32 +636,32 @@ namespace Metasia.Core.Tests.Objects
             var timeline = new TimelineObject("timeline");
 
             var outerGroupLayer = new LayerObject("layer-0", "OuterGroup");
-            outerGroupLayer.Objects.Add(new GroupControlObject("outer-group")
+            outerGroupLayer.AddClip(new GroupControlObject("outer-group")
             {
                 StartFrame = 0,
                 EndFrame = 10,
                 Rotation = new(90),
                 Scale = new(200)
             });
-            timeline.Layers.Add(outerGroupLayer);
+            timeline.AddLayer(outerGroupLayer);
 
             var innerGroupLayer = new LayerObject("layer-1", "InnerGroup");
-            innerGroupLayer.Objects.Add(new GroupControlObject("inner-group")
+            innerGroupLayer.AddClip(new GroupControlObject("inner-group")
             {
                 StartFrame = 0,
                 EndFrame = 10,
                 X = new(10)
             });
-            timeline.Layers.Add(innerGroupLayer);
+            timeline.AddLayer(innerGroupLayer);
 
             var contentLayer = new LayerObject("layer-2", "Content");
-            contentLayer.Objects.Add(new kariHelloObject("content")
+            contentLayer.AddClip(new kariHelloObject("content")
             {
                 StartFrame = 0,
                 EndFrame = 10,
                 X = new(10)
             });
-            timeline.Layers.Add(contentLayer);
+            timeline.AddLayer(contentLayer);
 
             var result = await RenderTimelineRootAsync(timeline);
 
@@ -682,31 +683,31 @@ namespace Metasia.Core.Tests.Objects
             var timeline = new TimelineObject("timeline");
 
             var groupLayer = new LayerObject("layer-0", "Group");
-            groupLayer.Objects.Add(new GroupControlObject("group")
+            groupLayer.AddClip(new GroupControlObject("group")
             {
                 StartFrame = 0,
                 EndFrame = 10,
                 X = new(10)
             });
-            timeline.Layers.Add(groupLayer);
+            timeline.AddLayer(groupLayer);
 
             var middleLayer = new LayerObject("layer-1", "Middle");
-            middleLayer.Objects.Add(new GroupControlObject("middle")
+            middleLayer.AddClip(new GroupControlObject("middle")
             {
                 StartFrame = 0,
                 EndFrame = 10,
                 X = new(20)
             });
-            timeline.Layers.Add(middleLayer);
+            timeline.AddLayer(middleLayer);
 
             var contentLayer = new LayerObject("layer-2", "Content");
-            contentLayer.Objects.Add(new kariHelloObject("content")
+            contentLayer.AddClip(new kariHelloObject("content")
             {
                 StartFrame = 0,
                 EndFrame = 10,
                 X = new(5)
             });
-            timeline.Layers.Add(contentLayer);
+            timeline.AddLayer(contentLayer);
 
             var result = await RenderTimelineRootAsync(timeline);
 
@@ -722,21 +723,21 @@ namespace Metasia.Core.Tests.Objects
             var timeline = new TimelineObject("timeline");
 
             var cameraLayer = new LayerObject("layer-0", "Camera");
-            cameraLayer.Objects.Add(new CameraControlObject("camera")
+            cameraLayer.AddClip(new CameraControlObject("camera")
             {
                 StartFrame = 0,
                 EndFrame = 10,
                 TargetLayers = LayerTarget.Infinite
             });
-            timeline.Layers.Add(cameraLayer);
+            timeline.AddLayer(cameraLayer);
 
             var contentLayer = new LayerObject("layer-1", "Content");
-            contentLayer.Objects.Add(new kariHelloObject("content")
+            contentLayer.AddClip(new kariHelloObject("content")
             {
                 StartFrame = 0,
                 EndFrame = 10
             });
-            timeline.Layers.Add(contentLayer);
+            timeline.AddLayer(contentLayer);
 
             var result = await RenderTimelineRootAsync(timeline);
 

@@ -129,12 +129,12 @@ public class TimelineReferenceObjectTests
     {
         var timeline = new TimelineObject(id);
         var layer = new LayerObject("layer1", "Layer 1");
-        layer.Objects.Add(new kariHelloObject("hello")
+        layer.AddClip(new kariHelloObject("hello")
         {
             StartFrame = 0,
             EndFrame = 120
         });
-        timeline.Layers.Add(layer);
+        timeline.AddLayer(layer);
         return timeline;
     }
 

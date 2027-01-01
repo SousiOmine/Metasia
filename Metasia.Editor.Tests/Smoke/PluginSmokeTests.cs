@@ -163,23 +163,23 @@ namespace Metasia.Editor.Tests.Smoke
             var timeline = new TimelineObject("RootTimeline");
 
             var textLayer = new LayerObject("layer-text", "Layer Text");
-            textLayer.Objects.Add(new Text
+            textLayer.AddClip(new Text
             {
                 Id = "smoke-text",
                 Contents = "Metasia smoke test",
                 StartFrame = 0,
                 EndFrame = ClipFrameCount - 1,
             });
-            timeline.Layers.Add(textLayer);
+            timeline.AddLayer(textLayer);
 
             var imageLayer = new LayerObject("layer-image", "Layer Image");
-            imageLayer.Objects.Add(new ImageObject("smoke-image")
+            imageLayer.AddClip(new ImageObject("smoke-image")
             {
                 StartFrame = 0,
                 EndFrame = ClipFrameCount - 1,
                 ImagePath = new MediaPath([MediaType.Image]) { FileName = "smoke.png" },
             });
-            timeline.Layers.Add(imageLayer);
+            timeline.AddLayer(imageLayer);
 
             template.Timelines.Add(timeline);
 

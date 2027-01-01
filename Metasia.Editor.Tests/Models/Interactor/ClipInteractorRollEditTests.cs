@@ -27,8 +27,8 @@ namespace Metasia.Editor.Tests.Models.Interactor
             // clipA: 0~49, clipB: 50~99 (隣接)
             _clipA = new ClipObject("clipA") { StartFrame = 0, EndFrame = 49 };
             _clipB = new ClipObject("clipB") { StartFrame = 50, EndFrame = 99 };
-            _layer.Objects.Add(_clipA);
-            _layer.Objects.Add(_clipB);
+            _layer.AddClip(_clipA);
+            _layer.AddClip(_clipB);
         }
 
         #region FindAdjacentClip
@@ -215,7 +215,7 @@ namespace Metasia.Editor.Tests.Models.Interactor
         {
             // 第三のクリップを追加
             var clipC = new ClipObject("clipC") { StartFrame = 100, EndFrame = 110 };
-            _layer.Objects.Add(clipC);
+            _layer.AddClip(clipC);
 
             // clipBを105まで拡張 → clipCと衝突
             bool result = ClipInteractor.CanRollEdit(
@@ -235,7 +235,7 @@ namespace Metasia.Editor.Tests.Models.Interactor
             try
             {
                 var timeline = new TimelineObject("timeline");
-                timeline.Layers.Add(_layer);
+                timeline.AddLayer(_layer);
                 var project = new MetasiaEditorProject(
                     new DirectoryEntity(Path.GetTempPath()),
                     new MetasiaProjectFile

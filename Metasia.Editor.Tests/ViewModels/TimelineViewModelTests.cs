@@ -114,9 +114,9 @@ public class TimelineViewModelTests
     {
         var sourceTimeline = new TimelineObject("source");
         var sourceLayer = new LayerObject("source-layer", "Source");
-        sourceTimeline.Layers.Add(sourceLayer);
+        sourceTimeline.AddLayer(sourceLayer);
         var sourceClip = new Text { Id = "clip-source", StartFrame = 10, EndFrame = 20 };
-        sourceLayer.Objects.Add(sourceClip);
+        sourceLayer.AddClip(sourceClip);
         var template = ClipTemplateSerializer.CreateFromClips([sourceClip], sourceTimeline);
         var xml = ClipTemplateSerializer.Serialize(template);
 

@@ -55,7 +55,7 @@ public class MetasiaObjectXmlSerializerTests
 
         // LayerObjectを追加
         var layer = new LayerObject("layer_id", "TestLayer");
-        original.Layers.Add(layer);
+        original.AddLayer(layer);
 
         // Act
         string xml = MetasiaObjectXmlSerializer.Serialize(original);
@@ -134,8 +134,8 @@ public class MetasiaObjectXmlSerializerTests
     {
         var timeline = new TimelineObject("timeline_id");
         var layer = new LayerObject("layer_id", "Layer");
-        layer.Objects.Add(new Text("text_id") { Contents = "hello" });
-        timeline.Layers.Add(layer);
+        layer.AddClip(new Text("text_id") { Contents = "hello" });
+        timeline.AddLayer(layer);
 
         string xml = MetasiaObjectXmlSerializer.Serialize(timeline);
         var doc = XDocument.Parse(xml);
@@ -306,12 +306,53 @@ public class MetasiaObjectXmlSerializerTests
     }
 
     [Test]
+    public void SerializeDeserialize_LayerAndTimeline_PreservesObjectsAndLayersXml()
+    {
+        var timeline = new TimelineObject("timeline_id");
+        var layer = new LayerObject("layer_id", "Layer");
+        layer.AddClip(new Text("text_id") { Contents = "hello" });
+        timeline.AddLayer(layer);
+
+        string xml = MetasiaObjectXmlSerializer.Serialize(timeline);
+        var doc = XDocument.Parse(xml);
+
+        Assert.That(doc.Descendants("Objects").Count(), Is.EqualTo(1));
+        Assert.That(doc.Descendants("Layers").Count(), Is.EqualTo(1));
+        Assert.That(doc.Descendants("SerializableObjects"), Is.Empty);
+        Assert.That(doc.Descendants("SerializableLayers"), Is.Empty);
+
+        var deserialized = MetasiaObjectXmlSerializer.Deserialize<TimelineObject>(xml);
+        Assert.That(deserialized.Layers, Has.Count.EqualTo(1));
+        Assert.That(deserialized.Layers[0].Objects, Has.Count.EqualTo(1));
+        Assert.That(deserialized.Layers[0].Objects[0], Is.TypeOf<Text>());
+    }
+
+    [Test]
+    public void SerializeDeserialize_ParamsWithSerializableShims_KeepsXmlShape()
+    {
+        var text = new Text("text_id")
+        {
+            Contents = "hello",
+            Font = new MetaFontParam("Arial", true, false)
+        };
+        text.X.AddPoint(new CoordPoint { Value = 10, Frame = 5 });
+
+        string xml = MetasiaObjectXmlSerializer.Serialize(text);
+        var doc = XDocument.Parse(xml);
+
+        Assert.That(doc.Descendants("SerializableParams"), Is.Empty);
+        Assert.That(doc.Descendants("Params").Count(), Is.GreaterThan(0));
+        var deserialized = MetasiaObjectXmlSerializer.Deserialize<Text>(xml);
+        Assert.That(deserialized.X.Params.Count, Is.EqualTo(text.X.Params.Count));
+    }
+
+    [Test]
     public void Serialize_TimelineWithShapeClip_WritesAttributeIdentifierTypeId()
     {
         var timeline = new TimelineObject("timeline_id");
         var layer = new LayerObject("layer_id", "Layer");
-        layer.Objects.Add(new ShapeObject("shape_id"));
-        timeline.Layers.Add(layer);
+        layer.AddClip(new ShapeObject("shape_id"));
+        timeline.AddLayer(layer);
 
         string xml = MetasiaObjectXmlSerializer.Serialize(timeline);
         var clipElement = XDocument.Parse(xml).Descendants("ClipObject").Single();
@@ -324,8 +365,8 @@ public class MetasiaObjectXmlSerializerTests
     {
         var timeline = new TimelineObject("timeline_id");
         var layer = new LayerObject("layer_id", "Layer");
-        layer.Objects.Add(new ShapeObject("shape_id"));
-        timeline.Layers.Add(layer);
+        layer.AddClip(new ShapeObject("shape_id"));
+        timeline.AddLayer(layer);
 
         string xml = MetasiaObjectXmlSerializer.Serialize(timeline).Replace("metasia/core:Shape", "metasia/core:ShapeObject");
 

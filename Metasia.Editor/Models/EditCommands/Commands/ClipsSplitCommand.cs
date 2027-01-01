@@ -66,7 +66,7 @@ namespace Metasia.Editor.Models.EditCommands.Commands
             // 各クリップの元のインデックスを保存
             for (int i = 0; i < _targetClips.Count; i++)
             {
-                _objectIndices.Add(_ownerLayers[i].Objects.IndexOf(_targetClips[i]));
+                _objectIndices.Add(_ownerLayers[i].IndexOfClip(_targetClips[i]));
             }
         }
 
@@ -104,22 +104,22 @@ namespace Metasia.Editor.Models.EditCommands.Commands
                 var secondClip = splitResult.Item2;
 
                 // 元のクリップを削除
-                if (ownerLayer.Objects.Contains(targetClip))
+                if (ownerLayer.ContainsClip(targetClip))
                 {
-                    ownerLayer.Objects.Remove(targetClip);
+                    ownerLayer.RemoveClip(targetClip);
                 }
 
                 // 分割されたクリップを追加
                 int originalIndex = _objectIndices[i];
                 if (originalIndex >= 0 && originalIndex <= ownerLayer.Objects.Count)
                 {
-                    ownerLayer.Objects.Insert(originalIndex, firstClip);
-                    ownerLayer.Objects.Insert(originalIndex + 1, secondClip);
+                    ownerLayer.InsertClip(originalIndex, firstClip);
+                    ownerLayer.InsertClip(originalIndex + 1, secondClip);
                 }
                 else
                 {
-                    ownerLayer.Objects.Add(firstClip);
-                    ownerLayer.Objects.Add(secondClip);
+                    ownerLayer.AddClip(firstClip);
+                    ownerLayer.AddClip(secondClip);
                 }
 
                 _firstClips.Add(firstClip);
@@ -138,23 +138,23 @@ namespace Metasia.Editor.Models.EditCommands.Commands
                     var firstClip = _firstClips[i];
                     var secondClip = _secondClips[i];
 
-                    if (ownerLayer.Objects.Contains(firstClip))
+                    if (ownerLayer.ContainsClip(firstClip))
                     {
-                        ownerLayer.Objects.Remove(firstClip);
+                        ownerLayer.RemoveClip(firstClip);
                     }
-                    if (ownerLayer.Objects.Contains(secondClip))
+                    if (ownerLayer.ContainsClip(secondClip))
                     {
-                        ownerLayer.Objects.Remove(secondClip);
+                        ownerLayer.RemoveClip(secondClip);
                     }
 
                     int originalIndex = _objectIndices[i];
                     if (originalIndex >= 0 && originalIndex <= ownerLayer.Objects.Count)
                     {
-                        ownerLayer.Objects.Insert(originalIndex, targetClip);
+                        ownerLayer.InsertClip(originalIndex, targetClip);
                     }
                     else
                     {
-                        ownerLayer.Objects.Add(targetClip);
+                        ownerLayer.AddClip(targetClip);
                     }
                 }
             }

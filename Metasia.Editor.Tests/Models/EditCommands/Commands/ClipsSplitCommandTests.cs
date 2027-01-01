@@ -40,8 +40,8 @@ namespace Metasia.Editor.Tests.Models.EditCommands.Commands
                 EndFrame = 100
             };
 
-            layer1.Objects.Add(clip1);
-            layer2.Objects.Add(clip2);
+            layer1.AddClip(clip1);
+            layer2.AddClip(clip2);
 
             _targetClips.Add(clip1);
             _targetClips.Add(clip2);
@@ -119,7 +119,7 @@ namespace Metasia.Editor.Tests.Models.EditCommands.Commands
             // Arrange - 境界値テスト
             var layer = new LayerObject();
             var clip = new ClipObject("boundary-test") { StartFrame = 0, EndFrame = 100 };
-            layer.Objects.Add(clip);
+            layer.AddClip(clip);
 
             var clips = new List<ClipObject> { clip };
             var layers = new List<LayerObject> { layer };
@@ -174,8 +174,8 @@ namespace Metasia.Editor.Tests.Models.EditCommands.Commands
             var layer1 = new LayerObject();
             var layer2 = new LayerObject();
 
-            layer1.Objects.Add(clip1);
-            layer2.Objects.Add(clip2);
+            layer1.AddClip(clip1);
+            layer2.AddClip(clip2);
 
             var clips = new List<ClipObject> { clip1, clip2 };
             var layers = new List<LayerObject> { layer1, layer2 };
@@ -207,7 +207,7 @@ namespace Metasia.Editor.Tests.Models.EditCommands.Commands
             var layer = new LayerObject();
             var clip = new ClipObject("test-clip") { StartFrame = 20, EndFrame = 80 };
 
-            layer.Objects.Add(clip);
+            layer.AddClip(clip);
 
             var clips = new List<ClipObject> { clip };
             var layers = new List<LayerObject> { layer };
@@ -276,7 +276,7 @@ namespace Metasia.Editor.Tests.Models.EditCommands.Commands
             };
 
             var layer = new LayerObject();
-            layer.Objects.Add(nonSplittableClip);
+            layer.AddClip(nonSplittableClip);
 
             var clips = new List<ClipObject> { nonSplittableClip };
             var layers = new List<LayerObject> { layer };
@@ -300,7 +300,7 @@ namespace Metasia.Editor.Tests.Models.EditCommands.Commands
             };
 
             var layer = new LayerObject();
-            layer.Objects.Add(boundaryClip);
+            layer.AddClip(boundaryClip);
 
             var clips = new List<ClipObject> { boundaryClip };
             var layers = new List<LayerObject> { layer };
@@ -324,7 +324,7 @@ namespace Metasia.Editor.Tests.Models.EditCommands.Commands
             };
 
             var layer = new LayerObject();
-            layer.Objects.Add(endFrameClip);
+            layer.AddClip(endFrameClip);
 
             var clips = new List<ClipObject> { endFrameClip };
             var layers = new List<LayerObject> { layer };
@@ -342,7 +342,7 @@ namespace Metasia.Editor.Tests.Models.EditCommands.Commands
         {
             var layer = new LayerObject();
             var clip = new ClipObject("clip") { StartFrame = 0, EndFrame = 40 };
-            layer.Objects.Add(clip);
+            layer.AddClip(clip);
             var command = new ClipsSplitCommand([clip], [layer], 20);
 
             command.Execute();
@@ -358,8 +358,8 @@ namespace Metasia.Editor.Tests.Models.EditCommands.Commands
             var layer = new LayerObject();
             var first = new ClipObject("first") { StartFrame = 0, EndFrame = 40 };
             var failing = new ThrowingSplitAtSecondClip("failing") { StartFrame = 0, EndFrame = 40 };
-            layer.Objects.Add(first);
-            layer.Objects.Add(failing);
+            layer.AddClip(first);
+            layer.AddClip(failing);
             // 失敗するクリップは1回目の分割だけ成功させる
             var command = new ClipsSplitCommand([first, failing], [layer, layer], 20);
 

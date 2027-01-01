@@ -21,7 +21,7 @@ public class EmptyProjectTemplate : IProjectTemplate
         for (int i = 1; i <= 100; i++)
         {
             var layer = new LayerObject($"layer{i}", $"Layer {i}");
-            mainTL.Layers.Add(layer);
+            mainTL.AddLayer(layer);
         }
 
         Template.Timelines.Add(mainTL);

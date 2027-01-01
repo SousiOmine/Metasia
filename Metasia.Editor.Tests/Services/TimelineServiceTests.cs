@@ -51,12 +51,12 @@ public class TimelineServiceTests
         ClipObject clipB = CreateClip("B", 20, 30);
         ClipObject clipC = CreateClip("C", 100, 110);
         ClipObject clipD = CreateClip("D", 5, 25);
-        layer1.Objects.Add(clipA);
-        layer1.Objects.Add(clipB);
-        layer1.Objects.Add(clipC);
-        layer2.Objects.Add(clipD);
-        timeline.Layers.Add(layer1);
-        timeline.Layers.Add(layer2);
+        layer1.AddClip(clipA);
+        layer1.AddClip(clipB);
+        layer1.AddClip(clipC);
+        layer2.AddClip(clipD);
+        timeline.AddLayer(layer1);
+        timeline.AddLayer(layer2);
 
         MetasiaEditorProject project = CreateProject(timeline.Id);
         project.Timelines.Add(timeline);
@@ -135,8 +135,8 @@ public class TimelineServiceTests
         var otherTimeline = new TimelineObject("Timeline2");
         var otherLayer = new LayerObject("Layer3", "Layer 3");
         ClipObject otherClip = CreateClip("Other", 0, 50);
-        otherLayer.Objects.Add(otherClip);
-        otherTimeline.Layers.Add(otherLayer);
+        otherLayer.AddClip(otherClip);
+        otherTimeline.AddLayer(otherLayer);
         fixture.State.CurrentProject!.Timelines.Add(otherTimeline);
 
         var results = fixture.Service.FindClips(fixture.Timeline, 0, 200);

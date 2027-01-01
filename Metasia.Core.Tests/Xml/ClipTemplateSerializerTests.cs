@@ -19,8 +19,8 @@ namespace Metasia.Core.Tests.Xml
             };
 
             var timeline = new TimelineObject();
-            timeline.Layers.Add(new LayerObject { Id = "layer-1" });
-            timeline.Layers[0].Objects.Add(videoClip);
+            timeline.AddLayer(new LayerObject { Id = "layer-1" });
+            timeline.Layers[0].AddClip(videoClip);
 
             var template = ClipTemplateSerializer.CreateFromClips(new[] { videoClip }, timeline);
 
@@ -50,13 +50,13 @@ namespace Metasia.Core.Tests.Xml
             };
 
             var timeline = new TimelineObject();
-            timeline.Layers.Add(new LayerObject { Id = "layer-1" });
-            timeline.Layers[0].Objects.Add(videoClip);
+            timeline.AddLayer(new LayerObject { Id = "layer-1" });
+            timeline.Layers[0].AddClip(videoClip);
 
             var template = ClipTemplateSerializer.CreateFromClips(new[] { videoClip }, timeline);
 
             var targetTimeline = new TimelineObject();
-            targetTimeline.Layers.Add(new LayerObject { Id = "target-layer" });
+            targetTimeline.AddLayer(new LayerObject { Id = "target-layer" });
 
             var clips = ClipTemplateSerializer.InstantiateClips(template, 50, 0, targetTimeline);
 
@@ -74,18 +74,18 @@ namespace Metasia.Core.Tests.Xml
             var clip2 = new VideoObject { Id = "clip-2", StartFrame = 50, EndFrame = 150 };
 
             var timeline = new TimelineObject();
-            timeline.Layers.Add(new LayerObject { Id = "layer-0" });
-            timeline.Layers.Add(new LayerObject { Id = "layer-1" });
-            timeline.Layers[0].Objects.Add(clip1);
-            timeline.Layers[1].Objects.Add(clip2);
+            timeline.AddLayer(new LayerObject { Id = "layer-0" });
+            timeline.AddLayer(new LayerObject { Id = "layer-1" });
+            timeline.Layers[0].AddClip(clip1);
+            timeline.Layers[1].AddClip(clip2);
 
             var template = ClipTemplateSerializer.CreateFromClips(new[] { clip1, clip2 }, timeline);
 
             Assert.That(template.ClipEntries, Has.Count.EqualTo(2));
 
             var targetTimeline = new TimelineObject();
-            targetTimeline.Layers.Add(new LayerObject { Id = "target-layer-0" });
-            targetTimeline.Layers.Add(new LayerObject { Id = "target-layer-1" });
+            targetTimeline.AddLayer(new LayerObject { Id = "target-layer-0" });
+            targetTimeline.AddLayer(new LayerObject { Id = "target-layer-1" });
 
             var clips = ClipTemplateSerializer.InstantiateClips(template, 100, 0, targetTimeline);
 

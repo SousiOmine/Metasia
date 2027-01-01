@@ -121,11 +121,12 @@ CTOR|Metasia.Core.Objects.LayerObject|public(System.String id,System.String Laye
 METHOD|Metasia.Core.Objects.LayerObject|public|System.Boolean|CanPlaceObjectAt(Metasia.Core.Objects.Clips.ClipObject objectToCheck,System.Int32 newStartFrame,System.Int32 newEndFrame)
 METHOD|Metasia.Core.Objects.LayerObject|public|System.Threading.Tasks.Task`1<Metasia.Core.Render.IRenderNode>|RenderAsync(Metasia.Core.Render.RenderContext context,System.Threading.CancellationToken cancellationToken)
 METHOD|Metasia.Core.Objects.LayerObject|public|System.Threading.Tasks.Task`1<Metasia.Core.Sounds.IAudioChunk>|GetAudioChunkAsync(Metasia.Core.Sounds.GetAudioContext context)
+PROPERTY|Metasia.Core.Objects.LayerObject|Metasia.Core.Objects.Clips.ClipObject[]|SerializableObjects|get|set
 PROPERTY|Metasia.Core.Objects.LayerObject|Metasia.Core.Objects.Parameters.MetaDoubleParam|Volume|get|set
 PROPERTY|Metasia.Core.Objects.LayerObject|System.Boolean|IsActive|get|set
+PROPERTY|Metasia.Core.Objects.LayerObject|System.Collections.Generic.IReadOnlyList`1<Metasia.Core.Objects.Clips.ClipObject>|Objects|get|none
 PROPERTY|Metasia.Core.Objects.LayerObject|System.Collections.Generic.List`1<Metasia.Core.Objects.AudioEffects.AudioEffectBase>|AudioEffects|get|set
 PROPERTY|Metasia.Core.Objects.LayerObject|System.Collections.Generic.List`1<Metasia.Core.Objects.VisualEffects.VisualEffectBase>|VisualEffects|get|set
-PROPERTY|Metasia.Core.Objects.LayerObject|System.Collections.ObjectModel.ObservableCollection`1<Metasia.Core.Objects.Clips.ClipObject>|Objects|get|none
 PROPERTY|Metasia.Core.Objects.LayerObject|System.String|Id|get|set
 PROPERTY|Metasia.Core.Objects.LayerObject|System.String|Name|get|set
 TYPE|Metasia.Core.Objects.Parameters.Color.ColorRgb8|base=System.Object|interfaces=
@@ -207,10 +208,11 @@ FIELD|Metasia.Core.Objects.TimelineObject|public|System.Int32|MAX_LENGTH
 METHOD|Metasia.Core.Objects.TimelineObject|public|System.Int32|GetLastFrameOfClips()
 METHOD|Metasia.Core.Objects.TimelineObject|public|System.Threading.Tasks.Task`1<Metasia.Core.Render.IRenderNode>|RenderAsync(Metasia.Core.Render.RenderContext context,System.Threading.CancellationToken cancellationToken)
 METHOD|Metasia.Core.Objects.TimelineObject|public|System.Threading.Tasks.Task`1<Metasia.Core.Sounds.IAudioChunk>|GetAudioChunkAsync(Metasia.Core.Sounds.GetAudioContext context)
+PROPERTY|Metasia.Core.Objects.TimelineObject|Metasia.Core.Objects.LayerObject[]|SerializableLayers|get|set
 PROPERTY|Metasia.Core.Objects.TimelineObject|Metasia.Core.Objects.Parameters.MetaDoubleParam|Volume|get|set
 PROPERTY|Metasia.Core.Objects.TimelineObject|System.Boolean|IsActive|get|set
+PROPERTY|Metasia.Core.Objects.TimelineObject|System.Collections.Generic.IReadOnlyList`1<Metasia.Core.Objects.LayerObject>|Layers|get|none
 PROPERTY|Metasia.Core.Objects.TimelineObject|System.Collections.Generic.List`1<Metasia.Core.Objects.AudioEffects.AudioEffectBase>|AudioEffects|get|set
-PROPERTY|Metasia.Core.Objects.TimelineObject|System.Collections.Generic.List`1<Metasia.Core.Objects.LayerObject>|Layers|get|none
 PROPERTY|Metasia.Core.Objects.TimelineObject|System.Collections.Generic.List`1<Metasia.Core.Objects.VisualEffects.VisualEffectBase>|VisualEffects|get|set
 PROPERTY|Metasia.Core.Objects.TimelineObject|System.Int32|SelectionEnd|get|set
 PROPERTY|Metasia.Core.Objects.TimelineObject|System.Int32|SelectionStart|get|set

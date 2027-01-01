@@ -21,7 +21,7 @@ public class LayerButtonViewModelTests
             IsActive = true
         };
         var timeline = new TimelineObject("timeline");
-        timeline.Layers.Add(layer);
+        timeline.AddLayer(layer);
         var projectStateMock = new Mock<IProjectState>();
         projectStateMock.SetupGet(x => x.CurrentTimeline).Returns(timeline);
         var editCommandManager = new EditCommandManager(projectStateMock.Object);

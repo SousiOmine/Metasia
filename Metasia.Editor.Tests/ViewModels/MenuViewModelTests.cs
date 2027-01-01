@@ -252,7 +252,7 @@ public class MenuViewModelTests
         MetasiaEditorProject original = ProjectSaveLoadManager.Load(originalPath);
         original.ProjectFilePath = Path.GetFullPath(originalPath);
         await projectState.LoadProjectAsync(original);
-        original.Timelines[0].Layers.Add(new LayerObject("BeforeOpen", "Before Open"));
+        original.Timelines[0].AddLayer(new LayerObject("BeforeOpen", "Before Open"));
         projectState.IsDirty = true;
         string openedPath = SaveProjectToFile("save-then-open-target.mtpj", "Opened");
         var fileDialogService = new FakeFileDialogService { OpenFilePath = openedPath };
@@ -275,7 +275,7 @@ public class MenuViewModelTests
         string filePath = SaveProjectToFile("open-recovery.mtpj", "Original");
         string autoSavePath = filePath + ".autosave";
         MetasiaEditorProject recovered = CreateProject("Original");
-        recovered.Timelines[0].Layers.Add(new LayerObject("Recovered", "Recovered"));
+        recovered.Timelines[0].AddLayer(new LayerObject("Recovered", "Recovered"));
         ProjectSaveLoadManager.Save(recovered, autoSavePath);
         var fileDialogService = new FakeFileDialogService { OpenFilePath = filePath };
         using var viewModel = CreateViewModel(notificationService, notificationCenter, projectState, fileDialogService);
@@ -299,7 +299,7 @@ public class MenuViewModelTests
         MetasiaEditorProject project = ProjectSaveLoadManager.Load(filePath);
         project.ProjectFilePath = Path.GetFullPath(filePath);
         await projectState.LoadProjectAsync(project);
-        project.Timelines[0].Layers.Add(new LayerObject("SavedLayer", "Saved Layer"));
+        project.Timelines[0].AddLayer(new LayerObject("SavedLayer", "Saved Layer"));
         projectState.IsDirty = true;
         using var viewModel = CreateViewModel(notificationService, notificationCenter, projectState);
 
@@ -326,8 +326,8 @@ public class MenuViewModelTests
     {
         var timeline = new TimelineObject(rootTimelineId);
         var layer = new LayerObject("Layer1", "Layer 1");
-        layer.Objects.Add(new ClipObject("Clip1") { StartFrame = 0, EndFrame = 30 });
-        timeline.Layers.Add(layer);
+        layer.AddClip(new ClipObject("Clip1") { StartFrame = 0, EndFrame = 30 });
+        timeline.AddLayer(layer);
         var project = new MetasiaEditorProject(
             new DirectoryEntity(Path.GetTempPath()),
             new MetasiaProjectFile

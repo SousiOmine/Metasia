@@ -226,8 +226,8 @@ namespace Metasia.Editor.Models.Interactor
             }
 
             // レイヤー間の移動オフセットを計算
-            int sourceLayerIndex = timeline.Layers.IndexOf(referenceLayer);
-            int targetLayerIndex = timeline.Layers.IndexOf(targetLayer);
+            int sourceLayerIndex = timeline.IndexOfLayer(referenceLayer);
+            int targetLayerIndex = timeline.IndexOfLayer(targetLayer);
             int moveLayerCount = targetLayerIndex - sourceLayerIndex;
 
             // 移動情報リストを構築
@@ -273,7 +273,7 @@ namespace Metasia.Editor.Models.Interactor
             int newEnd,
             LayerObject layer)
         {
-            return EditValidator.CanPlace(clip, layer.Objects, newStart, newEnd);
+            return TimelineValidator.CanPlace(clip, layer.Objects, newStart, newEnd);
         }
 
         /// <summary>
@@ -294,7 +294,7 @@ namespace Metasia.Editor.Models.Interactor
             int adjNewStart, int adjNewEnd,
             LayerObject layer)
         {
-            return EditValidator.CanRollEdit(clip, newStart, newEnd, adjacentClip, adjNewStart, adjNewEnd, layer.Objects);
+            return TimelineValidator.CanRollEdit(clip, newStart, newEnd, adjacentClip, adjNewStart, adjNewEnd, layer.Objects);
         }
 
         #endregion
@@ -440,7 +440,7 @@ namespace Metasia.Editor.Models.Interactor
         {
             if (timeline?.Layers is null) return null;
 
-            int currentIndex = timeline.Layers.IndexOf(currentLayer);
+            int currentIndex = timeline.IndexOfLayer(currentLayer);
             int newIndex = currentIndex + offset;
 
             if (newIndex < 0 || newIndex >= timeline.Layers.Count) return null;

@@ -31,7 +31,7 @@ namespace Metasia.Editor.Models.EditCommands.Commands
                 var moveInfo = _moveInfos[i];
                 if (moveInfo.SourceLayer != moveInfo.TargetLayer)
                 {
-                    moveInfo.SourceLayer.Objects.Remove(moveInfo.TargetObject);
+                    moveInfo.SourceLayer.RemoveClip(moveInfo.TargetObject);
                 }
 
                 moveInfo.TargetObject.StartFrame = moveInfo.NewStartFrame;
@@ -39,7 +39,7 @@ namespace Metasia.Editor.Models.EditCommands.Commands
 
                 if (moveInfo.SourceLayer != moveInfo.TargetLayer)
                 {
-                    moveInfo.TargetLayer.Objects.Add(moveInfo.TargetObject);
+                    moveInfo.TargetLayer.AddClip(moveInfo.TargetObject);
                 }
 
             }
@@ -52,7 +52,7 @@ namespace Metasia.Editor.Models.EditCommands.Commands
                 var moveInfo = _moveInfos[i];
                 if (moveInfo.SourceLayer != moveInfo.TargetLayer)
                 {
-                    moveInfo.TargetLayer.Objects.Remove(moveInfo.TargetObject);
+                    moveInfo.TargetLayer.RemoveClip(moveInfo.TargetObject);
                 }
 
                 moveInfo.TargetObject.StartFrame = moveInfo.OldStartFrame;
@@ -60,7 +60,7 @@ namespace Metasia.Editor.Models.EditCommands.Commands
 
                 if (moveInfo.SourceLayer != moveInfo.TargetLayer)
                 {
-                    moveInfo.SourceLayer.Objects.Add(moveInfo.TargetObject);
+                    moveInfo.SourceLayer.AddClip(moveInfo.TargetObject);
                 }
             }
             _appliedCount = 0;

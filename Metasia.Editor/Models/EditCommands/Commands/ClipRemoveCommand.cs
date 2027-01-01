@@ -19,15 +19,15 @@ namespace Metasia.Editor.Models.EditCommands.Commands
         {
             _targetObject = targetObject;
             _ownerLayer = ownerLayer;
-            _objectIndex = ownerLayer.Objects.IndexOf(targetObject);
+            _objectIndex = ownerLayer.IndexOfClip(targetObject);
         }
 
         public void Execute()
         {
             // オブジェクトをレイヤーから削除
-            if (_ownerLayer.Objects.Contains(_targetObject))
+            if (_ownerLayer.ContainsClip(_targetObject))
             {
-                _ownerLayer.Objects.Remove(_targetObject);
+                _ownerLayer.RemoveClip(_targetObject);
             }
         }
 
@@ -36,12 +36,12 @@ namespace Metasia.Editor.Models.EditCommands.Commands
             // オブジェクトを元の位置に戻す
             if (_objectIndex >= 0 && _objectIndex <= _ownerLayer.Objects.Count)
             {
-                _ownerLayer.Objects.Insert(_objectIndex, _targetObject);
+                _ownerLayer.InsertClip(_objectIndex, _targetObject);
             }
             else
             {
                 // インデックスが無効な場合は末尾に追加
-                _ownerLayer.Objects.Add(_targetObject);
+                _ownerLayer.AddClip(_targetObject);
             }
         }
     }

@@ -84,14 +84,14 @@ public class EncoderBaseTests
         var encoder = new TestEncoder();
         var timeline = new TimelineObject("timeline");
         var layer = new LayerObject("layer", "layer");
-        layer.Objects.Add(new AudioObject("clip")
+        layer.AddClip(new AudioObject("clip")
         {
             StartFrame = 10,
             EndFrame = 10,
             AudioPath = MediaPath.CreateFromPath(".", "audio.wav"),
             Volume = 100,
         });
-        timeline.Layers.Add(layer);
+        timeline.AddLayer(layer);
         timeline.SelectionStart = 10;
         timeline.SelectionEnd = 10;
         var project = new MetasiaProject(new ProjectInfo(60, new SKSize(1920, 1080), 44100, 2));
@@ -123,14 +123,14 @@ public class EncoderBaseTests
         for (int i = 0; i < 2; i++)
         {
             var layer = new LayerObject($"layer-{i}", $"layer-{i}");
-            layer.Objects.Add(new AudioObject($"clip-{i}")
+            layer.AddClip(new AudioObject($"clip-{i}")
             {
                 StartFrame = 0,
                 EndFrame = 119,
                 AudioPath = MediaPath.CreateFromPath(".", "audio.wav"),
                 Volume = 100,
             });
-            timeline.Layers.Add(layer);
+            timeline.AddLayer(layer);
         }
         timeline.SelectionStart = 0;
         timeline.SelectionEnd = 119;
@@ -163,8 +163,8 @@ public class EncoderBaseTests
             ImagePath = MediaPath.CreateFromPath(".", "image.png")
         };
 
-        layer.Objects.Add(clip);
-        timeline.Layers.Add(layer);
+        layer.AddClip(clip);
+        timeline.AddLayer(layer);
         return timeline;
     }
 

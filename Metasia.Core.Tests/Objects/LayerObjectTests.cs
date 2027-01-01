@@ -28,8 +28,27 @@ namespace Metasia.Core.Tests.Objects
             Assert.That(layer.Name, Is.EqualTo("Layer Name"));
             Assert.That(layer.Volume.Value, Is.EqualTo(100.0));
             Assert.That(layer.Objects, Is.Not.Null);
-            Assert.That(layer.Objects, Is.InstanceOf<ObservableCollection<ClipObject>>());
+            Assert.That(layer.Objects, Is.InstanceOf<ReadOnlyCollection<ClipObject>>());
             Assert.That(layer.Objects.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Objects_CannotBeModifiedThroughPublicApi()
+        {
+            Assert.That(() => ((IList<ClipObject>)_layerObject.Objects).Add(new ClipObject()), Throws.InstanceOf<NotSupportedException>());
+        }
+
+        [Test]
+        public void SerializableObjects_ReturnsCopyAndDoesNotExposeInternalList()
+        {
+            var layer = new LayerObject("id", "Layer");
+            layer.AddClip(new ClipObject("a"));
+
+            var copy = layer.SerializableObjects;
+            copy[0] = null!;
+
+            Assert.That(layer.Objects, Has.Count.EqualTo(1));
+            Assert.That(layer.Objects[0], Is.Not.Null);
         }
 
         [Test]
@@ -50,15 +69,15 @@ namespace Metasia.Core.Tests.Objects
         {
             // Arrange
             var existingObject = new ClipObject("existing-id") { StartFrame = 0, EndFrame = 50 };
-            _layerObject.Objects.Add(existingObject);
+            _layerObject.AddClip(existingObject);
 
             var newObject = new ClipObject("new-id");
 
             // Act & Assert
             // 既存オブジェクトの後
             Assert.That(_layerObject.CanPlaceObjectAt(newObject, 51, 100), Is.True);
-            // 既存オブジェクトの前
-            Assert.That(_layerObject.CanPlaceObjectAt(newObject, -50, -1), Is.True);
+            // 開始フレームが負の範囲は置けない
+            Assert.That(_layerObject.CanPlaceObjectAt(newObject, -50, -1), Is.False);
         }
 
         [Test]
@@ -66,7 +85,7 @@ namespace Metasia.Core.Tests.Objects
         {
             // Arrange
             var existingObject = new ClipObject("existing-id") { StartFrame = 50, EndFrame = 100 };
-            _layerObject.Objects.Add(existingObject);
+            _layerObject.AddClip(existingObject);
 
             var newObject = new ClipObject("new-id");
 
@@ -88,12 +107,22 @@ namespace Metasia.Core.Tests.Objects
         {
             // Arrange
             var existingObject = new ClipObject("same-id") { StartFrame = 50, EndFrame = 100 };
-            _layerObject.Objects.Add(existingObject);
+            _layerObject.AddClip(existingObject);
 
             // Act & Assert
             // 同じオブジェクトの場合は重なっても配置可能
             Assert.That(_layerObject.CanPlaceObjectAt(existingObject, 50, 100), Is.True);
             Assert.That(_layerObject.CanPlaceObjectAt(existingObject, 0, 200), Is.True);
+        }
+
+        [Test]
+        public void CanPlaceObjectAt_DifferentInstanceWithSameId_ReturnsFalse()
+        {
+            var existingObject = new ClipObject("same-id") { StartFrame = 50, EndFrame = 100 };
+            _layerObject.AddClip(existingObject);
+            var otherInstance = new ClipObject("same-id") { StartFrame = 0, EndFrame = 10 };
+
+            Assert.That(_layerObject.CanPlaceObjectAt(otherInstance, 0, 10), Is.False);
         }
 
         [Test]
@@ -112,7 +141,7 @@ namespace Metasia.Core.Tests.Objects
         {
             // Arrange
             var existingObject = new ClipObject("existing-id") { StartFrame = 50, EndFrame = 100 };
-            _layerObject.Objects.Add(existingObject);
+            _layerObject.AddClip(existingObject);
 
             var newObject = new ClipObject("new-id");
 
@@ -161,8 +190,8 @@ namespace Metasia.Core.Tests.Objects
             var obj2 = new ClipObject("obj2");
 
             // Act - Add
-            _layerObject.Objects.Add(obj1);
-            _layerObject.Objects.Add(obj2);
+            _layerObject.AddClip(obj1);
+            _layerObject.AddClip(obj2);
 
             // Assert - Add
             Assert.That(_layerObject.Objects.Count, Is.EqualTo(2));
@@ -170,7 +199,7 @@ namespace Metasia.Core.Tests.Objects
             Assert.That(_layerObject.Objects[1].Id, Is.EqualTo("obj2"));
 
             // Act - Remove
-            _layerObject.Objects.Remove(obj1);
+            _layerObject.RemoveClip(obj1);
 
             // Assert - Remove
             Assert.That(_layerObject.Objects.Count, Is.EqualTo(1));

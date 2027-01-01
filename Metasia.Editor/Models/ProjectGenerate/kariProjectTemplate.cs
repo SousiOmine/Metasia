@@ -104,7 +104,7 @@ public class KariProjectTemplate : IProjectTemplate
         // セカンドタイムラインの作成
         TimelineObject secondTL = new TimelineObject("SecondTimeline");
         LayerObject secLayer = new LayerObject("secLayer", "Layer 1");
-        secondTL.Layers.Add(secLayer);
+        secondTL.AddLayer(secLayer);
 
         kariHelloObject karisec = new kariHelloObject("karihello3")
         {
@@ -112,7 +112,7 @@ public class KariProjectTemplate : IProjectTemplate
         };
         karisec.Scale.SetSinglePoint(300);
 
-        secLayer.Objects.Add(karisec);
+        secLayer.AddClip(karisec);
 
         // JavaScriptロジックを持つX座標パラメータ
         Text jsClip = new Text("jsClip")
@@ -139,23 +139,23 @@ public class KariProjectTemplate : IProjectTemplate
         jsClip.X.AddPoint(new CoordPoint() { Value = 1400, Frame = 180 });
         jsClip.X.EndPoint.Value = 2300;
         // クリップをレイヤー5に追加
-        layer5.Objects.Add(jsClip);
+        layer5.AddClip(jsClip);
 
         // メインタイムラインの作成と設定
         TimelineObject mainTL = new TimelineObject("RootTimeline");
 
-        layer1.Objects.Add(kariHello);
-        layer1.Objects.Add(image);
-        layer2.Objects.Add(kariHello2);
-        layer3.Objects.Add(text);
-        layer4.Objects.Add(onesec);
-        layer4.Objects.Add(twosec);
-        layer4.Objects.Add(foursec);
-        mainTL.Layers.Add(layer1);
-        mainTL.Layers.Add(layer2);
-        mainTL.Layers.Add(layer3);
-        mainTL.Layers.Add(layer4);
-        mainTL.Layers.Add(layer5);
+        layer1.AddClip(kariHello);
+        layer1.AddClip(image);
+        layer2.AddClip(kariHello2);
+        layer3.AddClip(text);
+        layer4.AddClip(onesec);
+        layer4.AddClip(twosec);
+        layer4.AddClip(foursec);
+        mainTL.AddLayer(layer1);
+        mainTL.AddLayer(layer2);
+        mainTL.AddLayer(layer3);
+        mainTL.AddLayer(layer4);
+        mainTL.AddLayer(layer5);
 
         // タイムラインをプロジェクトに追加
         Template.Timelines.Add(mainTL);

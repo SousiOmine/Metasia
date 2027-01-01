@@ -157,24 +157,19 @@ namespace Metasia.Editor.Tests.Models.Projects
 
             var timeline = new TimelineObject
             {
-                Id = "",
-                Layers =
-                {
-                    new LayerObject
-                    {
-                        Id = "",
-                        Objects =
-                        {
-                            new ImageObject
-                            {
-                                Id = "",
-                                StartFrame = 0,
-                                EndFrame = 149
-                            }
-                        }
-                    }
-                }
+                Id = ""
             };
+            var initialLayer = new LayerObject
+            {
+                Id = ""
+            };
+            initialLayer.AddClip(new ImageObject
+            {
+                Id = "",
+                StartFrame = 0,
+                EndFrame = 149
+            });
+            timeline.AddLayer(initialLayer);
 
             var timelineXml = MetasiaObjectXmlSerializer.Serialize(timeline);
 
@@ -212,18 +207,18 @@ namespace Metasia.Editor.Tests.Models.Projects
                 projectFile);
 
             var referencedTimeline = new TimelineObject("ReferencedTimeline");
-            referencedTimeline.Layers.Add(new LayerObject("layer-ref", "Layer Ref"));
+            referencedTimeline.AddLayer(new LayerObject("layer-ref", "Layer Ref"));
 
             var rootTimeline = new TimelineObject("RootTimeline");
             var rootLayer = new LayerObject("layer1", "Layer 1");
-            rootLayer.Objects.Add(new TimelineReferenceObject("timeline-ref")
+            rootLayer.AddClip(new TimelineReferenceObject("timeline-ref")
             {
                 StartFrame = 10,
                 EndFrame = 90,
                 TargetTimelineId = referencedTimeline.Id,
                 SourceStartFrame = new(24)
             });
-            rootTimeline.Layers.Add(rootLayer);
+            rootTimeline.AddLayer(rootLayer);
 
             editorProject.Timelines.Add(rootTimeline);
             editorProject.Timelines.Add(referencedTimeline);
@@ -419,6 +414,63 @@ namespace Metasia.Editor.Tests.Models.Projects
             Assert.That(warnings, Has.Count.EqualTo(1));
             Assert.That(warnings[0], Does.Contain("timelines/RootTimeline.xml"));
             Assert.That(loadedProject.Timelines, Is.Empty);
+        }
+
+        [Test]
+        public void Load_CollectsWarningWhenClipsOverlap()
+        {
+            var timeline = new TimelineObject("RootTimeline");
+            var layer = new LayerObject("layer1", "Layer 1");
+            layer.AddClip(new ClipObject("clipA") { StartFrame = 0, EndFrame = 50 });
+            layer.AddClip(new ClipObject("clipB") { StartFrame = 50, EndFrame = 100 });
+            timeline.AddLayer(layer);
+
+            var editorProject = new MetasiaEditorProject(
+                new DirectoryEntity(_testDirectory),
+                new MetasiaProjectFile
+                {
+                    Framerate = 30,
+                    Resolution = new VideoResolution { Width = 640, Height = 360 },
+                    AudioSamplingRate = 44100,
+                    AudioChannels = 2,
+                });
+            editorProject.Timelines.Add(timeline);
+            ProjectSaveLoadManager.Save(editorProject, _projectFilePath);
+
+            var warnings = new List<string>();
+            var loadedProject = ProjectSaveLoadManager.Load(_projectFilePath, warnings);
+
+            Assert.That(loadedProject.Timelines, Has.Count.EqualTo(1));
+            Assert.That(warnings, Has.Count.EqualTo(1));
+            Assert.That(warnings[0], Does.Contain("clipA"));
+            Assert.That(warnings[0], Does.Contain("clipB"));
+        }
+
+        [Test]
+        public void Load_DoesNotWarnForNonOverlappingClips()
+        {
+            var timeline = new TimelineObject("RootTimeline");
+            var layer = new LayerObject("layer1", "Layer 1");
+            layer.AddClip(new ClipObject("clipA") { StartFrame = 0, EndFrame = 49 });
+            layer.AddClip(new ClipObject("clipB") { StartFrame = 50, EndFrame = 100 });
+            timeline.AddLayer(layer);
+
+            var editorProject = new MetasiaEditorProject(
+                new DirectoryEntity(_testDirectory),
+                new MetasiaProjectFile
+                {
+                    Framerate = 30,
+                    Resolution = new VideoResolution { Width = 640, Height = 360 },
+                    AudioSamplingRate = 44100,
+                    AudioChannels = 2,
+                });
+            editorProject.Timelines.Add(timeline);
+            ProjectSaveLoadManager.Save(editorProject, _projectFilePath);
+
+            var warnings = new List<string>();
+            ProjectSaveLoadManager.Load(_projectFilePath, warnings);
+
+            Assert.That(warnings, Is.Empty);
         }
     }
 }

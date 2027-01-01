@@ -67,7 +67,7 @@ namespace Metasia.Core.Xml
                     continue;
                 }
 
-                int layerIndex = timeline.Layers.IndexOf(layer);
+                int layerIndex = timeline.IndexOfLayer(layer);
                 int frameOffset = clip.StartFrame - baseFrame;
 
                 string clipXml = MetasiaObjectXmlSerializer.Serialize(clip);
@@ -158,7 +158,7 @@ namespace Metasia.Core.Xml
                 var layer = FindLayerOfClip(clip, timeline);
                 if (layer == null) continue;
 
-                int layerIndex = timeline.Layers.IndexOf(layer);
+                int layerIndex = timeline.IndexOfLayer(layer);
 
                 bool shouldUpdate = false;
                 if (clip.StartFrame < minFrame)

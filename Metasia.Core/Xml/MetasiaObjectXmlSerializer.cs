@@ -342,6 +342,11 @@ namespace Metasia.Core.Xml
                         continue;
                     }
 
+                    if (property.GetCustomAttribute<XmlIgnoreAttribute>() is not null)
+                    {
+                        continue;
+                    }
+
                     if (!TryGetCollectionElementType(property.PropertyType, out var elementType))
                     {
                         continue;
@@ -351,6 +356,21 @@ namespace Metasia.Core.Xml
                     if (xmlAttributes is null)
                     {
                         continue;
+                    }
+
+                    if (property.GetCustomAttribute<XmlArrayAttribute>() is { } xmlArray)
+                    {
+                        var copiedArray = new XmlArrayAttribute(xmlArray.ElementName)
+                        {
+                            IsNullable = xmlArray.IsNullable,
+                            Namespace = xmlArray.Namespace,
+                            Form = xmlArray.Form
+                        };
+                        if (xmlArray.Order >= 0)
+                        {
+                            copiedArray.Order = xmlArray.Order;
+                        }
+                        xmlAttributes.XmlArray = copiedArray;
                     }
 
                     overrides.Add(type, property.Name, xmlAttributes);

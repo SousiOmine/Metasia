@@ -39,8 +39,8 @@ public class TimelineObjectAudioTests
             AudioPath = MediaPath.CreateFromPath(".", "audio.wav"),
             Volume = 100,
         };
-        audioLayer.Objects.Add(clip);
-        timeline.Layers.Add(audioLayer);
+        audioLayer.AddClip(clip);
+        timeline.AddLayer(audioLayer);
         return timeline;
     }
 
@@ -70,8 +70,8 @@ public class TimelineObjectAudioTests
             EndFrame = 119,
             Volume = 50,
         };
-        controlLayer.Objects.Add(control);
-        timeline.Layers.Add(controlLayer);
+        controlLayer.AddClip(control);
+        timeline.AddLayer(controlLayer);
 
         var audioLayer = new LayerObject("audio-layer", "audio");
         var clip = new AudioObject("clip")
@@ -81,8 +81,8 @@ public class TimelineObjectAudioTests
             AudioPath = MediaPath.CreateFromPath(".", "audio.wav"),
             Volume = 100,
         };
-        audioLayer.Objects.Add(clip);
-        timeline.Layers.Add(audioLayer);
+        audioLayer.AddClip(clip);
+        timeline.AddLayer(audioLayer);
 
         var chunk = await timeline.GetAudioChunkAsync(CreateContext(0, SampleRate, 2.0, accessor));
 
@@ -105,8 +105,8 @@ public class TimelineObjectAudioTests
             Volume = 100,
         };
         control.AudioEffects.Add(new VolumeFadeEffect { In = 1.0f, Out = 0f });
-        controlLayer.Objects.Add(control);
-        timeline.Layers.Add(controlLayer);
+        controlLayer.AddClip(control);
+        timeline.AddLayer(controlLayer);
 
         // 対象の音声レイヤー（制御と同じ期間）
         var audioLayer = new LayerObject("audio-layer", "audio");
@@ -117,8 +117,8 @@ public class TimelineObjectAudioTests
             AudioPath = MediaPath.CreateFromPath(".", "audio.wav"),
             Volume = 100,
         };
-        audioLayer.Objects.Add(clip);
-        timeline.Layers.Add(audioLayer);
+        audioLayer.AddClip(clip);
+        timeline.AddLayer(audioLayer);
 
         // タイムライン位置60フレーム（=44100サンプル）から1秒分を要求
         var chunk = await timeline.GetAudioChunkAsync(CreateContext(SampleRate, SampleRate, 2.0, accessor));
