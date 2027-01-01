@@ -219,10 +219,6 @@ internal sealed class EditSession : IEditSession
         ExecuteCommand(new ClipResizeCommand(clip, clip.StartFrame, newStartFrame, clip.EndFrame, newEndFrame));
     }
 
-    /// <summary>
-    /// 隣接する2つのクリップの境界を一度に動かすロールエディットを行う。
-    /// 2つのクリップの新しい範囲は現在の状態から互いに重ならず、他のクリップとも重ならない必要がある。
-    /// </summary>
     public void RollEditClips(ClipObject clip, int newStartFrame, int newEndFrame, ClipObject adjacentClip, int adjacentNewStartFrame, int adjacentNewEndFrame)
     {
         EnsureActive();
@@ -285,7 +281,6 @@ internal sealed class EditSession : IEditSession
             splitContext = new SplitContext { FrameRate = projectInfo.Framerate };
         }
 
-        // 1クリップずつ別のコマンドにすることで、途中で失敗してもクリップ単位で巻き戻せるようにする
         for (int i = 0; i < targets.Count; i++)
         {
             ExecuteCommand(new ClipsSplitCommand([targets[i]], [ownerLayers[i]], splitFrame, splitContext));
@@ -699,7 +694,6 @@ internal sealed class EditSession : IEditSession
 
     private void ExecuteCommand(IEditCommand command)
     {
-        // 記録してから実行する。実行が途中で失敗したら記録を取り消し、適用済みの変更を戻す
         _commands.Add(command);
         try
         {
@@ -714,7 +708,6 @@ internal sealed class EditSession : IEditSession
             }
             catch
             {
-                // 復元中の例外は握り、最初の例外を呼び出し元へ返す
             }
             throw;
         }

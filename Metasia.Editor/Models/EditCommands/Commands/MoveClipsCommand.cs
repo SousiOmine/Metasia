@@ -27,7 +27,6 @@ namespace Metasia.Editor.Models.EditCommands.Commands
             _appliedCount = 0;
             for (int i = 0; i < _moveInfos.Count; i++)
             {
-                // 要素の途中で失敗してもUndoで戻せるよう、適用を始める前に件数へ含める
                 _appliedCount = i + 1;
                 var moveInfo = _moveInfos[i];
                 if (moveInfo.SourceLayer != moveInfo.TargetLayer)

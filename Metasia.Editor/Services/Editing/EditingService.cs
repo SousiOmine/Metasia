@@ -63,7 +63,6 @@ internal sealed class EditingService : IEditingService
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
         ArgumentNullException.ThrowIfNull(edit);
 
-        // 入れ子のEditは外側のセッションへまとめ、1回のUndoに含める
         if (_currentSession is not null)
         {
             int checkpoint = _currentSession.CommandCount;
@@ -168,7 +167,6 @@ internal sealed class EditingService : IEditingService
         }
         finally
         {
-            // プレビューの解除に成功して本体のUndoだけが失敗した場合に備え、コマンド履歴側の状態に合わせる
             _hasPreview = _editCommandManager.HasPreview;
             _editCommandManager.CommandUndone -= onUndone;
         }
@@ -225,7 +223,6 @@ internal sealed class EditingService : IEditingService
 
     private static bool DefaultIsOnUiThread()
     {
-        // アプリ起動前やヘッドレスのテストではAvaloniaのApplicationが存在しないため、その場合は通す
         return Application.Current is null || Dispatcher.UIThread.CheckAccess();
     }
 }
