@@ -5,11 +5,8 @@ using Metasia.Editor.Models.EditCommands;
 namespace Metasia.Editor.Services.Editing;
 
 /// <summary>
-/// 1回のEditで登録された複数の編集コマンドを1つの履歴として扱うコマンド。
-/// 各コマンドはEditSessionがすでに実行済みのため、履歴へ登録するときの初回Executeは何もしない。
-/// Redoで再度Executeされたときは、すべてのコマンドを先頭から実行し直す。
-/// 途中のコマンドが失敗した場合は、実行済みの変更を逆順に戻してから例外を呼び出し元へ返す。
-/// Undoの途中で失敗した場合は、Undo済みのコマンドを逆順に再実行して元の状態へ戻してから例外を呼び出し元へ返す。
+/// 1回のEditで登録された複数の編集コマンドを1つの履歴として扱う。
+/// 初回のExecuteはEditSessionが実行済みなので何もせず、RedoのExecuteとUndoは途中で失敗した変更を戻してから例外を投げる。
 /// </summary>
 internal sealed class TransactionEditCommand : IEditCommand
 {
@@ -33,7 +30,6 @@ internal sealed class TransactionEditCommand : IEditCommand
             return;
         }
 
-        // 各コマンドは途中で失敗したときもUndoで適用済みの変更を戻せるため、失敗したコマンド自身も戻す対象に含める
         int completed = 0;
         try
         {
@@ -78,7 +74,6 @@ internal sealed class TransactionEditCommand : IEditCommand
             }
             catch
             {
-                // ロールバック中は残りのコマンドも戻すことを優先し、最初の例外を呼び出し元へ返す
             }
         }
     }
@@ -94,7 +89,6 @@ internal sealed class TransactionEditCommand : IEditCommand
             }
             catch
             {
-                // ロールバック中は残りのコマンドも戻すことを優先し、最初の例外を呼び出し元へ返す
             }
         }
     }

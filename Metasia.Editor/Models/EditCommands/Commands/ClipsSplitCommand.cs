@@ -122,7 +122,6 @@ namespace Metasia.Editor.Models.EditCommands.Commands
                     ownerLayer.Objects.Add(secondClip);
                 }
 
-                // 途中で失敗したときは、ここまでに分割したクリップだけをUndoで戻せるようにする
                 _firstClips.Add(firstClip);
                 _secondClips.Add(secondClip);
             }
@@ -130,7 +129,6 @@ namespace Metasia.Editor.Models.EditCommands.Commands
 
         public void Undo()
         {
-            // 逆順に処理してインデックスの問題を防ぐ。途中失敗で分割済みの数だけ戻せるようにする
             try
             {
                 for (int i = _firstClips.Count - 1; i >= 0; i--)
@@ -140,7 +138,6 @@ namespace Metasia.Editor.Models.EditCommands.Commands
                     var firstClip = _firstClips[i];
                     var secondClip = _secondClips[i];
 
-                    // 分割されたクリップを削除
                     if (ownerLayer.Objects.Contains(firstClip))
                     {
                         ownerLayer.Objects.Remove(firstClip);
@@ -150,7 +147,6 @@ namespace Metasia.Editor.Models.EditCommands.Commands
                         ownerLayer.Objects.Remove(secondClip);
                     }
 
-                    // 元のクリップを元の位置に戻す
                     int originalIndex = _objectIndices[i];
                     if (originalIndex >= 0 && originalIndex <= ownerLayer.Objects.Count)
                     {
@@ -164,7 +160,6 @@ namespace Metasia.Editor.Models.EditCommands.Commands
             }
             finally
             {
-                // Undo済みの分割結果を残さない。次にUndoが呼ばれても二重に戻さない
                 _firstClips.Clear();
                 _secondClips.Clear();
             }
