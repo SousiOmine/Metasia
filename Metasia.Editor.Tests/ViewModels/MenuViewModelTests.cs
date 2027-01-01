@@ -445,6 +445,7 @@ public class MenuViewModelTests
         public IReadOnlyList<PluginTypeInfo> PluginVisualEffectTypes => [];
         public IReadOnlyList<PluginTypeInfo> PluginAudioEffectTypes => [];
         public IReadOnlyList<PluginIdentity> DetectedPlugins => [];
+        public IReadOnlyList<PluginLoadError> PluginLoadErrors => [];
 
         public Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync() => Task.FromResult<IEnumerable<IEditorPlugin>>(_editorPlugins);
         public IEnumerable<ToolPanelDefinition> GetToolPanels() => [];
