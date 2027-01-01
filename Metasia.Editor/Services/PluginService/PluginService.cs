@@ -87,7 +87,7 @@ namespace Metasia.Editor.Services.PluginService
         /// <summary>
         /// 直近のプラグイン読み込みで発生した問題。
         /// </summary>
-        public IReadOnlyList<PluginLoadError> PluginLoadErrors => _pluginLoadErrors;
+        public IReadOnlyList<PluginLoadError> PluginLoadErrors => _pluginLoadErrors.AsReadOnly();
 
         public PluginService(
             MediaAccessorRouter mediaAccessorRouter,
@@ -193,7 +193,7 @@ namespace Metasia.Editor.Services.PluginService
                     {
                         _notificationService.ShowWarning(
                             "プラグイン読み込み警告",
-                            $"{_pluginLoadErrors.Count} 件のプラグインの問題を検出しました。詳細はログを確認してください。");
+                            $"{_pluginLoadErrors.Count} 件のプラグインの問題を検出しました。詳細はメニューの「表示」→「プラグイン一覧」で確認できます。");
                     }
 
                     return _editorPlugins.ToArray();

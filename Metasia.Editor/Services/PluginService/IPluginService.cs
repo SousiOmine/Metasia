@@ -27,6 +27,12 @@ namespace Metasia.Editor.Services.PluginService
         /// </summary>
         IReadOnlyList<PluginIdentity> DetectedPlugins { get; }
 
+        /// <summary>
+        /// 直近のプラグイン読み込みで発生した問題と警告。
+        /// 読み込めなかったプラグインの情報も含む。
+        /// </summary>
+        IReadOnlyList<PluginLoadError> PluginLoadErrors { get; }
+
         Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync();
 
         IEnumerable<ToolPanelDefinition> GetToolPanels();

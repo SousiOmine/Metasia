@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.Loader;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Metasia.Editor.Services.Logging;
@@ -24,6 +25,7 @@ namespace Metasia.Editor.Models.Plugins
             MetasiaPaths.EnsureDirectoriesExist();
 
             var editorPlugins = new List<IEditorPlugin>();
+            var hostAssemblies = GetHostAssemblies();
             loadedPluginPaths.Clear();
 
             lock (pluginContextsLock)
@@ -47,7 +49,7 @@ namespace Metasia.Editor.Models.Plugins
             {
                 foreach (var pluginDirectory in pluginDirectories)
                 {
-                    await LoadPluginsFromDirectoryAsync(pluginDirectory, editorPlugins, onError);
+                    await LoadPluginsFromDirectoryAsync(pluginDirectory, editorPlugins, hostAssemblies, onError);
                 }
             }
             catch
@@ -109,7 +111,7 @@ namespace Metasia.Editor.Models.Plugins
             editorPlugins.Clear();
         }
 
-        private static async Task LoadPluginsFromDirectoryAsync(string directory, List<IEditorPlugin> editorPlugins, Action<PluginLoadError>? onError)
+        private static async Task LoadPluginsFromDirectoryAsync(string directory, List<IEditorPlugin> editorPlugins, IReadOnlyDictionary<string, Version?> hostAssemblies, Action<PluginLoadError>? onError)
         {
             if (!Directory.Exists(directory))
             {
@@ -125,11 +127,18 @@ namespace Metasia.Editor.Models.Plugins
                     if (!loadedPluginPaths.Contains(fileName))
                     {
                         loadedPluginPaths.Add(fileName);
+                        var duplicateWarning = GetBundledHostDuplicateWarning(pluginFile, hostAssemblies);
+                        if (duplicateWarning is not null)
+                        {
+                            AppLogging.For(typeof(PluginLoader)).LogWarning("{Message} プラグイン: {PluginPath}", duplicateWarning, pluginFile);
+                            onError?.Invoke(new PluginLoadError(pluginFile, duplicateWarning, null) { AssemblyPath = pluginFile });
+                        }
                         LoadPluginFromFile(pluginFile, editorPlugins, onError);
                     }
                     else
                     {
-                        AppLogging.For(typeof(PluginLoader)).LogDebug("読み込み済みのプラグインをスキップしました: {FileName}", fileName);
+                        AppLogging.For(typeof(PluginLoader)).LogWarning("同じファイル名のプラグインがすでに読み込まれているため、スキップしました: {FileName}", fileName);
+                        onError?.Invoke(new PluginLoadError(pluginFile, "同じファイル名のプラグインが先に読み込まれているため、このDLLはスキップしました。", null) { AssemblyPath = pluginFile });
                     }
                 }
                 catch (Exception e)
@@ -142,34 +151,34 @@ namespace Metasia.Editor.Models.Plugins
             await Task.CompletedTask;
         }
 
-        private static bool CheckApiCompatibility(Assembly assembly, string pluginFile, Action<PluginLoadError>? onError)
+        private static Dictionary<string, Version?> GetHostAssemblies()
         {
-            var references = assembly.GetReferencedAssemblies();
-
-            var pluginApiReference = references.FirstOrDefault(reference =>
-                string.Equals(reference.Name, "Metasia.Editor.Plugin", StringComparison.Ordinal));
-            if (pluginApiReference?.Version is { } pluginApiVersion && !PluginApi.IsCompatible(pluginApiVersion))
+            Dictionary<string, Version?> hostAssemblies = new(StringComparer.OrdinalIgnoreCase);
+            foreach (var hostAssembly in AssemblyLoadContext.Default.Assemblies)
             {
-                var message = $"プラグインAPIの版が一致しません。プラグイン: {pluginApiVersion}, ホスト: {PluginApi.Current}";
-                AppLogging.For(typeof(PluginLoader)).LogWarning("{Message} プラグイン: {PluginPath}", message, pluginFile);
-                onError?.Invoke(new PluginLoadError(pluginFile, message, null));
-                return false;
+                var name = hostAssembly.GetName();
+                if (name.Name is not null)
+                {
+                    hostAssemblies[name.Name] = name.Version;
+                }
+            }
+            return hostAssemblies;
+        }
+
+        private static string? GetBundledHostDuplicateWarning(string pluginFile, IReadOnlyDictionary<string, Version?> hostAssemblies)
+        {
+            AssemblyName bundled;
+            try
+            {
+                bundled = AssemblyName.GetAssemblyName(pluginFile);
+            }
+            catch (Exception ex) when (ex is BadImageFormatException or IOException)
+            {
+                AppLogging.For(typeof(PluginLoader)).LogDebug("アセンブリ名を読み取れませんでした: {PluginPath} {Reason}", pluginFile, ex.Message);
+                return null;
             }
 
-            var avaloniaReference = references.FirstOrDefault(reference =>
-                string.Equals(reference.Name, "Avalonia", StringComparison.Ordinal));
-            var hostAvaloniaVersion = typeof(Avalonia.Controls.Control).Assembly.GetName().Version;
-            if (avaloniaReference?.Version is { } avaloniaVersion
-                && hostAvaloniaVersion is not null
-                && avaloniaVersion.Major != hostAvaloniaVersion.Major)
-            {
-                var message = $"Avaloniaのメジャー版が一致しません。プラグイン: {avaloniaVersion}, ホスト: {hostAvaloniaVersion}";
-                AppLogging.For(typeof(PluginLoader)).LogWarning("{Message} プラグイン: {PluginPath}", message, pluginFile);
-                onError?.Invoke(new PluginLoadError(pluginFile, message, null));
-                return false;
-            }
-
-            return true;
+            return PluginCompatibility.GetBundledHostDuplicateWarning(Path.GetFileName(pluginFile), bundled, hostAssemblies);
         }
 
         private static void LoadPluginFromFile(string pluginFile, List<IEditorPlugin> editorPlugins, Action<PluginLoadError>? onError)
@@ -180,9 +189,10 @@ namespace Metasia.Editor.Models.Plugins
             {
                 var assembly = loadContext.LoadFromAssemblyPath(pluginFile);
 
-                if (!CheckApiCompatibility(assembly, pluginFile, onError))
+                foreach (var message in PluginCompatibility.GetWarnings(assembly.GetReferencedAssemblies()))
                 {
-                    return;
+                    AppLogging.For(typeof(PluginLoader)).LogWarning("{Message} プラグイン: {PluginPath}", message, pluginFile);
+                    onError?.Invoke(new PluginLoadError(pluginFile, message, null) { AssemblyPath = pluginFile });
                 }
 
                 Type[] types;

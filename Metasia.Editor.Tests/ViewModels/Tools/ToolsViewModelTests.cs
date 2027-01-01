@@ -540,6 +540,7 @@ public class ToolsViewModelTests
         public IReadOnlyList<PluginTypeInfo> PluginVisualEffectTypes { get; } = [];
         public IReadOnlyList<PluginTypeInfo> PluginAudioEffectTypes { get; } = [];
         public IReadOnlyList<PluginIdentity> DetectedPlugins { get; } = [];
+        public IReadOnlyList<PluginLoadError> PluginLoadErrors { get; } = [];
         public List<ToolPanelDefinition> Panels { get; } = [];
 
         public Task<IEnumerable<IEditorPlugin>> LoadPluginsAsync()
