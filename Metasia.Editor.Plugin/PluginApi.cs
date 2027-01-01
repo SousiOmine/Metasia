@@ -6,6 +6,10 @@ namespace Metasia.Editor.Plugin;
 /// このアセンブリが提供するプラグインAPIの版。
 /// パッケージ版の major.minor と一致し、値はアセンブリ版から導出する。
 /// </summary>
+/// <remarks>
+/// 公開シグネチャがAvaloniaの型を含むため、Avaloniaのmajor版はこのAPIのmajor版ごとに1つだけ対応する。
+/// APIのmajor版を上げるときにAvaloniaのmajor版も上げ、1つのmajor版の期間中はAvaloniaのmajor版を変えない。
+/// </remarks>
 public static class PluginApi
 {
     public static Version Current { get; } = typeof(IEditorPlugin).Assembly.GetName().Version ?? new Version(0, 0);
