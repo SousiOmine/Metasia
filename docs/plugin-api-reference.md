@@ -57,7 +57,7 @@ Avaloniaを参照するプラグインは、ホストと同じmajor版のAvaloni
 
 `IClipTypeProvider`、`IVisualEffectTypeProvider`、`IAudioEffectTypeProvider` は `IEditorPlugin` を継承します。返す型は対応する基底型の派生型で、識別子属性を持ち、公開の引数なしコンストラクターが必要です。型一覧の取得は `InitializeAsync` より前に行われるため、初期化処理の結果に依存させないでください。
 
-`IPluginSettingsProvider` と `ILeftPanePanelProvider` は `IEditorPlugin` を継承しません。プラグインのクラスに追加で実装します。`CreateSettingsWindow` は呼ばれるたびに新しい `Window` を返し、UIスレッドから呼ばれる前提です。`GetLeftPanePanels` が返す `LeftPanePanelDefinition` の `CreateView` は、タブを初めて開いたときにUIスレッドで最大1回呼ばれます。返した `Control` はタブの表示中に再利用されます。例外を投げた場合はホストがログへ記録し、タブ内にエラーを表示します。コントロールが `IDisposable` を実装している場合、ホストはタブの破棄時に `Dispose` を呼びます。ホストサービスのイベントはコントロールの破棄時に解除します。
+`IPluginSettingsProvider` と `ILeftPanePanelProvider` は `IEditorPlugin` を継承しません。プラグインのクラスに追加で実装します。`CreateSettingsWindow` は呼ばれるたびに新しい `Window` を返し、UIスレッドから呼ばれる前提です。`GetLeftPanePanels` が返す `LeftPanePanelDefinition` の `CreateView` は、タブを初めて開いたときにUIスレッドで最大1回呼ばれます。返した `Control` はタブの表示中に再利用されます。例外を投げた場合はホストがログへ記録し、タブ内にエラーを表示します。コントロールが `IDisposable` を実装している場合、ホストはアプリケーションの終了時にUIスレッドで `Dispose` を呼びます。プラグインはコントロールを自分で破棄しません。ホストサービスのイベントはコントロールの破棄時に解除します。パネルの一覧は起動時のプラグイン読み込みが終わった後に1回だけ取得します。起動後にプラグインを再読み込みする機能はありません。
 
 ### メディア入出力プラグイン
 
