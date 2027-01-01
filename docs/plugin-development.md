@@ -92,6 +92,8 @@ Linuxでは `~/.config/Metasia/Plugins`、macOSでは `~/Library/Application Sup
 - 1.0 以降は major が一致し、プラグインの minor がホストの minor 以下なら読み込みます。
 - Avalonia は major が一致する必要があります。
 
+プラグインUIの型がプラグインAPIの公開シグネチャに含まれるため、Avaloniaのmajor版はプラグインAPIのmajor版ごとに1つだけ対応します。プラグインAPIのmajor版を上げるときにAvaloniaのmajor版も上げ、1つのプラグインAPIのmajor版の期間中はAvaloniaのmajor版を変えません。Avaloniaだけを先にmajor更新した場合、ホストは古いAvaloniaを参照するプラグインをメジャー版不一致として読み込みません。ホストは読み込み時に、プラグインが参照する `Metasia.Editor.Plugin` と `Avalonia` のmajor版を検証します。
+
 ホストAPIの追加で minor が上がったときは、プラグインも同じ minor のパッケージを参照してビルドし直します。この規則により、0.x の間はプラグインとホストの版の組み合わせを合わせる必要があります。
 
 ## 配布

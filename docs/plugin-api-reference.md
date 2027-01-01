@@ -14,7 +14,7 @@
 
 パッチ番号とプレリリース識別子は判定に使いません。`PluginApi.IsCompatible` で同じ判定を利用できます。
 
-Avaloniaを参照するプラグインは、ホストと同じmajor版のAvaloniaを参照する必要があります。major版が異なる場合は読み込みません。
+Avaloniaを参照するプラグインは、ホストと同じmajor版のAvaloniaを参照する必要があります。major版が異なる場合は読み込みません。`LeftPanePanelDefinition` の公開シグネチャが `Avalonia.Controls.Control` と `Avalonia.Media.Geometry` を含むため、Avaloniaのmajor版はプラグインAPIのmajor版ごとに1つだけ対応します。プラグインAPIのmajor版を上げるときにAvaloniaのmajor版を上げ、期間中はAvaloniaのmajor版を変えません。
 
 ## プラグインのエントリーポイント
 
