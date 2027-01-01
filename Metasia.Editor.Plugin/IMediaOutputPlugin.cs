@@ -3,6 +3,9 @@ using Metasia.Core.Encode;
 
 namespace Metasia.Editor.Plugin;
 
+/// <summary>
+/// メディアを書き出すプラグイン。
+/// </summary>
 public interface IMediaOutputPlugin : IEditorPlugin
 {
     /// <summary>

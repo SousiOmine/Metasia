@@ -13,7 +13,7 @@ namespace Metasia.Core.Encode;
 /// <param name="ImageFileAccessor">画像ファイルアクセサー。所有権は呼び出し側にあり、エンコーダーは破棄しない。</param>
 /// <param name="VideoFileAccessor">動画ファイルアクセサー。所有権は呼び出し側にあり、エンコーダーは破棄しない。</param>
 /// <param name="AudioFileAccessor">音声ファイルアクセサー。所有権は呼び出し側にあり、エンコーダーは破棄しない。</param>
-/// <param name="ProjectPath">プロジェクトファイルのパス。</param>
+/// <param name="ProjectPath">プロジェクトファイルがあるディレクトリのパス。相対メディアパスの解決に使う。</param>
 /// <param name="OutputPath">出力先のパス。</param>
 public sealed record EncodeRequest(
     ProjectInfo ProjectInfo,

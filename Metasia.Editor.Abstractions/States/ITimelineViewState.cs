@@ -2,6 +2,9 @@ using Metasia.Editor.Abstractions.Events;
 
 namespace Metasia.Editor.Abstractions.States;
 
+/// <summary>
+/// タイムラインの拡大率、水平スクロール位置、最後にプレビューしたフレーム。UIスレッドから扱う。
+/// </summary>
 public interface ITimelineViewState : IDisposable
 {
     /// <summary>

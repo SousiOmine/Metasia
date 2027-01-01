@@ -11,6 +11,13 @@ using Metasia.Core.Objects.VisualEffects;
 
 namespace Metasia.Core.Xml
 {
+    /// <summary>
+    /// クリップ、エフェクト、タイムラインをXMLへ保存し、読み込むシリアライザー。
+    /// 保存する型には公開の引数なしコンストラクターと、XmlSerializerで扱える公開メンバーが必要。
+    /// クリップとエフェクトは基底型の要素へ派生型のクラス名をxsi:typeとして付け、typeIdとtypeKindの属性を付ける。
+    /// タイムラインとレイヤーにはtypeIdだけを付け、型カタログに登録されていない型にはどちらも付けない。
+    /// クラス名を変更すると既存のプロジェクトファイルを読み込めなくなる。
+    /// </summary>
     public class MetasiaObjectXmlSerializer
     {
         private static readonly XNamespace XsiNamespace = "http://www.w3.org/2001/XMLSchema-instance";

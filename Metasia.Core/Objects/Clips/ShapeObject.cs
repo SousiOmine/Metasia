@@ -218,6 +218,7 @@ namespace Metasia.Core.Objects.Clips
         /// 指定したフレームでオブジェクトを分割する
         /// </summary>
         /// <param name="splitFrame">分割フレーム</param>
+        /// <param name="context">使用しない。基底クラスと同じシグネチャを保つために受け取る</param>
         /// <returns>分割後の2つのオブジェクト（前半と後半）</returns>
         public override (ClipObject firstClip, ClipObject secondClip) SplitAtFrame(int splitFrame, SplitContext? context = null)
         {

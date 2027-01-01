@@ -3,6 +3,9 @@ using System.Collections.Generic;
 
 namespace Metasia.Editor.Plugin;
 
+/// <summary>
+/// クリップ型を提供するプラグイン。
+/// </summary>
 public interface IClipTypeProvider : IEditorPlugin
 {
     /// <summary>

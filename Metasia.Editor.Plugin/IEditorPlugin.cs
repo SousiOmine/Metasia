@@ -17,6 +17,9 @@ namespace Metasia.Editor.Plugin
         /// </summary>
         PluginIdentity Identity { get; }
 
+        /// <summary>
+        /// プラグインが動作を想定するOSとCPUの組み合わせ。
+        /// </summary>
         public enum SupportEnvironment
         {
             Windows_x64,

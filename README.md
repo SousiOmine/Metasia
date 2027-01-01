@@ -58,7 +58,4 @@ TaskはWindowsなら`winget install Task.Task`、macOSなら`brew install go-tas
 `task setup`または`task hook:install`を一度実行すると、C#やプロジェクト設定を変更したコミットの前に`task check`が自動で動きます。
 ビルドとテストは`task ci`、個別の確認は上記のタスクから実行できます。
 
-### ドキュメント
-
-開発手順、プロジェクトファイル形式、プラグインの作成とAPIについては [docs](docs/README.md) にまとめています。
 プラグイン作成の雛形は [templates/Metasia.PluginTemplate](templates/Metasia.PluginTemplate/README.md) にあります。

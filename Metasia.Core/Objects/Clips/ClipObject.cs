@@ -4,6 +4,13 @@ using Metasia.Core.Xml;
 
 namespace Metasia.Core.Objects.Clips
 {
+    /// <summary>
+    /// タイムラインに置くクリップの基底クラス。プラグインのクリップ型はこの型を継承する。
+    /// プロジェクトファイルへ保存できるようにするには、公開クラスにし、公開の引数なしコンストラクターを用意し、
+    /// <see cref="Metasia.Core.Attributes.ClipTypeIdentifierAttribute"/>を付け、プラグインではIClipTypeProviderから型を返して登録されるようにする。
+    /// 保存されるのは公開の読み書き可能なプロパティと公開フィールドで、
+    /// 単純な値はgetterとsetterの両方が必要。コレクションはgetterだけを公開してコンストラクターで初期化し、要素を追加して復元できる。
+    /// </summary>
     [Serializable]
     public class ClipObject : IMetasiaObject
     {
