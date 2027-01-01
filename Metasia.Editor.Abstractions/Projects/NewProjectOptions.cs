@@ -8,11 +8,17 @@ namespace Metasia.Editor.Abstractions.Projects;
 /// </summary>
 public sealed class NewProjectOptions
 {
+    /// <summary>幅と高さの最小値。</summary>
     public const int MinDimension = 1;
+    /// <summary>幅と高さの最大値。</summary>
     public const int MaxDimension = 16384;
+    /// <summary>フレームレートの最小値。</summary>
     public const int MinFramerate = 1;
+    /// <summary>フレームレートの最大値。</summary>
     public const int MaxFramerate = 1000;
+    /// <summary>音声のサンプリングレートの最小値。</summary>
     public const int MinAudioSamplingRate = 8000;
+    /// <summary>音声のサンプリングレートの最大値。</summary>
     public const int MaxAudioSamplingRate = 192000;
 
     /// <summary>プロジェクトの幅。1から16384。既定値は1920。</summary>

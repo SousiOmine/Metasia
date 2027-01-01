@@ -18,6 +18,7 @@ namespace Metasia.Core.Render
         /// <param name="startFrame">クリップの開始フレーム</param>
         /// <param name="endFrame">クリップの終了フレーム</param>
         /// <param name="logicalSize">元画像の論理サイズ</param>
+        /// <param name="imageCacheKey">画像キャッシュのキー。キャッシュしない場合は<see cref="IRenderImageCache.NO_CACHE_KEY"/></param>
         /// <returns>エフェクト適用後の結果</returns>
         public static VisualEffectResult ApplyEffects(
             SKImage input,

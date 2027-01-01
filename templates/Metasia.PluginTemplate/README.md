@@ -8,7 +8,7 @@ Metasiaエディタに読み込まれる最小のプラグインの雛形です�
 1. このフォルダを `templates` の下に別の名前でコピーするか、リポジトリの外へコピーします。フォルダ名と `Metasia.PluginTemplate.csproj` のファイル名を `MyPlugin` などに揃えます。
 2. csproj の `AssemblyName` を作成するプラグインの名前に変えます。`MetasiaPluginVersion`、`MetasiaAbstractionsVersion`、`MetasiaCoreVersion` は `versions.props`、`AvaloniaVersion` は `Metasia.Editor.csproj` と `Metasia.Editor.Plugin.csproj` に書かれた版に合わせます。
 3. `SamplePlugin.cs` のファイル名、クラス名、名前空間を変え、`PluginIdentity` の識別子、名前、版を書き換えます。識別子は英小文字で始まり、英小文字、数字、ピリオド、ハイフンだけを64文字以内で使えます。末尾のピリオドとハイフン、連続するピリオドは使えません。ほかのプラグインと同じ識別子は読み込まれません。
-4. 追加する機能に応じて、`SamplePlugin` クラスへ必要なインターフェースを実装します。クリップ型は `IClipTypeProvider`、視覚エフェクト型は `IVisualEffectTypeProvider`、音声エフェクト型は `IAudioEffectTypeProvider`、メディア入力は `IMediaInputPlugin`、メディア出力は `IMediaOutputPlugin` を実装します。設定画面とツールパネルは `IEditorPlugin` を継承しない `IPluginSettingsProvider` と `IToolPanelProvider` を同じクラスに実装します。APIの詳細は `docs/plugin-api-reference.md` にまとめています。
+4. 追加する機能に応じて、`SamplePlugin` クラスへ必要なインターフェースを実装します。クリップ型は `IClipTypeProvider`、視覚エフェクト型は `IVisualEffectTypeProvider`、音声エフェクト型は `IAudioEffectTypeProvider`、メディア入力は `IMediaInputPlugin`、メディア出力は `IMediaOutputPlugin` を実装します。設定画面とツールパネルは `IEditorPlugin` を継承しない `IPluginSettingsProvider` と `IToolPanelProvider` を同じクラスに実装します。APIの詳細は `Metasia.Editor.Plugin` と `Metasia.Editor.Abstractions` のXMLドキュメントを参照してください。
 5. リリース構成でビルドします。
 
 ```sh

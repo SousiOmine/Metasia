@@ -3,6 +3,9 @@ using Metasia.Editor.Abstractions.Events;
 
 namespace Metasia.Editor.Abstractions.States;
 
+/// <summary>
+/// プレビュー再生の状態。モデルはUIスレッドで更新されるため、UIスレッドから扱う。
+/// </summary>
 public interface IPlaybackState : IDisposable
 {
     /// <summary>

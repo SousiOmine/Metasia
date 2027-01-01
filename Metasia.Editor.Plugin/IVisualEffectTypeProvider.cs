@@ -3,6 +3,9 @@ using System.Collections.Generic;
 
 namespace Metasia.Editor.Plugin;
 
+/// <summary>
+/// 視覚エフェクト型を提供するプラグイン。
+/// </summary>
 public interface IVisualEffectTypeProvider : IEditorPlugin
 {
     /// <summary>

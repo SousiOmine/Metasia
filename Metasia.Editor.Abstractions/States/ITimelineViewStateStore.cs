@@ -1,5 +1,8 @@
 namespace Metasia.Editor.Abstractions.States;
 
+/// <summary>
+/// タイムラインのIdごとに<see cref="ITimelineViewState"/>を保持する。UIスレッドから扱う。
+/// </summary>
 public interface ITimelineViewStateStore
 {
     /// <summary>

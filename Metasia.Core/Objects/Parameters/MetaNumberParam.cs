@@ -105,6 +105,7 @@ public class MetaNumberParam<T> where T : struct, INumber<T>
     /// 指定されたフレームでパラメータを2つに分割する
     /// </summary>
     /// <param name="splitFrame">分割フレーム位置</param>
+    /// <param name="oldClipLength">分割前のクリップの長さ。分割フレームの値を計算するのに使う</param>
     /// <returns>前半部分と後半部分の2つのMetaNumberParam</returns>
     /// <remarks>
     /// 分割仕様:

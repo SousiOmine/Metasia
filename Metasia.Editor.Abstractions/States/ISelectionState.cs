@@ -4,6 +4,9 @@ using Metasia.Editor.Abstractions.Events;
 
 namespace Metasia.Editor.Abstractions.States;
 
+/// <summary>
+/// 選択中のクリップとレイヤーの状態。モデルはUIスレッドで更新されるため、UIスレッドから扱う。
+/// </summary>
 public interface ISelectionState
 {
     /// <summary>

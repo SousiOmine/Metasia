@@ -7,6 +7,9 @@ namespace Metasia.Editor.Abstractions.Events;
 /// </summary>
 public sealed class SelectionChangedEventArgs : EventArgs
 {
+    /// <summary>
+    /// 渡した一覧を複製して保持する。
+    /// </summary>
     public SelectionChangedEventArgs(IReadOnlyList<ClipObject> selectedClips, ClipObject? currentSelectedClip)
     {
         ArgumentNullException.ThrowIfNull(selectedClips);

@@ -20,6 +20,14 @@ namespace Metasia.Core.Render
         /// <param name="frame">描画するフレームの番号</param>
         /// <param name="renderResolution">レンダリング解像度</param>
         /// <param name="projectResolution">プロジェクトの解像度</param>
+        /// <param name="imageFileAccessor">画像ファイルの取得に使うアクセサー</param>
+        /// <param name="videoFileAccessor">動画ファイルの取得に使うアクセサー</param>
+        /// <param name="projectInfo">プロジェクトの情報</param>
+        /// <param name="projectPath">プロジェクトファイルがあるディレクトリのパス。相対メディアパスの解決に使う</param>
+        /// <param name="imageCache">描画に使う画像キャッシュ。nullの場合はキャッシュしない</param>
+        /// <param name="surfaceFactory">描画に使うサーフェスの生成元。nullの場合はCPUのラスターサーフェスで描画する</param>
+        /// <param name="preferRasterOutput">最終結果を画像へ取り出すとき（IRenderSurfaceFactory.Snapshot）にラスター画像を優先するか。描画途中のサーフェスは常にラスターへ変換される</param>
+        /// <param name="availableTimelines">参照できるタイムラインの一覧。nullの場合はタイムライン参照を解決できず、参照クリップは描画されない</param>
         /// <param name="cancellationToken">キャンセルトークン</param>
         /// <returns>合成後のイメージ</returns>
         public async Task<SKImage> RenderFrameAsync(

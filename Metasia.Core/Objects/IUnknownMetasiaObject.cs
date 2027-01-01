@@ -7,9 +7,9 @@ namespace Metasia.Core.Objects;
 /// </summary>
 public interface IUnknownMetasiaObject : IMetasiaObject
 {
-    [XmlIgnore]
     /// <summary>
     /// オブジェクトの生のXMLデータ
     /// </summary>
+    [XmlIgnore]
     string RawXml { get; }
 }

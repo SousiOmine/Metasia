@@ -36,12 +36,16 @@ public sealed class ToolPanelDefinition
         CreateView = createView;
     }
 
+    /// <summary>パネルを識別するID。</summary>
     public string Id { get; }
 
+    /// <summary>パネルの名前。</summary>
     public string Title { get; }
 
+    /// <summary>タブに表示するツールチップ。</summary>
     public string Tooltip { get; }
 
+    /// <summary>タブに表示するアイコン。省略した場合はnull。</summary>
     public Geometry? Icon { get; }
 
     /// <summary>

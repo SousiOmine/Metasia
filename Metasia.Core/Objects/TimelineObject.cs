@@ -9,10 +9,10 @@ using SkiaSharp;
 
 namespace Metasia.Core.Objects
 {
-    [Serializable]
     /// <summary>
     /// タイムライン専用のオブジェクト
     /// </summary>
+    [Serializable]
     public class TimelineObject : IMetasiaObject, IRenderable, IAudible
     {
         /// <summary>

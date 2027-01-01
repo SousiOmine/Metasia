@@ -3,6 +3,9 @@ using System.Collections.Generic;
 
 namespace Metasia.Editor.Plugin;
 
+/// <summary>
+/// 音声エフェクト型を提供するプラグイン。
+/// </summary>
 public interface IAudioEffectTypeProvider : IEditorPlugin
 {
     /// <summary>
