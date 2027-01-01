@@ -72,7 +72,7 @@ public class VideoObject : ClipObject, IRenderable, IAudible
         var first = (VideoObject)result.firstClip;
         var second = (VideoObject)result.secondClip;
         int relativeSplitFrame = splitFrame - StartFrame;
-        int oldClipLength = EndFrame - StartFrame + 1;
+        int oldClipLength = Range.FrameCount;
         var (firstVideoStartSeconds, secondVideoStartSeconds) = VideoStartSeconds.Split(relativeSplitFrame, oldClipLength);
         double timeOffset = ((splitFrame - StartFrame) / context.FrameRate) * (Speed.Value / 100.0);
         first.VideoStartSeconds = firstVideoStartSeconds;
@@ -121,7 +121,7 @@ public class VideoObject : ClipObject, IRenderable, IAudible
     public async Task<IRenderNode> RenderAsync(RenderContext context, CancellationToken cancellationToken = default)
     {
         int relativeFrame = context.Frame - StartFrame;
-        int clipLength = EndFrame - StartFrame + 1;
+        int clipLength = Range.FrameCount;
         if (VideoPath is not null && !string.IsNullOrEmpty(VideoPath?.FileName))
         {
             try
@@ -180,7 +180,7 @@ public class VideoObject : ClipObject, IRenderable, IAudible
         try
         {
             string fullPath = MediaPath.GetFullPath(VideoPath, context.ProjectPath);
-            int clipLength = EndFrame - StartFrame + 1;
+            int clipLength = Range.FrameCount;
             int relativeFrame = (int)((context.StartSamplePosition / (double)context.Format.SampleRate) * context.ProjectFrameRate);
             double videoStartSecondsValue = VideoStartSeconds.Get(relativeFrame, clipLength);
             long videoStartSample = (long)(videoStartSecondsValue * context.Format.SampleRate);

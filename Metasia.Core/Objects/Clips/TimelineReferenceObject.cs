@@ -67,7 +67,7 @@ public class TimelineReferenceObject : ClipObject, IRenderable, IAudible
         var secondReference = (TimelineReferenceObject)secondClip;
 
         int relativeSplitFrame = splitFrame - StartFrame;
-        int clipLength = EndFrame - StartFrame + 1;
+        int clipLength = Range.FrameCount;
 
         var (firstX, secondX) = X.Split(relativeSplitFrame, clipLength);
         firstReference.X = firstX;
@@ -113,7 +113,7 @@ public class TimelineReferenceObject : ClipObject, IRenderable, IAudible
         }
 
         int relativeFrame = context.Frame - StartFrame;
-        int clipLength = EndFrame - StartFrame + 1;
+        int clipLength = Range.FrameCount;
         int sourceFrame = (int)Math.Floor(SourceStartFrame.Value);
         int targetFrame = relativeFrame + sourceFrame;
         int lastFrame = targetTimeline!.GetLastFrameOfClips();
@@ -196,7 +196,6 @@ public class TimelineReferenceObject : ClipObject, IRenderable, IAudible
             return ApplyAudioEffects(result, context);
         }
 
-        int clipLength = EndFrame - StartFrame + 1;
         int relativeFrame = (int)Math.Floor(context.StartSamplePosition * context.ProjectFrameRate / context.Format.SampleRate);
         int sourceFrame = (int)Math.Floor(SourceStartFrame.Value);
         if (sourceFrame < 0)
@@ -213,7 +212,8 @@ public class TimelineReferenceObject : ClipObject, IRenderable, IAudible
                 return ApplyAudioEffects(result, context);
             }
 
-            double targetDuration = Math.Max(0, targetTimeline!.GetLastFrameOfClips()) / context.ProjectFrameRate;
+            int targetLastFrame = Math.Max(0, targetTimeline!.GetLastFrameOfClips());
+            double targetDuration = new FrameRange(0, targetLastFrame).FrameCount / context.ProjectFrameRate;
             var referencedContext = context.CreateReferencedTimelineContext(
                 targetTimeline,
                 referencedStartSample,

@@ -48,7 +48,7 @@ public class AudioObject : ClipObject, IAudible
         var first = (AudioObject)result.firstClip;
         var second = (AudioObject)result.secondClip;
         int relativeSplitFrame = splitFrame - StartFrame;
-        int oldClipLength = EndFrame - StartFrame + 1;
+        int oldClipLength = Range.FrameCount;
         var (firstAudioStartSeconds, secondAudioStartSeconds) = AudioStartSeconds.Split(relativeSplitFrame, oldClipLength);
         double timeOffset = ((splitFrame - StartFrame) / context.FrameRate) * (Speed.Value / 100.0);
         first.AudioStartSeconds = firstAudioStartSeconds;

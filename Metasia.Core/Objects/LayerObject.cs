@@ -120,13 +120,16 @@ namespace Metasia.Core.Objects
             //新しい範囲がそもそも無効なら弾く
             if (newStartFrame > newEndFrame) return false;
 
+            var newRange = new FrameRange(newStartFrame, newEndFrame);
+
             //範囲内に重複があるかどうか
             foreach (var existingObject in Objects)
             {
                 //同じオブジェクトは除外
                 if (existingObject.Id == objectToCheck.Id) continue;
 
-                if (newStartFrame <= existingObject.EndFrame && newEndFrame >= existingObject.StartFrame)
+                if (existingObject.StartFrame <= existingObject.EndFrame
+                    && newRange.Overlaps(new FrameRange(existingObject.StartFrame, existingObject.EndFrame)))
                 {
                     return false;
                 }
@@ -148,8 +151,10 @@ namespace Metasia.Core.Objects
             {
                 var clipObject = (ClipObject)obj;
                 if (!clipObject.IsActive) continue;
-                long objStartSample = (long)(clipObject.StartFrame * (context.Format.SampleRate / framerate));
-                long objEndSample = (long)(clipObject.EndFrame * (context.Format.SampleRate / framerate));
+                if (clipObject.StartFrame > clipObject.EndFrame) continue;
+                var clipRange = clipObject.Range;
+                long objStartSample = clipRange.StartSamplePosition(context.Format.SampleRate, framerate);
+                long objEndSample = clipRange.EndSamplePosition(context.Format.SampleRate, framerate);
 
                 long overlapStartSample = Math.Max(requestStartSample, objStartSample);
                 long overlapEndSample = Math.Min(requestEndSample, objEndSample);
@@ -163,7 +168,7 @@ namespace Metasia.Core.Objects
                 long overlapLength = overlapEndSample - overlapStartSample;
 
                 // 子オブジェクトの長さを計算
-                double childDuration = (clipObject.EndFrame - clipObject.StartFrame) / framerate;
+                double childDuration = clipRange.FrameCount / framerate;
                 var chunk = await obj.GetAudioChunkAsync(context.CreateChildContext(childStartPosition, overlapLength, childDuration));
                 // クリップ音量は各クリップ内で適用済みのため、ここでは加算のみ行う
                 for (int i = 0; i < overlapLength; i++)
@@ -180,8 +185,9 @@ namespace Metasia.Core.Objects
 
             // LayerObject全体の長さを計算（配下のクリップの範囲を考慮）
             int layerStartFrame = Objects.Count > 0 ? Objects.Min(o => o.StartFrame) : 0;
-            int layerEndFrame = Objects.Count > 0 ? Objects.Max(o => o.EndFrame) : 0;
-            double layerDuration = (layerEndFrame - layerStartFrame) / framerate;
+            int layerEndFrame = Objects.Count > 0 ? Math.Max(layerStartFrame, Objects.Max(o => o.EndFrame)) : 0;
+            var layerRange = new FrameRange(layerStartFrame, layerEndFrame);
+            double layerDuration = layerRange.FrameCount / framerate;
 
             // レイヤー音量を適用（クリップ音量は各クリップ内で適用済みのため、レイヤー音量はミックス結果に1回だけ適用する）
             double layerGain = (Volume?.Value ?? 100) / 100.0;
@@ -194,7 +200,7 @@ namespace Metasia.Core.Objects
             }
 
             // レイヤーエフェクトはレイヤー先頭（最初のクリップの開始位置）を基準に適用する
-            long layerStartSample = (long)(layerStartFrame * (context.Format.SampleRate / framerate));
+            long layerStartSample = layerRange.StartSamplePosition(context.Format.SampleRate, framerate);
             long layerRelativePosition = Math.Max(0, context.StartSamplePosition - layerStartSample);
             GetAudioContext layerContext = context.CreateChildContext(layerRelativePosition, context.RequiredLength, layerDuration);
             AudioEffectContext effectContext = new(this, layerContext);

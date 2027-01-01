@@ -46,14 +46,19 @@ namespace Metasia.Core.Objects.Clips
         }
 
         /// <summary>
+        /// このクリップが占めるフレーム区間。開始フレームが終了フレームより大きい場合は例外になる。
+        /// </summary>
+        internal FrameRange Range => new FrameRange(StartFrame, EndFrame);
+
+        /// <summary>
         /// 指定したフレームにオブジェクトが存在するか否か
         /// </summary>
         /// <param name="frame">気になるフレーム</param>
         /// <returns>存在すればtrue</returns>
         public bool IsExistFromFrame(int frame)
         {
-            if (frame >= StartFrame && frame <= EndFrame) return true;
-            else return false;
+            if (StartFrame > EndFrame) return false;
+            return Range.Contains(frame);
         }
 
         /// <summary>
@@ -69,15 +74,17 @@ namespace Metasia.Core.Objects.Clips
                 throw new ArgumentException("分割フレームはクリップの開始フレームより大きく、終了フレームより小さい必要があります。", nameof(splitFrame));
             }
 
+            var (firstRange, secondRange) = new FrameRange(StartFrame, EndFrame).Split(splitFrame);
+
             var firstClip = CreateCopy();
             firstClip.Id = Guid.NewGuid().ToString();
-            firstClip.StartFrame = StartFrame;
-            firstClip.EndFrame = splitFrame - 1;
+            firstClip.StartFrame = firstRange.Start;
+            firstClip.EndFrame = firstRange.End;
 
             var secondClip = CreateCopy();
             secondClip.Id = Guid.NewGuid().ToString();
-            secondClip.StartFrame = splitFrame;
-            secondClip.EndFrame = EndFrame;
+            secondClip.StartFrame = secondRange.Start;
+            secondClip.EndFrame = secondRange.End;
 
             return (firstClip, secondClip);
         }

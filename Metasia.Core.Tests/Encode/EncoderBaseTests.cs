@@ -78,6 +78,43 @@ public class EncoderBaseTests
         Assert.That(accessor.IsDisposed, Is.False);
     }
 
+    [Test]
+    public async Task GetAudioChunkAsync_SingleFrameSelection_ProducesOneFrameOfAudio()
+    {
+        var encoder = new TestEncoder();
+        var timeline = new TimelineObject("timeline");
+        var layer = new LayerObject("layer", "layer");
+        layer.Objects.Add(new AudioObject("clip")
+        {
+            StartFrame = 10,
+            EndFrame = 10,
+            AudioPath = MediaPath.CreateFromPath(".", "audio.wav"),
+            Volume = 100,
+        });
+        timeline.Layers.Add(layer);
+        timeline.SelectionStart = 10;
+        timeline.SelectionEnd = 10;
+        var project = new MetasiaProject(new ProjectInfo(60, new SKSize(1920, 1080), 44100, 2));
+        var accessor = new FakeMediaAccessorWithTone();
+        encoder.Initialize(new EncodeRequest(
+            project.Info,
+            timeline,
+            project.Timelines,
+            accessor,
+            accessor,
+            accessor,
+            ".",
+            "out.mp4"));
+
+        int sampleRate = 44100;
+        int frameSamples = sampleRate / 60;
+        var chunk = await encoder.GetAudioChunkAsyncForTest(0, frameSamples * 2L, sampleRate, 2);
+
+        Assert.That(encoder.ExposedFrameCount, Is.EqualTo(1));
+        Assert.That(chunk.Samples.Take(frameSamples * 2).All(s => Math.Abs(s - 1.0) < 0.0001), Is.True);
+        Assert.That(chunk.Samples.Skip(frameSamples * 2).All(s => Math.Abs(s) < 0.0001), Is.True);
+    }
+
     private static TimelineObject CreateTimelineWithLastFrame(int lastFrame)
     {
         var timeline = new TimelineObject("timeline");
@@ -97,6 +134,9 @@ public class EncoderBaseTests
     private sealed class TestEncoder : EncoderBase
     {
         public int ExposedFrameCount => FrameCount;
+
+        public Task<IAudioChunk> GetAudioChunkAsyncForTest(long startSample, long sampleCount, int sampleRate, int channelCount)
+            => GetAudioChunkAsync(startSample, sampleCount, sampleRate, channelCount, CancellationToken.None);
 
         public override double ProgressRate { get; protected set; }
         public override event EventHandler<EventArgs> StatusChanged = delegate { };
@@ -120,6 +160,20 @@ public class EncoderBaseTests
         public void Dispose()
         {
             IsDisposed = true;
+        }
+    }
+
+    private sealed class FakeMediaAccessorWithTone : FakeMediaAccessor, IAudioFileAccessor
+    {
+        public new Task<AudioSampleResult> GetAudioBySampleAsync(string path, long startSample, long sampleCount, int sampleRate)
+        {
+            var samples = new double[sampleCount * 2];
+            Array.Fill(samples, 1.0);
+            return Task.FromResult(new AudioSampleResult
+            {
+                IsSuccessful = true,
+                Chunk = new AudioChunk(new AudioFormat(sampleRate, 2), samples),
+            });
         }
     }
 

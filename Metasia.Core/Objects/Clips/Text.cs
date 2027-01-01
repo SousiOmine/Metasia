@@ -118,7 +118,7 @@ namespace Metasia.Core.Objects.Clips
 
             //このオブジェクトのStartFrameを基準としたフレーム
             int relativeFrame = context.Frame - StartFrame;
-            int clipLength = EndFrame - StartFrame + 1;
+            int clipLength = Range.FrameCount;
             var skFont = new SKFont(_typeface, (float)TextSize.Get(relativeFrame, clipLength));
             skFont.Edging = SKFontEdging.Antialias;
             SKPaint skPaint = new SKPaint()
@@ -521,7 +521,7 @@ namespace Metasia.Core.Objects.Clips
             var firstText = (Text)result.firstClip;
             var secondText = (Text)result.secondClip;
 
-            int clipLength = EndFrame - StartFrame + 1;
+            int clipLength = Range.FrameCount;
 
             // MetaNumberParamプロパティの分割
             // 相対フレーム位置で分割するため、オブジェクトの開始フレームを基準とした相対位置で分割
@@ -606,7 +606,7 @@ namespace Metasia.Core.Objects.Clips
             var hash = new HashCode();
             hash.Add(nameof(Text));
             hash.Add(Contents);
-            hash.Add(TextSize.Get(relativeFrame, EndFrame - StartFrame + 1));
+            hash.Add(TextSize.Get(relativeFrame, Range.FrameCount));
             hash.Add(Color);
             hash.Add(Font.FamilyName);
             hash.Add(Font.IsBold);
@@ -614,8 +614,8 @@ namespace Metasia.Core.Objects.Clips
             hash.Add(EffectType.SelectedIndex);
             hash.Add(EffectColor);
             hash.Add(TextAlign.SelectedIndex);
-            hash.Add(LetterSpacing.Get(relativeFrame, EndFrame - StartFrame + 1));
-            hash.Add(LineSpacing.Get(relativeFrame, EndFrame - StartFrame + 1));
+            hash.Add(LetterSpacing.Get(relativeFrame, Range.FrameCount));
+            hash.Add(LineSpacing.Get(relativeFrame, Range.FrameCount));
             hash.Add(renderScaleWidth);
             hash.Add(renderScaleHeight);
             return hash.ToHashCode();
