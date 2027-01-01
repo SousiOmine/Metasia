@@ -190,7 +190,7 @@ public class PluginServiceTests
     }
 
     [Test]
-    public void RegisterPluginTypes_SkipsClipTypesWhoseNameConflictsWithRegisteredType()
+    public void RegisterPluginTypes_AllowsClipTypesWithSameClassNameInDifferentNamespace()
     {
         var settingsService = new FakeSettingsService();
         var router = new MediaAccessorRouter(settingsService);
@@ -202,9 +202,47 @@ public class PluginServiceTests
 
         InvokePrivateRegisterPluginTypes(service);
 
-        Assert.That(service.PluginClipTypes, Is.Empty);
+        Assert.That(service.PluginClipTypes, Has.Count.EqualTo(1));
+        Assert.That(service.PluginClipTypes[0].TypeId, Is.EqualTo("plugin.conflict:PluginText"));
         Assert.That(registry.GetTypeId(typeof(Metasia.Core.Objects.Clips.Text)), Is.EqualTo("metasia/core:Text"));
-        Assert.That(registry.GetTypeIdByTypeName(nameof(Metasia.Core.Objects.Clips.Text)), Is.EqualTo("metasia/core:Text"));
+        Assert.That(registry.GetTypeId(typeof(Text)), Is.EqualTo("plugin.conflict:PluginText"));
+        Assert.That(registry.GetTypeIdByFullName(typeof(Metasia.Core.Objects.Clips.Text).FullName!), Is.EqualTo("metasia/core:Text"));
+        Assert.That(registry.GetXmlTypeName(typeof(Metasia.Core.Objects.Clips.Text)), Is.EqualTo("Text"));
+        Assert.That(registry.GetXmlTypeName(typeof(Text)), Is.Not.EqualTo("Text"));
+    }
+
+    [Test]
+    public void RegisterPluginTypes_SkipsClipTypeAlreadyRegistered()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var registry = new TypeRegistry();
+        registry.Register("plugin.conflict", "PluginText", typeof(Text));
+        var service = CreateService(router, registry);
+
+        AddEditorPlugin(service, new ConflictingClipPlugin());
+
+        InvokePrivateRegisterPluginTypes(service);
+
+        Assert.That(service.PluginClipTypes, Is.Empty);
+    }
+
+    [Test]
+    public void RegisterPluginTypes_AllowsSameClassNameAcrossPlugins()
+    {
+        var settingsService = new FakeSettingsService();
+        var router = new MediaAccessorRouter(settingsService);
+        var registry = new TypeRegistry();
+        var service = CreateService(router, registry);
+
+        AddEditorPlugin(service, new ConflictingClipPlugin());
+        AddEditorPlugin(service, new SecondConflictingClipPlugin());
+
+        InvokePrivateRegisterPluginTypes(service);
+
+        Assert.That(service.PluginClipTypes, Has.Count.EqualTo(2));
+        Assert.That(registry.GetTypeId(typeof(Text)), Is.EqualTo("plugin.conflict:PluginText"));
+        Assert.That(registry.GetTypeId(typeof(Other.Text)), Is.EqualTo("plugin.second-conflict:PluginText"));
     }
 
     [Test]
@@ -1365,6 +1403,27 @@ public class PluginServiceTests
         public Text(string id)
             : base(id)
         {
+        }
+    }
+
+    private static class Other
+    {
+        [ClipTypeIdentifier("PluginText")]
+        public sealed class Text : ClipObject
+        {
+        }
+    }
+
+    private sealed class SecondConflictingClipPlugin : FakeEditorPlugin, IClipTypeProvider
+    {
+        public SecondConflictingClipPlugin()
+            : base("plugin.second-conflict", "Second Conflict Plugin")
+        {
+        }
+
+        public IEnumerable<Type> GetClipTypes()
+        {
+            yield return typeof(Other.Text);
         }
     }
 

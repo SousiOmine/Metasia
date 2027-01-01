@@ -14,9 +14,10 @@ namespace Metasia.Core.Xml
     /// <summary>
     /// クリップ、エフェクト、タイムラインをXMLへ保存し、読み込むシリアライザー。
     /// 保存する型には公開の引数なしコンストラクターと、XmlSerializerで扱える公開メンバーが必要。
-    /// クリップとエフェクトは基底型の要素へ派生型のクラス名をxsi:typeとして付け、typeIdとtypeKindの属性を付ける。
+    /// 型はtypeId属性だけで決め、クリップとエフェクトにはtypeKind属性も付ける。
     /// タイムラインとレイヤーにはtypeIdだけを付け、型カタログに登録されていない型にはどちらも付けない。
-    /// クラス名を変更すると既存のプロジェクトファイルを読み込めなくなる。
+    /// 保存するXMLにはxsi:typeを書かない。読み込み時はtypeIdから型を引き、xsi:typeはtypeIdのない旧形式のときだけ使う。
+    /// 型IDが登録されていてtypeIdがある要素は、xsi:typeの値が一致しなくてもtypeIdの型として読み込む。
     /// </summary>
     public class MetasiaObjectXmlSerializer
     {
@@ -27,14 +28,19 @@ namespace Metasia.Core.Xml
         internal static TypeRegistry Registry { get; private set; } = new();
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Type, XmlSerializer> SerializerCache = new();
         private static XmlAttributeOverrides? _attributeOverrides;
+        private static TypeRegistry? _cachedRegistry;
+        private static long _cachedRegistryVersion = -1;
 
         public static void Initialize(TypeRegistry registry)
         {
-            Registry = registry ?? throw new ArgumentNullException(nameof(registry));
+            ArgumentNullException.ThrowIfNull(registry);
             lock (SerializerCacheLock)
             {
+                Registry = registry;
                 SerializerCache.Clear();
                 _attributeOverrides = null;
+                _cachedRegistry = null;
+                _cachedRegistryVersion = -1;
             }
         }
 
@@ -48,15 +54,17 @@ namespace Metasia.Core.Xml
         public static string Serialize(IMetasiaObject obj)
         {
             ArgumentNullException.ThrowIfNull(obj);
+            var snapshot = Registry.GetSnapshot();
             var doc = new XDocument();
-            var xmlSerializer = GetSerializer(obj.GetType());
+            var xmlSerializer = GetSerializer(obj.GetType(), snapshot);
             using (var writer = doc.CreateWriter())
             {
                 xmlSerializer.Serialize(writer, obj);
             }
 
-            var processedRoot = PostProcessSerialized(doc.Root!);
-            ApplySerializedTypeMetadata(processedRoot, obj.GetType());
+            var processedRoot = PostProcessSerialized(doc.Root!, snapshot);
+            ApplySerializedTypeMetadata(processedRoot, snapshot, obj.GetType());
+            RemoveXsiTypeAttribute(processedRoot);
             return processedRoot.ToString();
         }
 
@@ -74,10 +82,11 @@ namespace Metasia.Core.Xml
                 throw new ArgumentException("XMLが空です。", nameof(xml));
             }
 
+            var snapshot = Registry.GetSnapshot();
             var doc = XDocument.Parse(xml);
-            doc = new XDocument(PreProcessDeserialized(doc.Root!));
+            doc = new XDocument(PreProcessDeserialized(doc.Root!, snapshot));
 
-            XmlSerializer serializer = GetSerializer(type);
+            XmlSerializer serializer = GetSerializer(type, snapshot);
             using (var reader = new StringReader(doc.ToString()))
             {
                 var result = serializer.Deserialize(reader) as IMetasiaObject;
@@ -92,7 +101,7 @@ namespace Metasia.Core.Xml
         /// </summary>
         /// <param name="element"></param>
         /// <returns></returns>
-        private static XElement PostProcessSerialized(XElement? element)
+        private static XElement PostProcessSerialized(XElement? element, TypeRegistrySnapshot snapshot)
         {
             if (element is null) return new XElement("null");
 
@@ -106,8 +115,9 @@ namespace Metasia.Core.Xml
             {
                 if (node is XElement childElement)
                 {
-                    var processedChild = PostProcessSerialized(childElement);
-                    ApplySerializedTypeMetadata(processedChild);
+                    var processedChild = PostProcessSerialized(childElement, snapshot);
+                    ApplySerializedTypeMetadata(processedChild, snapshot);
+                    RemoveXsiTypeAttribute(processedChild);
                     processed.Add(processedChild);
                 }
                 else
@@ -119,16 +129,21 @@ namespace Metasia.Core.Xml
             return processed;
         }
 
-        private static XElement PreProcessDeserialized(XElement element)
+        private static XElement PreProcessDeserialized(XElement element, TypeRegistrySnapshot snapshot)
         {
             string? typeId = element.Attribute("typeId")?.Value;
-            string? typeKind = element.Attribute("typeKind")?.Value;
 
             if (typeId is not null)
             {
-                var type = Registry.GetType(typeId);
-                if (type is null && typeKind is not null)
+                var type = snapshot.GetType(typeId);
+                if (type is null)
                 {
+                    string? typeKind = element.Attribute("typeKind")?.Value;
+                    if (typeKind is null)
+                    {
+                        throw new InvalidOperationException($"型ID '{typeId}' は登録されていません。");
+                    }
+
                     string unknownElementName = typeKind switch
                     {
                         "Clip" => nameof(UnknownClipObject),
@@ -139,6 +154,25 @@ namespace Metasia.Core.Xml
 
                     return RenameElementForUnknownWrapper(element, unknownElementName);
                 }
+
+                var resolved = new XElement(element.Name, element.Attributes());
+                var xmlTypeName = snapshot.GetXmlTypeName(type);
+                if (xmlTypeName is not null)
+                {
+                    resolved.SetAttributeValue(XsiNamespace + "type", xmlTypeName);
+                }
+                foreach (var node in element.Nodes())
+                {
+                    if (node is XElement childElement)
+                    {
+                        resolved.Add(PreProcessDeserialized(childElement, snapshot));
+                    }
+                    else
+                    {
+                        resolved.Add(CloneNode(node));
+                    }
+                }
+                return resolved;
             }
 
             var processed = new XElement(element.Name, element.Attributes());
@@ -146,7 +180,7 @@ namespace Metasia.Core.Xml
             {
                 if (node is XElement childElement)
                 {
-                    processed.Add(PreProcessDeserialized(childElement));
+                    processed.Add(PreProcessDeserialized(childElement, snapshot));
                 }
                 else
                 {
@@ -170,16 +204,22 @@ namespace Metasia.Core.Xml
             return true;
         }
 
-        private static void ApplySerializedTypeMetadata(XElement element, Type? actualType = null)
+        private static void ApplySerializedTypeMetadata(XElement element, TypeRegistrySnapshot snapshot, Type? actualType = null)
         {
-            actualType ??= ResolveSerializedType(element);
+            // 未知型として保持していた要素は元のtypeIdをすでに持っているため、そのままにする
+            if (element.Attribute("typeId") is not null)
+            {
+                return;
+            }
+
+            actualType ??= ResolveSerializedType(element, snapshot);
 
             if (actualType is null)
             {
                 return;
             }
 
-            var typeId = Registry.GetTypeId(actualType);
+            var typeId = snapshot.GetTypeId(actualType);
             if (typeId is not null)
             {
                 element.SetAttributeValue("typeId", typeId);
@@ -192,16 +232,18 @@ namespace Metasia.Core.Xml
             }
         }
 
-        private static Type? ResolveSerializedType(XElement element)
-        {
-            var typeName = ResolveSerializedTypeName(element);
-            return typeName is null ? null : Registry.GetTypeByTypeName(typeName);
-        }
-
-        private static string? ResolveSerializedTypeName(XElement element)
+        private static Type? ResolveSerializedType(XElement element, TypeRegistrySnapshot snapshot)
         {
             var xsiTypeValue = element.Attribute(XsiNamespace + "type")?.Value;
-            return xsiTypeValue?.Split(':').LastOrDefault() ?? element.Name.LocalName;
+            var typeName = xsiTypeValue is not null
+                ? xsiTypeValue.Split(':').LastOrDefault()
+                : element.Name.LocalName;
+            return typeName is null ? null : snapshot.GetTypeByXmlTypeName(typeName);
+        }
+
+        private static void RemoveXsiTypeAttribute(XElement element)
+        {
+            element.Attribute(XsiNamespace + "type")?.Remove();
         }
 
         private static string? GetTypeKind(Type type)
@@ -224,17 +266,6 @@ namespace Metasia.Core.Xml
             return null;
         }
 
-        private static string? GetTypeKindFromUnknownWrapperName(string elementName)
-        {
-            return elementName switch
-            {
-                nameof(UnknownClipObject) => "Clip",
-                nameof(UnknownVisualEffect) => "VisualEffect",
-                nameof(UnknownAudioEffect) => "AudioEffect",
-                _ => null
-            };
-        }
-
         private static string? GetBaseElementNameFromUnknownWrapperName(string elementName)
         {
             return elementName switch
@@ -244,14 +275,6 @@ namespace Metasia.Core.Xml
                 nameof(UnknownAudioEffect) => nameof(AudioEffectBase),
                 _ => null
             };
-        }
-
-        private static XElement RenameElement(XElement element, string newLocalName)
-        {
-            return new XElement(
-                element.Name.Namespace + newLocalName,
-                element.Attributes(),
-                element.Nodes().Select(CloneNodeForRename));
         }
 
         private static XElement RenameElementForUnknownWrapper(XElement element, string wrapperName)
@@ -266,7 +289,7 @@ namespace Metasia.Core.Xml
         {
             return new XElement(
                 element.Name.Namespace + baseElementName,
-                element.Attributes().Select(RestoreAttributeFromUnknownWrapper),
+                element.Attributes().Select(RestoreAttributeFromUnknownWrapper).OfType<XAttribute>(),
                 element.Nodes().Select(CloneNodeForRename));
         }
 
@@ -284,10 +307,10 @@ namespace Metasia.Core.Xml
                 : new XAttribute(attribute);
         }
 
-        private static XAttribute RestoreAttributeFromUnknownWrapper(XAttribute attribute)
+        private static XAttribute? RestoreAttributeFromUnknownWrapper(XAttribute attribute)
         {
             return attribute.Name.LocalName == UnknownXsiTypeAttributeName && attribute.Name.Namespace == XNamespace.None
-                ? new XAttribute(XsiNamespace + "type", attribute.Value)
+                ? null
                 : new XAttribute(attribute);
         }
 
@@ -304,20 +327,29 @@ namespace Metasia.Core.Xml
             };
         }
 
-        private static XmlSerializer GetSerializer(Type rootType)
+        private static XmlSerializer GetSerializer(Type rootType, TypeRegistrySnapshot snapshot)
         {
             lock (SerializerCacheLock)
             {
-                if (SerializerCache.TryGetValue(rootType, out var cached))
+                if (_cachedRegistry != Registry
+                    || _cachedRegistryVersion != snapshot.Version
+                    || _attributeOverrides is null)
                 {
-                    return cached;
+                    SerializerCache.Clear();
+                    _attributeOverrides = BuildAttributeOverrides(snapshot);
+                    _cachedRegistry = Registry;
+                    _cachedRegistryVersion = snapshot.Version;
+                }
+                else if (SerializerCache.TryGetValue(rootType, out var existing))
+                {
+                    return existing;
                 }
 
                 var serializer = new XmlSerializer(
                     rootType,
-                    GetAttributeOverrides(),
-                    Registry.GetAllRegisteredTypes(),
-                    root: null,
+                    _attributeOverrides,
+                    snapshot.Types.ToArray(),
+                    new XmlRootAttribute(rootType.Name),
                     defaultNamespace: null);
 
                 SerializerCache.Add(rootType, serializer);
@@ -325,16 +357,21 @@ namespace Metasia.Core.Xml
             }
         }
 
-        private static XmlAttributeOverrides GetAttributeOverrides()
+        private static XmlAttributeOverrides BuildAttributeOverrides(TypeRegistrySnapshot snapshot)
         {
-            if (_attributeOverrides is not null)
-            {
-                return _attributeOverrides;
-            }
-
             var overrides = new XmlAttributeOverrides();
-            foreach (var type in Registry.GetAllRegisteredTypes())
+            foreach (var type in snapshot.Types)
             {
+                var xmlTypeName = snapshot.GetXmlTypeName(type);
+                if (xmlTypeName is not null && !string.Equals(xmlTypeName, type.Name, StringComparison.Ordinal))
+                {
+                    var typeAttributes = new XmlAttributes
+                    {
+                        XmlType = new XmlTypeAttribute(xmlTypeName)
+                    };
+                    overrides.Add(type, typeAttributes);
+                }
+
                 foreach (var property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
                 {
                     if (property.GetIndexParameters().Length > 0 || !property.CanRead)
@@ -377,7 +414,6 @@ namespace Metasia.Core.Xml
                 }
             }
 
-            _attributeOverrides = overrides;
             return overrides;
         }
 
