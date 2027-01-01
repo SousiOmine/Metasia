@@ -51,5 +51,29 @@ namespace Metasia.Core.Render
                 Alpha = this.Alpha * transform.Alpha
             };
         }
+
+        /// <summary>
+        /// この変換を親、引数を子として合成した変換を返す。
+        /// 親の拡大と回転を子の位置に反映する。回転の向きはCompositorの描画に合わせ、
+        /// 正の角度は画面上で時計回りになる。
+        /// </summary>
+        internal Transform ComposeChild(Transform child)
+        {
+            ArgumentNullException.ThrowIfNull(child);
+            float radians = Rotation * (MathF.PI / 180f);
+            float cos = MathF.Cos(radians);
+            float sin = MathF.Sin(radians);
+            float scaledX = child.Position.X * Scale;
+            float scaledY = child.Position.Y * Scale;
+            return new Transform
+            {
+                Position = new SKPoint(
+                    Position.X + (scaledX * cos) + (scaledY * sin),
+                    Position.Y - (scaledX * sin) + (scaledY * cos)),
+                Scale = Scale * child.Scale,
+                Rotation = Rotation + child.Rotation,
+                Alpha = Alpha * child.Alpha
+            };
+        }
     }
 }
