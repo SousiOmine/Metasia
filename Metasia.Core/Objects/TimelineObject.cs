@@ -203,16 +203,12 @@ namespace Metasia.Core.Objects
             return lastFrame;
         }
 
-        private class GroupControlLife(GroupControlRenderNode node)
+        private readonly record struct GroupControlRange(int StartLayerIndex, int EndLayerIndexExclusive, GroupControlRenderNode Node)
         {
-            public GroupControlRenderNode Node { get; init; } = node;
-            public int Life { get; set; } = node.ScopeLayerTarget.ToScopeCount();
-        }
-
-        private class CameraControlLife(CameraControlRenderNode node)
-        {
-            public CameraControlRenderNode Node { get; init; } = node;
-            public int Life { get; set; } = node.ScopeLayerTarget.ToScopeCount();
+            public bool Contains(int layerIndex)
+            {
+                return layerIndex >= StartLayerIndex && layerIndex < EndLayerIndexExclusive;
+            }
         }
 
         /// <summary>
@@ -229,6 +225,7 @@ namespace Metasia.Core.Objects
             int layerStartIndex = 0,
             int layerEndIndex = -1)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             layerStartIndex = Math.Max(0, layerStartIndex);
             if (layerEndIndex < 0)
             {
@@ -236,100 +233,77 @@ namespace Metasia.Core.Objects
             }
             layerEndIndex = Math.Min(Layers.Count, layerEndIndex);
 
-            cancellationToken.ThrowIfCancellationRequested();
+            int count = Math.Max(0, layerEndIndex - layerStartIndex);
 
-            var nodes = new List<IRenderNode>();
-            var targetLayers = Layers.GetRange(layerStartIndex, layerEndIndex - layerStartIndex);
-
-            List<GroupControlLife> groupControlLifes = [];
-            List<CameraControlLife> cameraControlLifes = [];
-
-            for (int i = 0; i < targetLayers.Count; i++)
+            // 制御レイヤー（グループ制御・カメラ制御を持つレイヤー）のノードだけを先に作る。
+            // 内容レイヤーは描画が必要になるまで作らない。カメラの対象範囲は別の呼び出しで描くため、
+            // ここで作ると二重に描いてしまう。
+            var layerNodes = new IRenderNode?[count];
+            for (int i = 0; i < count; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-
-                // グループ制御の寿命管理
-                for (int j = groupControlLifes.Count - 1; j >= 0; j--)
+                var layer = Layers[layerStartIndex + i];
+                if (layer.IsActive && HasActiveControlObject(layer, context.Frame))
                 {
-                    groupControlLifes[j].Life--;
-                    if (groupControlLifes[j].Life < 0)
+                    layerNodes[i] = await layer.RenderAsync(context, cancellationToken);
+                }
+            }
+
+            // グループ制御の適用範囲をレイヤー番号の区間として解く
+            var groupRanges = new List<GroupControlRange>();
+            for (int i = 0; i < count; i++)
+            {
+                if (layerNodes[i] is GroupControlRenderNode groupNode)
+                {
+                    var (rangeStart, rangeEnd) = CreateScopeRange(layerStartIndex + i, groupNode.ScopeLayerTarget, layerStartIndex, layerEndIndex);
+                    if (rangeStart <= rangeEnd)
                     {
-                        groupControlLifes.RemoveAt(j);
+                        groupRanges.Add(new GroupControlRange(rangeStart, rangeEnd + 1, groupNode));
                     }
                 }
+            }
 
-                // カメラ制御の寿命管理
-                for (int j = cameraControlLifes.Count - 1; j >= 0; j--)
+            var nodes = new List<IRenderNode>();
+            for (int i = 0; i < count; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                int layerIndex = layerStartIndex + i;
+
+                var layerNode = layerNodes[i];
+                if (layerNode is null)
                 {
-                    cameraControlLifes[j].Life--;
-                    if (cameraControlLifes[j].Life < 0)
+                    var layer = Layers[layerIndex];
+                    if (!layer.IsActive)
                     {
-                        cameraControlLifes.RemoveAt(j);
+                        continue;
                     }
+                    layerNode = await layer.RenderAsync(context, cancellationToken);
                 }
 
-                var layer = targetLayers[i];
-                if (!layer.IsActive || cameraControlLifes.Count > 0) continue;
-
-                IRenderNode node = await layer.RenderAsync(context, cancellationToken);
-                if (node is NormalRenderNode)
+                switch (layerNode)
                 {
-                    foreach (var group in groupControlLifes)
-                    {
-                        node = await ApplyGroupControl(node, group.Node);
-                    }
-                    nodes.Add(node);
-                }
-                else if (node is GroupControlRenderNode)
-                {
-                    GroupControlRenderNode? groupNode = node as GroupControlRenderNode;
-                    if (groupNode is not null)
-                    {
-                        groupControlLifes.Add(new GroupControlLife(groupNode));
-                    }
-                }
-                else if (node is CameraControlRenderNode)
-                {
-                    CameraControlRenderNode? cameraNode = node as CameraControlRenderNode;
-                    if (cameraNode is not null)
-                    {
-                        cameraControlLifes.Add(new CameraControlLife(cameraNode));
-                        int targetLayerCount = cameraNode.ScopeLayerTarget.ToScopeCount();
-                        var targetLayersNode = await RenderExecuteAsync(context, cancellationToken, layerStartIndex + i + 1, layerStartIndex + i + targetLayerCount + 1);
-
-                        var compositor = new Compositor();
-                        var info = new SKImageInfo((int)context.RenderResolution.Width, (int)context.RenderResolution.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
-                        using var surface = context.SurfaceFactory.CreateSurface(info);
-                        var canvas = surface.Canvas;
-                        await compositor.ProcessNodeAsync(canvas, targetLayersNode, context.ProjectResolution, context.RenderResolution, cancellationToken);
-                        IRenderNode renderedNode = new NormalRenderNode()
+                    case NormalRenderNode normalNode:
                         {
-                            Image = context.SurfaceFactory.Snapshot(surface, context.PreferRasterOutput),
-                            LogicalSize = new SKSize(context.ProjectResolution.Width, context.ProjectResolution.Height),
-                            Transform = cameraNode.Transform,
-                        };
-
-                        if (cameraNode.VisualEffectContext is not null && renderedNode is NormalRenderNode normalRenderNode && normalRenderNode.Image is not null)
-                        {
-                            var effectResult = VisualEffectPipeline.ApplyEffects(
-                                normalRenderNode.Image,
-                                cameraNode.VisualEffects,
-                                cameraNode.VisualEffectContext);
-                            normalRenderNode.Image = effectResult.Image;
-                            normalRenderNode.LogicalSize = effectResult.LogicalSize;
+                            IRenderNode node = normalNode;
+                            ApplyGroupControls(node, groupRanges, layerIndex);
+                            nodes.Add(node);
+                            break;
                         }
-
-
-
-                        foreach (var group in groupControlLifes)
+                    case CameraControlRenderNode cameraNode:
                         {
-                            renderedNode = await ApplyGroupControl(renderedNode, group.Node);
+                            var (rangeStart, rangeEnd) = CreateScopeRange(layerIndex, cameraNode.ScopeLayerTarget, layerStartIndex, layerEndIndex);
+                            var targetLayersNode = rangeStart <= rangeEnd
+                                ? await RenderExecuteAsync(context, cancellationToken, rangeStart, rangeEnd + 1)
+                                : new NormalRenderNode();
+
+                            IRenderNode renderedNode = await RenderCameraAsync(context, cameraNode, targetLayersNode, cancellationToken);
+                            ApplyGroupControls(renderedNode, groupRanges, layerIndex);
+                            nodes.Add(renderedNode);
+                            // カメラの対象範囲はまとめて合成済みのため、対象範囲のレイヤーは飛ばす
+                            i = Math.Max(i, rangeEnd - layerStartIndex);
+                            break;
                         }
-                        nodes.Add(renderedNode);
-                    }
                 }
-
-
             }
 
             return new NormalRenderNode()
@@ -338,12 +312,93 @@ namespace Metasia.Core.Objects
             };
         }
 
-        private static Task<IRenderNode> ApplyGroupControl(
+        private static bool HasActiveControlObject(LayerObject layer, int frame)
+        {
+            foreach (var obj in layer.Objects)
+            {
+                if (obj.IsActive && obj.IsExistFromFrame(frame) && obj is GroupControlObject or CameraControlObject)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// 指定したレイヤーに適用されるグループ制御を、レイヤーの下位側にあるものから順に適用する。
+        /// 上位のグループ制御は下位のグループ制御を含めた結果に掛かる。
+        /// </summary>
+        private static void ApplyGroupControls(IRenderNode node, List<GroupControlRange> groupRanges, int layerIndex)
+        {
+            for (int i = groupRanges.Count - 1; i >= 0; i--)
+            {
+                if (groupRanges[i].Contains(layerIndex))
+                {
+                    ApplyGroupControl(node, groupRanges[i].Node);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 制御が置かれたレイヤーの下位レイヤーのうち、制御が適用される範囲を計算する。
+        /// 範囲は[Start, End]の閉区間で、指定したレイヤー範囲の内側に収まる。
+        /// </summary>
+        private static (int Start, int End) CreateScopeRange(int controlLayerIndex, LayerTarget target, int layerStartIndex, int layerEndIndex)
+        {
+            long start = (long)controlLayerIndex + 1;
+            long endExclusive = Math.Min((long)layerEndIndex, start + target.ToScopeCount());
+            int clampedStart = (int)Math.Max(layerStartIndex, start);
+            int clampedEndExclusive = (int)Math.Max(clampedStart, endExclusive);
+            return (clampedStart, clampedEndExclusive - 1);
+        }
+
+        private async Task<IRenderNode> RenderCameraAsync(
+            RenderContext context,
+            CameraControlRenderNode cameraNode,
+            NormalRenderNode targetLayersNode,
+            CancellationToken cancellationToken)
+        {
+            var compositor = new Compositor();
+            var info = new SKImageInfo((int)context.RenderResolution.Width, (int)context.RenderResolution.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
+            using var surface = context.SurfaceFactory.CreateSurface(info);
+            var canvas = surface.Canvas;
+            await compositor.ProcessNodeAsync(canvas, targetLayersNode, context.ProjectResolution, context.RenderResolution, cancellationToken);
+            IRenderNode renderedNode = new NormalRenderNode()
+            {
+                Image = context.SurfaceFactory.Snapshot(surface, context.PreferRasterOutput),
+                LogicalSize = new SKSize(context.ProjectResolution.Width, context.ProjectResolution.Height),
+                Transform = cameraNode.Transform,
+            };
+
+            if (cameraNode.VisualEffectContext is not null && renderedNode is NormalRenderNode normalRenderNode && normalRenderNode.Image is not null)
+            {
+                var effectResult = VisualEffectPipeline.ApplyEffects(
+                    normalRenderNode.Image,
+                    cameraNode.VisualEffects,
+                    cameraNode.VisualEffectContext);
+                normalRenderNode.Image = effectResult.Image;
+                normalRenderNode.LogicalSize = effectResult.LogicalSize;
+            }
+
+            return renderedNode;
+        }
+
+        private static void ApplyGroupControl(
             IRenderNode node,
             GroupControlRenderNode groupNode)
         {
-            node.Transform = node.Transform.Add(groupNode.Transform);
+            node.Transform = groupNode.Transform.ComposeChild(node.Transform);
+            ApplyGroupEffect(node, groupNode);
 
+            foreach (var child in node.Children)
+            {
+                ApplyGroupControl(child, groupNode);
+            }
+        }
+
+        private static void ApplyGroupEffect(IRenderNode node, GroupControlRenderNode groupNode)
+        {
             if (node is NormalRenderNode normalNode && normalNode.Image is not null)
             {
                 VisualEffectContext? effectContext = CreateGroupVisualEffectContext(groupNode, normalNode);
@@ -358,27 +413,6 @@ namespace Metasia.Core.Objects
                     normalNode.ImageCacheKey = effectResult.ImageCacheKey;
                 }
             }
-
-            foreach (var child in node.Children)
-            {
-                child.Transform = child.Transform.Add(groupNode.Transform);
-
-                if (child is NormalRenderNode childNormalNode && childNormalNode.Image is not null)
-                {
-                    VisualEffectContext? effectContext = CreateGroupVisualEffectContext(groupNode, childNormalNode);
-                    if (effectContext is not null)
-                    {
-                        var effectResult = VisualEffectPipeline.ApplyEffects(
-                            childNormalNode.Image,
-                            groupNode.VisualEffects,
-                            effectContext);
-                        childNormalNode.Image = effectResult.Image;
-                        childNormalNode.LogicalSize = effectResult.LogicalSize;
-                        childNormalNode.ImageCacheKey = effectResult.ImageCacheKey;
-                    }
-                }
-            }
-            return Task.FromResult(node);
         }
 
         private static VisualEffectContext? CreateGroupVisualEffectContext(

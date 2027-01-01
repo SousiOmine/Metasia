@@ -1,6 +1,7 @@
 using Metasia.Core.Media;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Clips;
+using Metasia.Core.Objects.Parameters;
 using Metasia.Core.Objects.VisualEffects;
 using Metasia.Core.Project;
 using Metasia.Core.Render;
@@ -495,6 +496,266 @@ namespace Metasia.Core.Tests.Objects
             var cameraNode = (NormalRenderNode)root.Children[0];
             Assert.That(cameraNode.LogicalSize.Width, Is.EqualTo(1930).Within(0.001f));
             Assert.That(cameraNode.LogicalSize.Height, Is.EqualTo(1090).Within(0.001f));
+        }
+
+        [Test]
+        public async Task RenderAsync_GroupControlInsideCameraScope_AppliesToTargetLayersAfterCamera()
+        {
+            // レイヤー0: カメラ（対象はレイヤー1のみ）
+            // レイヤー1: 対象レイヤー2のグループ制御
+            // レイヤー2: クリップ（カメラの対象外、グループ制御の対象）
+            var timeline = new TimelineObject("timeline");
+
+            var cameraLayer = new LayerObject("layer-0", "Camera");
+            cameraLayer.Objects.Add(new CameraControlObject("camera")
+            {
+                StartFrame = 0,
+                EndFrame = 10,
+                TargetLayers = new LayerTarget(1)
+            });
+            timeline.Layers.Add(cameraLayer);
+
+            var groupLayer = new LayerObject("layer-1", "Group");
+            groupLayer.Objects.Add(new GroupControlObject("group")
+            {
+                StartFrame = 0,
+                EndFrame = 10,
+                X = new(40),
+                TargetLayers = new LayerTarget(2)
+            });
+            timeline.Layers.Add(groupLayer);
+
+            var contentLayer = new LayerObject("layer-2", "Content");
+            contentLayer.Objects.Add(new kariHelloObject("content")
+            {
+                StartFrame = 0,
+                EndFrame = 10,
+                X = new(5)
+            });
+            timeline.Layers.Add(contentLayer);
+
+            var result = await RenderTimelineRootAsync(timeline);
+
+            // レイヤー2はカメラに含まれず、レイヤー1のグループ制御だけを受ける
+            Assert.That(result.Children, Has.Count.EqualTo(2));
+            var groupNode = (NormalRenderNode)result.Children[1];
+            var contentNode = (NormalRenderNode)groupNode.Children[0];
+            Assert.That(contentNode.Transform.Position.X, Is.EqualTo(45).Within(0.001f));
+        }
+
+        [Test]
+        public async Task RenderAsync_NestedCameraControl_StaysInsideOuterCameraScope()
+        {
+            // レイヤー0: 外のカメラ（対象はレイヤー1〜2）
+            // レイヤー1: 内のカメラ（対象は全下位レイヤー）
+            // レイヤー2: レイヤー0の対象内のクリップ
+            // レイヤー3: 外のカメラの対象外のクリップ
+            var timeline = new TimelineObject("timeline");
+
+            var outerCameraLayer = new LayerObject("layer-0", "OuterCamera");
+            outerCameraLayer.Objects.Add(new CameraControlObject("outer-camera")
+            {
+                StartFrame = 0,
+                EndFrame = 10,
+                TargetLayers = new LayerTarget(2)
+            });
+            timeline.Layers.Add(outerCameraLayer);
+
+            var innerCameraLayer = new LayerObject("layer-1", "InnerCamera");
+            innerCameraLayer.Objects.Add(new CameraControlObject("inner-camera")
+            {
+                StartFrame = 0,
+                EndFrame = 10,
+                TargetLayers = LayerTarget.Infinite
+            });
+            timeline.Layers.Add(innerCameraLayer);
+
+            var innerContentLayer = new LayerObject("layer-2", "InnerContent");
+            innerContentLayer.Objects.Add(new kariHelloObject("inner-content")
+            {
+                StartFrame = 0,
+                EndFrame = 10
+            });
+            timeline.Layers.Add(innerContentLayer);
+
+            var outsideLayer = new LayerObject("layer-3", "Outside");
+            outsideLayer.Objects.Add(new kariHelloObject("outside")
+            {
+                StartFrame = 0,
+                EndFrame = 10
+            });
+            timeline.Layers.Add(outsideLayer);
+
+            var result = await RenderTimelineRootAsync(timeline);
+
+            // 外のカメラのノードに内のカメラが合成され、外の対象外のレイヤー3は別ノードとして残る
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.Children, Has.Count.EqualTo(2));
+                Assert.That(result.Children[0], Is.InstanceOf<NormalRenderNode>());
+                Assert.That(((NormalRenderNode)result.Children[0]).Image, Is.Not.Null);
+                Assert.That(result.Children[1], Is.InstanceOf<NormalRenderNode>());
+            });
+        }
+
+        [Test]
+        public async Task RenderAsync_InfiniteTargetLayerControl_DoesNotOverflow()
+        {
+            var timeline = new TimelineObject("timeline");
+
+            var groupLayer = new LayerObject("layer-0", "Group");
+            groupLayer.Objects.Add(new GroupControlObject("group")
+            {
+                StartFrame = 0,
+                EndFrame = 10,
+                X = new(15),
+                TargetLayers = LayerTarget.Infinite
+            });
+            timeline.Layers.Add(groupLayer);
+
+            var contentLayer = new LayerObject("layer-1", "Content");
+            contentLayer.Objects.Add(new kariHelloObject("content")
+            {
+                StartFrame = 0,
+                EndFrame = 10,
+                X = new(5)
+            });
+            timeline.Layers.Add(contentLayer);
+
+            var result = await RenderTimelineRootAsync(timeline);
+
+            var groupNode = (NormalRenderNode)result.Children[0];
+            var contentNode = (NormalRenderNode)groupNode.Children[0];
+            Assert.That(contentNode.Transform.Position.X, Is.EqualTo(20).Within(0.001f));
+        }
+
+        [Test]
+        public async Task RenderAsync_GroupControlWithRotationAndScale_TransformsDescendantPosition()
+        {
+            var timeline = new TimelineObject("timeline");
+
+            var outerGroupLayer = new LayerObject("layer-0", "OuterGroup");
+            outerGroupLayer.Objects.Add(new GroupControlObject("outer-group")
+            {
+                StartFrame = 0,
+                EndFrame = 10,
+                Rotation = new(90),
+                Scale = new(200)
+            });
+            timeline.Layers.Add(outerGroupLayer);
+
+            var innerGroupLayer = new LayerObject("layer-1", "InnerGroup");
+            innerGroupLayer.Objects.Add(new GroupControlObject("inner-group")
+            {
+                StartFrame = 0,
+                EndFrame = 10,
+                X = new(10)
+            });
+            timeline.Layers.Add(innerGroupLayer);
+
+            var contentLayer = new LayerObject("layer-2", "Content");
+            contentLayer.Objects.Add(new kariHelloObject("content")
+            {
+                StartFrame = 0,
+                EndFrame = 10,
+                X = new(10)
+            });
+            timeline.Layers.Add(contentLayer);
+
+            var result = await RenderTimelineRootAsync(timeline);
+
+            // 内側のグループ制御で X=10 を足した位置 (20,0) に、外側の縮尺200%と回転90度を適用する
+            // 正の回転は画面上で時計回りなので、20*2=40 を時計回りに90度回すと論理座標では (0, -40) になる
+            var layerNode = (NormalRenderNode)result.Children[0];
+            var contentNode = (NormalRenderNode)layerNode.Children[0];
+            Assert.Multiple(() =>
+            {
+                Assert.That(contentNode.Transform.Position.X, Is.EqualTo(0).Within(0.001f));
+                Assert.That(contentNode.Transform.Position.Y, Is.EqualTo(-40).Within(0.001f));
+            });
+        }
+
+        [Test]
+        public async Task RenderAsync_GroupControl_AppliesToGrandchildNodes()
+        {
+            // グループ制御は子ノードだけでなく孫ノードにも適用される
+            var timeline = new TimelineObject("timeline");
+
+            var groupLayer = new LayerObject("layer-0", "Group");
+            groupLayer.Objects.Add(new GroupControlObject("group")
+            {
+                StartFrame = 0,
+                EndFrame = 10,
+                X = new(10)
+            });
+            timeline.Layers.Add(groupLayer);
+
+            var middleLayer = new LayerObject("layer-1", "Middle");
+            middleLayer.Objects.Add(new GroupControlObject("middle")
+            {
+                StartFrame = 0,
+                EndFrame = 10,
+                X = new(20)
+            });
+            timeline.Layers.Add(middleLayer);
+
+            var contentLayer = new LayerObject("layer-2", "Content");
+            contentLayer.Objects.Add(new kariHelloObject("content")
+            {
+                StartFrame = 0,
+                EndFrame = 10,
+                X = new(5)
+            });
+            timeline.Layers.Add(contentLayer);
+
+            var result = await RenderTimelineRootAsync(timeline);
+
+            Assert.That(result.Children, Has.Count.EqualTo(1));
+            var layerNode = (NormalRenderNode)result.Children[0];
+            var contentNode = (NormalRenderNode)layerNode.Children[0];
+            Assert.That(contentNode.Transform.Position.X, Is.EqualTo(35).Within(0.001f));
+        }
+
+        [Test]
+        public async Task RenderAsync_CameraControlWithInfiniteTarget_DoesNotOverflow()
+        {
+            var timeline = new TimelineObject("timeline");
+
+            var cameraLayer = new LayerObject("layer-0", "Camera");
+            cameraLayer.Objects.Add(new CameraControlObject("camera")
+            {
+                StartFrame = 0,
+                EndFrame = 10,
+                TargetLayers = LayerTarget.Infinite
+            });
+            timeline.Layers.Add(cameraLayer);
+
+            var contentLayer = new LayerObject("layer-1", "Content");
+            contentLayer.Objects.Add(new kariHelloObject("content")
+            {
+                StartFrame = 0,
+                EndFrame = 10
+            });
+            timeline.Layers.Add(contentLayer);
+
+            var result = await RenderTimelineRootAsync(timeline);
+
+            Assert.That(result.Children, Has.Count.EqualTo(1));
+            Assert.That(((NormalRenderNode)result.Children[0]).Image, Is.Not.Null);
+        }
+
+        private static async Task<NormalRenderNode> RenderTimelineRootAsync(TimelineObject timeline)
+        {
+            var context = new RenderContext(
+                frame: 0,
+                projectResolution: new SKSize(1920, 1080),
+                renderResolution: new SKSize(1920, 1080),
+                imageFileAccessor: new EmptyImageFileAccessor(),
+                videoFileAccessor: new EmptyVideoFileAccessor(),
+                projectInfo: new ProjectInfo(30, new SKSize(1920, 1080), 44100, 2),
+                projectPath: string.Empty);
+            var result = await timeline.RenderAsync(context);
+            return (NormalRenderNode)result;
         }
     }
 }
