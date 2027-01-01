@@ -9,7 +9,7 @@
     <AssemblyName>Metasia.PluginTemplate</AssemblyName>
     <MetasiaPluginVersion>0.27.0-preview.1</MetasiaPluginVersion>
     <MetasiaAbstractionsVersion>0.7.0-preview.1</MetasiaAbstractionsVersion>
-    <MetasiaCoreVersion>0.8.0-preview.1</MetasiaCoreVersion>
+    <MetasiaCoreVersion>0.9.0-preview.1</MetasiaCoreVersion>
     <AvaloniaVersion>12.1.5</AvaloniaVersion>
     <!-- このリポジトリの中からビルドするときだけtrueにする。公開パッケージを使う場合はfalseのまま -->
     <UseLocalMetasiaSource Condition="'$(UseLocalMetasiaSource)' == ''">false</UseLocalMetasiaSource>

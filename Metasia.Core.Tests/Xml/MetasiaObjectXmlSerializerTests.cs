@@ -144,7 +144,7 @@ public class MetasiaObjectXmlSerializerTests
 
         Assert.That(clipElement.Attribute("typeId")?.Value, Is.EqualTo("metasia/core:Text"));
         Assert.That(clipElement.Attribute("typeKind")?.Value, Is.EqualTo("Clip"));
-        Assert.That(clipElement.Attribute(xsi + "type")?.Value, Is.EqualTo("Text"));
+        Assert.That(clipElement.Attribute(xsi + "type"), Is.Null);
     }
 
     [Test]
@@ -199,7 +199,7 @@ public class MetasiaObjectXmlSerializerTests
         var clipElement = doc.Descendants("ClipObject").Single();
         Assert.That(clipElement.Attribute("typeId")?.Value, Is.EqualTo("plugin:test:PluginText"));
         Assert.That(clipElement.Attribute("typeKind")?.Value, Is.EqualTo("Clip"));
-        Assert.That(clipElement.Attribute(xsi + "type")?.Value, Is.EqualTo("PluginText"));
+        Assert.That(clipElement.Attribute(xsi + "type"), Is.Null);
         Assert.That((int?)clipElement.Element(nameof(ClipObject.StartFrame)), Is.EqualTo(10));
         Assert.That((int?)clipElement.Element(nameof(ClipObject.EndFrame)), Is.EqualTo(20));
         Assert.That((string?)clipElement.Element(nameof(ClipObject.Id)), Is.EqualTo("plugin_clip"));
@@ -299,7 +299,7 @@ public class MetasiaObjectXmlSerializerTests
 
         Assert.That(effectElement.Attribute("typeId")?.Value, Is.EqualTo("plugin:test:PluginVolume"));
         Assert.That(effectElement.Attribute("typeKind")?.Value, Is.EqualTo("AudioEffect"));
-        Assert.That(effectElement.Attribute(xsi + "type")?.Value, Is.EqualTo("PluginVolume"));
+        Assert.That(effectElement.Attribute(xsi + "type"), Is.Null);
         Assert.That((string?)effectElement.Element(nameof(AudioEffectBase.Id)), Is.EqualTo("edited_audio_effect"));
         Assert.That((bool?)effectElement.Element(nameof(AudioEffectBase.IsActive)), Is.False);
         Assert.That(effectElement.Element("PluginGain")?.Attribute("Value")?.Value, Is.EqualTo("6"));
@@ -407,4 +407,213 @@ public class MetasiaObjectXmlSerializerTests
         // Act & Assert
         Assert.Throws<XmlException>(() => MetasiaObjectXmlSerializer.Deserialize<ClipObject>(invalidXml));
     }
+
+    [Test]
+    public void Serialize_DoesNotWriteXsiType()
+    {
+        var clip = new Text("text_id") { Contents = "hello", StartFrame = 0, EndFrame = 10 };
+        clip.X.AddPoint(new CoordPoint { Value = 10, Frame = 5 });
+
+        string xml = MetasiaObjectXmlSerializer.Serialize(clip);
+
+        Assert.That(xml, Does.Not.Contain("xsi:type"));
+        Assert.That(xml, Does.Contain("typeId=\"metasia/core:Text\""));
+        Assert.That(xml, Does.Contain("typeKind=\"Clip\""));
+    }
+
+    [Test]
+    public void Deserialize_TypeIdKnownWithMismatchedXsiType_UsesTypeId()
+    {
+        var timeline = new TimelineObject("timeline_id");
+        var layer = new LayerObject("layer_id", "Layer");
+        layer.AddClip(new Text("text_id") { Contents = "hello" });
+        timeline.AddLayer(layer);
+        string xml = MetasiaObjectXmlSerializer.Serialize(timeline)
+            .Replace("<ClipObject typeId=\"metasia/core:Text\"", "<ClipObject xsi:type=\"ShapeObject\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" typeId=\"metasia/core:Text\"");
+
+        var deserialized = MetasiaObjectXmlSerializer.Deserialize<TimelineObject>(xml);
+
+        Assert.That(deserialized.Layers[0].Objects[0], Is.TypeOf<Text>());
+    }
+
+    [Test]
+    public void Deserialize_TypeIdKnownWithUnregisteredXsiType_UsesTypeId()
+    {
+        var timeline = new TimelineObject("timeline_id");
+        var layer = new LayerObject("layer_id", "Layer");
+        layer.AddClip(new Text("text_id") { Contents = "hello" });
+        timeline.AddLayer(layer);
+        string xml = MetasiaObjectXmlSerializer.Serialize(timeline)
+            .Replace("<ClipObject typeId=\"metasia/core:Text\"", "<ClipObject xsi:type=\"DoesNotExist\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" typeId=\"metasia/core:Text\"");
+
+        var deserialized = MetasiaObjectXmlSerializer.Deserialize<TimelineObject>(xml);
+
+        Assert.That(deserialized.Layers[0].Objects[0], Is.TypeOf<Text>());
+    }
+
+    [Test]
+    public void Deserialize_TypeIdWithoutXsiType_UsesTypeId()
+    {
+        var timeline = new TimelineObject("timeline_id");
+        var layer = new LayerObject("layer_id", "Layer");
+        layer.AddClip(new Text("text_id") { Contents = "hello" });
+        timeline.AddLayer(layer);
+        string xml = MetasiaObjectXmlSerializer.Serialize(timeline);
+
+        var deserialized = MetasiaObjectXmlSerializer.Deserialize<TimelineObject>(xml);
+
+        var text = (Text)deserialized.Layers[0].Objects[0];
+        Assert.That(text.Contents, Is.EqualTo("hello"));
+    }
+
+    [Test]
+    public void Deserialize_WithoutTypeId_FallsBackToClassNameInXsiType()
+    {
+        const string xml = """
+            <TimelineObject typeId="metasia/core:TimelineObject">
+              <Id>timeline_id</Id>
+              <IsActive>true</IsActive>
+              <SelectionStart>0</SelectionStart>
+              <SelectionEnd>100</SelectionEnd>
+              <Layers>
+                <LayerObject typeId="metasia/core:LayerObject">
+                  <Id>layer_id</Id>
+                  <IsActive>true</IsActive>
+                  <Objects>
+                    <ClipObject xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="ShapeObject">
+                      <StartFrame>10</StartFrame>
+                      <EndFrame>20</EndFrame>
+                      <Id>shape_id</Id>
+                      <IsActive>true</IsActive>
+                    </ClipObject>
+                  </Objects>
+                  <Name>Layer</Name>
+                </LayerObject>
+              </Layers>
+            </TimelineObject>
+            """;
+
+        var deserialized = MetasiaObjectXmlSerializer.Deserialize<TimelineObject>(xml);
+
+        Assert.That(deserialized.Layers[0].Objects[0], Is.TypeOf<ShapeObject>());
+    }
+
+    [Test]
+    public void Deserialize_UnknownTypeIdWithoutTypeKind_Throws()
+    {
+        const string xml = """
+            <TimelineObject typeId="metasia/core:TimelineObject">
+              <Id>timeline_id</Id>
+              <Layers>
+                <LayerObject typeId="metasia/core:LayerObject">
+                  <Id>layer_id</Id>
+                  <Objects>
+                    <ClipObject typeId="plugin:test:PluginText">
+                      <StartFrame>10</StartFrame>
+                      <EndFrame>20</EndFrame>
+                      <Id>plugin_clip</Id>
+                      <IsActive>true</IsActive>
+                    </ClipObject>
+                  </Objects>
+                  <Name>Layer</Name>
+                </LayerObject>
+              </Layers>
+            </TimelineObject>
+            """;
+
+        Assert.Throws<InvalidOperationException>(() => MetasiaObjectXmlSerializer.Deserialize<TimelineObject>(xml));
+    }
+
+    [Test]
+    [NonParallelizable]
+    public void SerializeDeserialize_SameClassNameInDifferentNamespaces_RoundTripsEachType()
+    {
+        var previousRegistry = MetasiaObjectXmlSerializer.Registry;
+        var registry = new TypeRegistry();
+        registry.RegisterAssemblyTypes("metasia/core", typeof(ClipObject).Assembly);
+        registry.RegisterAssemblyTypes("metasia/core", typeof(Metasia.Core.Coordinate.InterpolationLogic.IInterpolationLogic).Assembly);
+        registry.Register("plugin.first", "SameNameClip", typeof(Metasia.Core.Tests.Xml.FirstNamespace.SameNameClip));
+        registry.Register("plugin.second", "SameNameClip", typeof(Metasia.Core.Tests.Xml.SecondNamespace.SameNameClip));
+        try
+        {
+            MetasiaObjectXmlSerializer.Initialize(registry);
+            var timeline = new TimelineObject("timeline_id");
+            var layer = new LayerObject("layer_id", "Layer");
+            layer.AddClip(new Metasia.Core.Tests.Xml.FirstNamespace.SameNameClip { Id = "first" });
+            layer.AddClip(new Metasia.Core.Tests.Xml.SecondNamespace.SameNameClip { Id = "second" });
+            timeline.AddLayer(layer);
+
+            string xml = MetasiaObjectXmlSerializer.Serialize(timeline);
+            var deserialized = MetasiaObjectXmlSerializer.Deserialize<TimelineObject>(xml);
+
+            Assert.That(deserialized.Layers[0].Objects[0], Is.TypeOf<Metasia.Core.Tests.Xml.FirstNamespace.SameNameClip>());
+            Assert.That(deserialized.Layers[0].Objects[1], Is.TypeOf<Metasia.Core.Tests.Xml.SecondNamespace.SameNameClip>());
+        }
+        finally
+        {
+            MetasiaObjectXmlSerializer.Initialize(previousRegistry);
+        }
+    }
+
+    [Test]
+    [NonParallelizable]
+    public void Register_AfterSerialize_InvalidatesSerializerCache()
+    {
+        var previousRegistry = MetasiaObjectXmlSerializer.Registry;
+        var registry = new TypeRegistry();
+        registry.RegisterAssemblyTypes("metasia/core", typeof(ClipObject).Assembly);
+        registry.RegisterAssemblyTypes("metasia/core", typeof(Metasia.Core.Coordinate.InterpolationLogic.IInterpolationLogic).Assembly);
+        try
+        {
+            MetasiaObjectXmlSerializer.Initialize(registry);
+            var timeline = new TimelineObject("timeline_id");
+            var layer = new LayerObject("layer_id", "Layer");
+            layer.AddClip(new Text("text_id") { Contents = "hello" });
+            timeline.AddLayer(layer);
+            string before = MetasiaObjectXmlSerializer.Serialize(timeline);
+
+            registry.Register("plugin.first", "SameNameClip", typeof(Metasia.Core.Tests.Xml.FirstNamespace.SameNameClip));
+            layer.AddClip(new Metasia.Core.Tests.Xml.FirstNamespace.SameNameClip { Id = "first" });
+            string after = MetasiaObjectXmlSerializer.Serialize(timeline);
+
+            Assert.That(before, Does.Not.Contain("plugin.first:SameNameClip"));
+            Assert.That(after, Does.Contain("plugin.first:SameNameClip"));
+            Assert.That(MetasiaObjectXmlSerializer.Deserialize<TimelineObject>(after).Layers[0].Objects[1],
+                Is.TypeOf<Metasia.Core.Tests.Xml.FirstNamespace.SameNameClip>());
+        }
+        finally
+        {
+            MetasiaObjectXmlSerializer.Initialize(previousRegistry);
+        }
+    }
+
+    [Test]
+    [NonParallelizable]
+    public void Serialize_RootTypeUsesClassNameWhenXmlTypeNameIsDifferent()
+    {
+        var previousRegistry = MetasiaObjectXmlSerializer.Registry;
+        var registry = new TypeRegistry();
+        registry.RegisterAssemblyTypes("metasia/core", typeof(ClipObject).Assembly);
+        registry.RegisterAssemblyTypes("metasia/core", typeof(Metasia.Core.Coordinate.InterpolationLogic.IInterpolationLogic).Assembly);
+        registry.Register("plugin.first", "SameNameClip", typeof(Metasia.Core.Tests.Xml.FirstNamespace.SameNameClip));
+        registry.Register("plugin.second", "SameNameClip", typeof(Metasia.Core.Tests.Xml.SecondNamespace.SameNameClip));
+        try
+        {
+            MetasiaObjectXmlSerializer.Initialize(registry);
+
+            string xml = MetasiaObjectXmlSerializer.Serialize(new Metasia.Core.Tests.Xml.SecondNamespace.SameNameClip { Id = "second" });
+            var root = XDocument.Parse(xml).Root!;
+
+            Assert.That(root.Name.LocalName, Is.EqualTo(nameof(Metasia.Core.Tests.Xml.SecondNamespace.SameNameClip)));
+            Assert.That(root.Attribute("typeId")?.Value, Is.EqualTo("plugin.second:SameNameClip"));
+
+            var deserialized = MetasiaObjectXmlSerializer.Deserialize<Metasia.Core.Tests.Xml.SecondNamespace.SameNameClip>(xml);
+            Assert.That(deserialized.Id, Is.EqualTo("second"));
+        }
+        finally
+        {
+            MetasiaObjectXmlSerializer.Initialize(previousRegistry);
+        }
+    }
+
 }

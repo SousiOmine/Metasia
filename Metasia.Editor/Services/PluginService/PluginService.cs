@@ -794,10 +794,9 @@ namespace Metasia.Editor.Services.PluginService
                 return false;
             }
 
-            var existingType = _typeRegistry.GetTypeByTypeName(type.Name);
-            if (existingType is not null && existingType != type)
+            if (_typeRegistry.GetTypeId(type) is not null)
             {
-                _logger.LogWarning("{TypeName} が {ExistingTypeName} と名前で衝突するためスキップしました。プラグイン: {PluginIdentifier}", type.Name, existingType.FullName, identity.Identifier);
+                _logger.LogWarning("{TypeName} はすでに登録されているためスキップしました。プラグイン: {PluginIdentifier}", type.FullName, identity.Identifier);
                 return false;
             }
 
