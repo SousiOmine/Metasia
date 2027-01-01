@@ -2,10 +2,12 @@ using Metasia.Core.Graphics;
 using Metasia.Core.Render;
 using Metasia.Core.Sounds;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
-using System.Text.Json.Serialization;
+using System.Xml.Serialization;
 using Metasia.Core.Objects.AudioEffects;
 using Metasia.Core.Objects.Clips;
 using Metasia.Core.Objects.VisualEffects;
@@ -27,11 +29,34 @@ namespace Metasia.Core.Objects
         /// </summary>
         public bool IsActive { get; set; } = true;
 
+        private readonly List<ClipObject> _objects = new();
+        private readonly ReadOnlyCollection<ClipObject> _objectsView;
+
         /// <summary>
-        /// レイヤーに属するオブジェクト 原則同じフレームに2個以上オブジェクトがあってはならない
+        /// レイヤーに属するクリップ。原則同じフレームに2個以上あってはならない。
+        /// 追加と削除は編集操作のAPIを通して行い、この一覧は直接変更できない。
         /// </summary>
-        [JsonInclude]
-        public ObservableCollection<ClipObject> Objects { get; private set; }
+        [XmlIgnore]
+        public IReadOnlyList<ClipObject> Objects => _objectsView;
+
+        /// <summary>
+        /// シリアライズ専用のクリップの一覧。直接変更しないこと。
+        /// getterは複製を返すため、返した配列への変更はレイヤーに影響しない。
+        /// </summary>
+        [XmlArray("Objects")]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public ClipObject[] SerializableObjects
+        {
+            get => _objects.ToArray();
+            set
+            {
+                _objects.Clear();
+                if (value is not null)
+                {
+                    _objects.AddRange(value);
+                }
+            }
+        }
 
         [EditableProperty("AudioVolume")]
         [ValueRange(0, 99999, 0, 200)]
@@ -55,13 +80,40 @@ namespace Metasia.Core.Objects
             }
             Id = id;
             Name = LayerName;
-            Objects = new();
+            _objectsView = _objects.AsReadOnly();
         }
 
         public LayerObject()
         {
             Name = string.Empty;
-            Objects = new();
+            _objectsView = _objects.AsReadOnly();
+        }
+
+        internal bool ContainsClip(ClipObject clip)
+        {
+            return _objects.Contains(clip);
+        }
+
+        internal int IndexOfClip(ClipObject clip)
+        {
+            return _objects.IndexOf(clip);
+        }
+
+        internal void AddClip(ClipObject clip)
+        {
+            ArgumentNullException.ThrowIfNull(clip);
+            _objects.Add(clip);
+        }
+
+        internal void InsertClip(int index, ClipObject clip)
+        {
+            ArgumentNullException.ThrowIfNull(clip);
+            _objects.Insert(index, clip);
+        }
+
+        internal bool RemoveClip(ClipObject clip)
+        {
+            return _objects.Remove(clip);
         }
 
         public async Task<IRenderNode> RenderAsync(RenderContext context, CancellationToken cancellationToken = default)
@@ -117,25 +169,7 @@ namespace Metasia.Core.Objects
 
         public bool CanPlaceObjectAt(ClipObject objectToCheck, int newStartFrame, int newEndFrame)
         {
-            //新しい範囲がそもそも無効なら弾く
-            if (newStartFrame > newEndFrame) return false;
-
-            var newRange = new FrameRange(newStartFrame, newEndFrame);
-
-            //範囲内に重複があるかどうか
-            foreach (var existingObject in Objects)
-            {
-                //同じオブジェクトは除外
-                if (existingObject.Id == objectToCheck.Id) continue;
-
-                if (existingObject.StartFrame <= existingObject.EndFrame
-                    && newRange.Overlaps(new FrameRange(existingObject.StartFrame, existingObject.EndFrame)))
-                {
-                    return false;
-                }
-            }
-
-            return true;
+            return TimelineValidator.CanPlace(objectToCheck, Objects, newStartFrame, newEndFrame);
         }
 
         public async Task<IAudioChunk> GetAudioChunkAsync(GetAudioContext context)

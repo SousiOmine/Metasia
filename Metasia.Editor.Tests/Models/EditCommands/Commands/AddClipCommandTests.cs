@@ -77,7 +77,7 @@ namespace Metasia.Editor.Tests.Models.EditCommands.Commands
         {
             // 意図：レイヤーにオブジェクトが既に存在する場合、重複して追加されないことを確認（分岐網羅）
             // Arrange
-            _ownerLayer.Objects.Add(_targetObject);
+            _ownerLayer.AddClip(_targetObject);
             _command = new AddClipCommand(_ownerLayer, _targetObject);
             int initialCount = _ownerLayer.Objects.Count;
 
@@ -109,7 +109,7 @@ namespace Metasia.Editor.Tests.Models.EditCommands.Commands
         {
             // 意図：Executeで追加していない既存オブジェクトをUndoで削除しないことを確認
             // Arrange
-            _ownerLayer.Objects.Add(_targetObject);
+            _ownerLayer.AddClip(_targetObject);
             _command = new AddClipCommand(_ownerLayer, _targetObject);
             _command.Execute();
 
@@ -166,7 +166,7 @@ namespace Metasia.Editor.Tests.Models.EditCommands.Commands
             // 意図：複数のオブジェクトがあるレイヤーで、ターゲットオブジェクトのみが追加されることを確認
             // Arrange
             var otherObject = new ClipObject("other-clip");
-            _ownerLayer.Objects.Add(otherObject);
+            _ownerLayer.AddClip(otherObject);
             _command = new AddClipCommand(_ownerLayer, _targetObject);
 
             // Act
@@ -184,7 +184,7 @@ namespace Metasia.Editor.Tests.Models.EditCommands.Commands
             // 意図：複数のオブジェクトがあるレイヤーで、ターゲットオブジェクトのみが削除されることを確認
             // Arrange
             var otherObject = new ClipObject("other-clip");
-            _ownerLayer.Objects.Add(otherObject);
+            _ownerLayer.AddClip(otherObject);
             _command = new AddClipCommand(_ownerLayer, _targetObject);
             _command.Execute();
 

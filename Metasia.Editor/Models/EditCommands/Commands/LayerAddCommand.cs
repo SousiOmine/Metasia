@@ -21,17 +21,17 @@ public class LayerAddCommand : IEditCommand
 
     public void Execute()
     {
-        if (!_timeline.Layers.Contains(_layer))
+        if (!_timeline.ContainsLayer(_layer))
         {
-            _timeline.Layers.Add(_layer);
+            _timeline.AddLayer(_layer);
         }
     }
 
     public void Undo()
     {
-        if (_timeline.Layers.Contains(_layer))
+        if (_timeline.ContainsLayer(_layer))
         {
-            _timeline.Layers.Remove(_layer);
+            _timeline.RemoveLayer(_layer);
         }
     }
 }

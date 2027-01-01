@@ -195,10 +195,10 @@ public class RenderServiceTests
             SourceStartFrame = new MetaDoubleParam(0)
         };
         var shape = CreateRedShape();
-        rootLayer.Objects.Add(reference);
-        rootTimeline.Layers.Add(rootLayer);
-        childLayer.Objects.Add(shape);
-        childTimeline.Layers.Add(childLayer);
+        rootLayer.AddClip(reference);
+        rootTimeline.AddLayer(rootLayer);
+        childLayer.AddClip(shape);
+        childTimeline.AddLayer(childLayer);
         MetasiaEditorProject project = CreateProject(rootTimeline.Id);
         project.Timelines.Add(rootTimeline);
         project.Timelines.Add(childTimeline);
@@ -218,9 +218,9 @@ public class RenderServiceTests
         var layer = new LayerObject("Layer1", "Layer 1");
         if (includeShape)
         {
-            layer.Objects.Add(CreateRedShape());
+            layer.AddClip(CreateRedShape());
         }
-        timeline.Layers.Add(layer);
+        timeline.AddLayer(layer);
         MetasiaEditorProject project = CreateProject(timeline.Id);
         project.Timelines.Add(timeline);
         state.LoadProjectAsync(project).GetAwaiter().GetResult();

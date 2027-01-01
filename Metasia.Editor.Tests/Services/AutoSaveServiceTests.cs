@@ -57,7 +57,7 @@ public class AutoSaveServiceTests
         var harness = CreateHarness();
         string projectPath = Path.Combine(_tempDirectory, "main.mtpj");
         await harness.LifecycleService.CreateNewProjectAsync(new NewProjectOptions { FilePath = projectPath });
-        harness.State.CurrentTimeline!.Layers.Add(new LayerObject("UnsavedLayer", "Unsaved Layer"));
+        harness.State.CurrentTimeline!.AddLayer(new LayerObject("UnsavedLayer", "Unsaved Layer"));
         harness.State.IsDirty = true;
 
         await harness.AutoSaveService.AutoSaveNowAsync();
@@ -94,7 +94,7 @@ public class AutoSaveServiceTests
         string projectPath = Path.Combine(_tempDirectory, "preview.mtpj");
         await harness.LifecycleService.CreateNewProjectAsync(new NewProjectOptions { FilePath = projectPath });
         var text = new Metasia.Core.Objects.Clips.Text { Contents = "before" };
-        harness.State.CurrentTimeline!.Layers[0].Objects.Add(text);
+        harness.State.CurrentTimeline!.Layers[0].AddClip(text);
         harness.EditingService.PreviewEdit("プレビュー", session => session.SetString(text, "TextContents", "preview"));
         harness.State.IsDirty = true;
 
@@ -126,7 +126,7 @@ public class AutoSaveServiceTests
         harness.Settings.CurrentSettings.General.AutoBackupMaxCount = 2;
         string projectPath = Path.Combine(_tempDirectory, "backup-target.mtpj");
         await harness.LifecycleService.CreateNewProjectAsync(new NewProjectOptions { FilePath = projectPath });
-        harness.State.CurrentTimeline!.Layers.Add(new LayerObject("BackupLayer", "Backup Layer"));
+        harness.State.CurrentTimeline!.AddLayer(new LayerObject("BackupLayer", "Backup Layer"));
         harness.State.IsDirty = true;
 
         string backupDirectory = harness.Settings.CurrentSettings.General.AutoBackupPath;
@@ -159,7 +159,7 @@ public class AutoSaveServiceTests
         });
         string projectPath = Path.Combine(_tempDirectory, "race.mtpj");
         await harness.LifecycleService.CreateNewProjectAsync(new NewProjectOptions { FilePath = projectPath });
-        harness.State.CurrentTimeline!.Layers.Add(new LayerObject("UnsavedLayer", "Unsaved Layer"));
+        harness.State.CurrentTimeline!.AddLayer(new LayerObject("UnsavedLayer", "Unsaved Layer"));
         harness.State.IsDirty = true;
 
         Task saveTask = harness.LifecycleService.SaveProjectAsync();

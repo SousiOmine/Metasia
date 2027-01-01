@@ -47,8 +47,8 @@ public class EditingServiceTests
         _timeline = new TimelineObject("Timeline1");
         _layer = new LayerObject("Layer1", "Layer1");
         _secondLayer = new LayerObject("Layer2", "Layer2");
-        _timeline.Layers.Add(_layer);
-        _timeline.Layers.Add(_secondLayer);
+        _timeline.AddLayer(_layer);
+        _timeline.AddLayer(_secondLayer);
         _project = CreateProject(_timeline.Id);
         _project.Timelines.Add(_timeline);
         _projectState.LoadProjectAsync(_project).GetAwaiter().GetResult();
@@ -243,7 +243,7 @@ public class EditingServiceTests
     public void Edit_WhenOperationFailsDuringApply_RollsBackPriorOperations()
     {
         var clip = new ThrowingSplitClip("clip") { StartFrame = 0, EndFrame = 100 };
-        _layer.Objects.Add(clip);
+        _layer.AddClip(clip);
         int executedCount = 0;
         _editCommandManager.CommandExecuted += (_, _) => executedCount++;
 
@@ -376,9 +376,9 @@ public class EditingServiceTests
         var clip1 = new ClipObject("clip1") { StartFrame = 0, EndFrame = 20 };
         var clip2 = new ClipObject("clip2") { StartFrame = 30, EndFrame = 50 };
         var clip3 = new ClipObject("clip3") { StartFrame = 60, EndFrame = 80 };
-        _layer.Objects.Add(clip1);
-        _layer.Objects.Add(clip2);
-        _layer.Objects.Add(clip3);
+        _layer.AddClip(clip1);
+        _layer.AddClip(clip2);
+        _layer.AddClip(clip3);
 
         _editingService.Edit("クリップの削除", session => session.RemoveClips([clip1, clip3]));
 
@@ -393,7 +393,7 @@ public class EditingServiceTests
     public void MoveClips_MovesToOtherLayerAndUndoRestores()
     {
         var clip = new ClipObject("clip") { StartFrame = 0, EndFrame = 20 };
-        _layer.Objects.Add(clip);
+        _layer.AddClip(clip);
 
         _editingService.Edit("クリップの移動", session =>
         {
@@ -417,7 +417,7 @@ public class EditingServiceTests
     public void SplitClips_SplitsClipAndSupportsUndoRedo()
     {
         var clip = new ClipObject("clip") { StartFrame = 0, EndFrame = 40 };
-        _layer.Objects.Add(clip);
+        _layer.AddClip(clip);
 
         _editingService.Edit("クリップの分割", session => session.SplitClips([clip], 20));
 
@@ -477,7 +477,7 @@ public class EditingServiceTests
     public void SplitClips_AtClipBoundary_Throws()
     {
         var clip = new ClipObject("clip") { StartFrame = 0, EndFrame = 40 };
-        _layer.Objects.Add(clip);
+        _layer.AddClip(clip);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => _editingService.Edit("分割", session => session.SplitClips([clip], 0)));
         Assert.Throws<ArgumentOutOfRangeException>(() => _editingService.Edit("分割", session => session.SplitClips([clip], 40)));
@@ -1094,14 +1094,14 @@ public class EditingServiceTests
     public void AddClip_WithClipAlreadyInTimeline_Throws()
     {
         var clip = new ClipObject("clip");
-        _layer.Objects.Add(clip);
+        _layer.AddClip(clip);
 
         Assert.Throws<ArgumentException>(() => _editingService.Edit("追加", session => session.AddClip(_layer, clip)));
         Assert.That(_layer.Objects, Is.EqualTo(new[] { clip }));
         Assert.That(_editingService.CanUndo, Is.False);
 
         var otherClip = new ClipObject("other");
-        _secondLayer.Objects.Add(otherClip);
+        _secondLayer.AddClip(otherClip);
         Assert.Throws<ArgumentException>(() => _editingService.Edit("追加", session => session.AddClip(_layer, otherClip)));
         Assert.That(_layer.Objects, Is.EqualTo(new[] { clip }));
         Assert.That(_secondLayer.Objects, Is.EqualTo(new[] { otherClip }));
@@ -1111,7 +1111,7 @@ public class EditingServiceTests
     public void MoveClips_WithDuplicateOrInvalidRange_Throws()
     {
         var clip = new ClipObject("clip") { StartFrame = 0, EndFrame = 20 };
-        _layer.Objects.Add(clip);
+        _layer.AddClip(clip);
 
         Assert.Throws<ArgumentException>(() => _editingService.Edit("移動", session => session.MoveClips([
             new ClipMove(clip, _secondLayer, 10, 20),
@@ -1194,7 +1194,7 @@ public class EditingServiceTests
     public void AddClip_OverlappingExistingClip_ThrowsAndLeavesNoHistory()
     {
         var existing = new ClipObject("existing") { StartFrame = 10, EndFrame = 20 };
-        _layer.Objects.Add(existing);
+        _layer.AddClip(existing);
 
         Assert.Throws<ArgumentException>(() => _editingService.Edit("追加", session =>
             session.AddClip(_layer, new ClipObject("added") { StartFrame = 20, EndFrame = 30 })));
@@ -1206,10 +1206,36 @@ public class EditingServiceTests
     }
 
     [Test]
+    public void AddClip_DifferentInstanceWithSameId_ThrowsAndLeavesNoHistory()
+    {
+        var existing = new ClipObject("shared") { StartFrame = 10, EndFrame = 20 };
+        _layer.AddClip(existing);
+
+        Assert.Throws<ArgumentException>(() => _editingService.Edit("追加", session =>
+            session.AddClip(_layer, new ClipObject("shared") { StartFrame = 30, EndFrame = 40 })));
+
+        Assert.That(_layer.Objects, Is.EqualTo(new[] { existing }));
+        Assert.That(_editingService.CanUndo, Is.False);
+    }
+
+    [Test]
+    public void AddClip_SameIdOnAnotherLayer_ThrowsAndLeavesNoHistory()
+    {
+        var existing = new ClipObject("shared") { StartFrame = 10, EndFrame = 20 };
+        _layer.AddClip(existing);
+
+        Assert.Throws<ArgumentException>(() => _editingService.Edit("追加", session =>
+            session.AddClip(_secondLayer, new ClipObject("shared") { StartFrame = 30, EndFrame = 40 })));
+
+        Assert.That(_secondLayer.Objects, Is.Empty);
+        Assert.That(_editingService.CanUndo, Is.False);
+    }
+
+    [Test]
     public void AddClip_AdjacentToExistingClip_IsAllowed()
     {
         var existing = new ClipObject("existing") { StartFrame = 10, EndFrame = 20 };
-        _layer.Objects.Add(existing);
+        _layer.AddClip(existing);
 
         var added = new ClipObject("added") { StartFrame = 21, EndFrame = 30 };
 
@@ -1223,8 +1249,8 @@ public class EditingServiceTests
     {
         var clip = new ClipObject("clip") { StartFrame = 0, EndFrame = 20 };
         var other = new ClipObject("other") { StartFrame = 40, EndFrame = 60 };
-        _layer.Objects.Add(clip);
-        _secondLayer.Objects.Add(other);
+        _layer.AddClip(clip);
+        _secondLayer.AddClip(other);
 
         Assert.Throws<ArgumentException>(() => _editingService.Edit("移動", session =>
             session.MoveClips([new ClipMove(clip, _secondLayer, 50, 70)])));
@@ -1240,8 +1266,8 @@ public class EditingServiceTests
     {
         var clip1 = new ClipObject("clip1") { StartFrame = 0, EndFrame = 20 };
         var clip2 = new ClipObject("clip2") { StartFrame = 30, EndFrame = 50 };
-        _layer.Objects.Add(clip1);
-        _layer.Objects.Add(clip2);
+        _layer.AddClip(clip1);
+        _layer.AddClip(clip2);
 
         Assert.Throws<ArgumentException>(() => _editingService.Edit("移動", session =>
             session.MoveClips([
@@ -1258,8 +1284,8 @@ public class EditingServiceTests
     {
         var clip1 = new ClipObject("clip1") { StartFrame = 0, EndFrame = 20 };
         var clip2 = new ClipObject("clip2") { StartFrame = 30, EndFrame = 50 };
-        _layer.Objects.Add(clip1);
-        _layer.Objects.Add(clip2);
+        _layer.AddClip(clip1);
+        _layer.AddClip(clip2);
 
         _editingService.Edit("移動", session =>
             session.MoveClips([
@@ -1279,8 +1305,8 @@ public class EditingServiceTests
     {
         var clip = new ClipObject("clip") { StartFrame = 0, EndFrame = 20 };
         var other = new ClipObject("other") { StartFrame = 30, EndFrame = 50 };
-        _layer.Objects.Add(clip);
-        _layer.Objects.Add(other);
+        _layer.AddClip(clip);
+        _layer.AddClip(other);
 
         Assert.Throws<ArgumentException>(() => _editingService.Edit("リサイズ", session =>
             session.ResizeClip(clip, 0, 30)));
@@ -1293,7 +1319,7 @@ public class EditingServiceTests
     public void ResizeClip_ToOneFrame_IsAllowed()
     {
         var clip = new ClipObject("clip") { StartFrame = 0, EndFrame = 20 };
-        _layer.Objects.Add(clip);
+        _layer.AddClip(clip);
 
         _editingService.Edit("リサイズ", session => session.ResizeClip(clip, 10, 10));
 
@@ -1306,8 +1332,8 @@ public class EditingServiceTests
     {
         var clipA = new ClipObject("clipA") { StartFrame = 0, EndFrame = 49 };
         var clipB = new ClipObject("clipB") { StartFrame = 50, EndFrame = 99 };
-        _layer.Objects.Add(clipA);
-        _layer.Objects.Add(clipB);
+        _layer.AddClip(clipA);
+        _layer.AddClip(clipB);
 
         _editingService.Edit("ロールエディット", session =>
             session.RollEditClips(clipA, 0, 59, clipB, 60, 99));
@@ -1330,8 +1356,8 @@ public class EditingServiceTests
     {
         var clipA = new ClipObject("clipA") { StartFrame = 0, EndFrame = 49 };
         var clipB = new ClipObject("clipB") { StartFrame = 50, EndFrame = 99 };
-        _layer.Objects.Add(clipA);
-        _layer.Objects.Add(clipB);
+        _layer.AddClip(clipA);
+        _layer.AddClip(clipB);
 
         Assert.Throws<ArgumentException>(() => _editingService.Edit("ロール", session =>
             session.RollEditClips(clipA, 0, 60, clipB, 60, 99)));
@@ -1360,8 +1386,8 @@ public class EditingServiceTests
     {
         var clipA = new ClipObject("clipA") { StartFrame = 0, EndFrame = 20 };
         var clipB = new ClipObject("clipB") { StartFrame = 40, EndFrame = 60 };
-        _layer.Objects.Add(clipA);
-        _layer.Objects.Add(clipB);
+        _layer.AddClip(clipA);
+        _layer.AddClip(clipB);
 
         _editingService.Edit("リサイズ", session => session.ResizeClip(clipB, 30, 60));
 
@@ -1380,8 +1406,8 @@ public class EditingServiceTests
     {
         var first = new ClipObject("first") { StartFrame = 0, EndFrame = 40 };
         var throwing = new ThrowingSplitClip("throwing") { StartFrame = 0, EndFrame = 40 };
-        _layer.Objects.Add(first);
-        _layer.Objects.Add(throwing);
+        _layer.AddClip(first);
+        _layer.AddClip(throwing);
 
         Assert.Throws<InvalidOperationException>(() => _editingService.Edit("分割", session =>
             session.SplitClips([first, throwing], 20)));

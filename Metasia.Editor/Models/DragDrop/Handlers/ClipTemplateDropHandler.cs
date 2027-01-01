@@ -75,7 +75,7 @@ namespace Metasia.Editor.Models.DragDrop.Handlers
                 return Task.FromResult<DropOperation?>(null);
             }
 
-            int baseLayerIndex = context.Timeline.Layers.IndexOf(context.TargetLayer);
+            int baseLayerIndex = context.Timeline.IndexOfLayer(context.TargetLayer);
             if (baseLayerIndex < 0) baseLayerIndex = 0;
 
             var clipsToAdd = ClipTemplateSerializer.InstantiateClips(

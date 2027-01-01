@@ -1,3 +1,7 @@
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Xml.Serialization;
 using Metasia.Core.Render;
 using Metasia.Core.Sounds;
 using Metasia.Core.Objects.AudioEffects;
@@ -40,10 +44,34 @@ namespace Metasia.Core.Objects
         /// </summary>
         public int SelectionEnd { get; set; } = 600;
 
+        private readonly List<LayerObject> _layers = new();
+        private readonly ReadOnlyCollection<LayerObject> _layersView;
+
         /// <summary>
-        /// タイムラインに属するレイヤー 格納順に描画される
+        /// タイムラインに属するレイヤー。格納順に描画される。
+        /// 追加と削除は編集操作のAPIを通して行い、この一覧は直接変更できない。
         /// </summary>
-        public List<LayerObject> Layers { get; private set; }
+        [XmlIgnore]
+        public IReadOnlyList<LayerObject> Layers => _layersView;
+
+        /// <summary>
+        /// シリアライズ専用のレイヤーの一覧。直接変更しないこと。
+        /// getterは複製を返すため、返した配列への変更はタイムラインに影響しない。
+        /// </summary>
+        [XmlArray("Layers")]
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public LayerObject[] SerializableLayers
+        {
+            get => _layers.ToArray();
+            set
+            {
+                _layers.Clear();
+                if (value is not null)
+                {
+                    _layers.AddRange(value);
+                }
+            }
+        }
 
         [EditableProperty("AudioVolume")]
         [ValueRange(0, 99999, 0, 200)]
@@ -60,12 +88,50 @@ namespace Metasia.Core.Objects
                 throw new ArgumentException("ID cannot be null or whitespace", nameof(id));
             }
             Id = id;
-            Layers = new();
+            _layersView = _layers.AsReadOnly();
         }
 
         public TimelineObject()
         {
-            Layers = new();
+            _layersView = _layers.AsReadOnly();
+        }
+
+        internal bool ContainsLayer(LayerObject layer)
+        {
+            return _layers.Contains(layer);
+        }
+
+        internal int IndexOfLayer(LayerObject layer)
+        {
+            return _layers.IndexOf(layer);
+        }
+
+        internal void AddLayer(LayerObject layer)
+        {
+            ArgumentNullException.ThrowIfNull(layer);
+            _layers.Add(layer);
+        }
+
+        internal void InsertLayer(int index, LayerObject layer)
+        {
+            ArgumentNullException.ThrowIfNull(layer);
+            _layers.Insert(index, layer);
+        }
+
+        internal bool RemoveLayer(LayerObject layer)
+        {
+            return _layers.Remove(layer);
+        }
+
+        internal int RemoveAllLayers(Predicate<LayerObject> match)
+        {
+            ArgumentNullException.ThrowIfNull(match);
+            return _layers.RemoveAll(match);
+        }
+
+        internal void ClearLayers()
+        {
+            _layers.Clear();
         }
 
         public async Task<IRenderNode> RenderAsync(RenderContext context, CancellationToken cancellationToken = default)

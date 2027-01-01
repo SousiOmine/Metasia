@@ -144,7 +144,7 @@ namespace Metasia.Editor.ViewModels.Tools
             var timeline = new TimelineObject(GenerateTimelineId());
             for (int i = 1; i <= DefaultTimelineLayerCount; i++)
             {
-                timeline.Layers.Add(new LayerObject($"layer{i}", $"Layer {i}"));
+                timeline.AddLayer(new LayerObject($"layer{i}", $"Layer {i}"));
             }
 
             _editingService.Edit("タイムラインを追加", session => session.AddTimeline(timeline));

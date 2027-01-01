@@ -339,7 +339,7 @@ namespace Metasia.Editor.ViewModels
             int startLayerIndex = 0;
             if (selectionState.SelectedLayer != null)
             {
-                startLayerIndex = Timeline.Layers.IndexOf(selectionState.SelectedLayer);
+                startLayerIndex = Timeline.IndexOfLayer(selectionState.SelectedLayer);
                 if (startLayerIndex < 0) startLayerIndex = 0;
             }
 

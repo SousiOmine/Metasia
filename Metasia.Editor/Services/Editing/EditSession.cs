@@ -82,11 +82,21 @@ internal sealed class EditSession : IEditSession
                 throw new ArgumentException("指定したクリップは現在のタイムラインの別のレイヤーに含まれています。", nameof(clip));
             }
         }
-        if (!EditValidator.IsValidRange(clip.StartFrame, clip.EndFrame))
+        if (!string.IsNullOrWhiteSpace(clip.Id))
+        {
+            foreach (LayerObject otherLayer in timeline.Layers)
+            {
+                if (otherLayer.Objects.Any(existing => ReferenceEquals(existing, clip) == false && string.Equals(existing.Id, clip.Id, StringComparison.Ordinal)))
+                {
+                    throw new ArgumentException($"同じID '{clip.Id}' のクリップが現在のタイムラインにすでにあります。", nameof(clip));
+                }
+            }
+        }
+        if (!TimelineValidator.IsValidRange(clip.StartFrame, clip.EndFrame))
         {
             throw new ArgumentOutOfRangeException(nameof(clip), "開始フレームは0以上、終了フレームは開始フレーム以上である必要があります。");
         }
-        if (!EditValidator.CanPlace(clip, layer.Objects, clip.StartFrame, clip.EndFrame))
+        if (!TimelineValidator.CanPlace(clip, layer.Objects, clip.StartFrame, clip.EndFrame))
         {
             throw new ArgumentException($"クリップ '{clip.Id}' はレイヤー '{layer.Id}' のフレーム {clip.StartFrame} から {clip.EndFrame} にある別のクリップと重なります。", nameof(clip));
         }
@@ -120,7 +130,7 @@ internal sealed class EditSession : IEditSession
             throw new ArgumentOutOfRangeException(nameof(endFrame), "終了フレームは開始フレーム以上である必要があります。");
         }
         ClipObject clip = CreateClip(typeId);
-        if (!EditValidator.CanPlace(clip, layer.Objects, startFrame, endFrame))
+        if (!TimelineValidator.CanPlace(clip, layer.Objects, startFrame, endFrame))
         {
             throw new ArgumentException($"フレーム {startFrame} から {endFrame} は、レイヤー '{layer.Id}' にある別のクリップと重なります。", nameof(endFrame));
         }
@@ -211,7 +221,7 @@ internal sealed class EditSession : IEditSession
         {
             throw new ArgumentOutOfRangeException(nameof(newEndFrame), "終了フレームは開始フレーム以上である必要があります。");
         }
-        if (!EditValidator.CanPlace(clip, ownerLayer.Objects, newStartFrame, newEndFrame))
+        if (!TimelineValidator.CanPlace(clip, ownerLayer.Objects, newStartFrame, newEndFrame))
         {
             throw new ArgumentException($"クリップ '{clip.Id}' の新しい範囲 {newStartFrame} から {newEndFrame} は、レイヤー '{ownerLayer.Id}' にある別のクリップと重なります。", nameof(clip));
         }
@@ -251,7 +261,7 @@ internal sealed class EditSession : IEditSession
         {
             throw new ArgumentException("ロールエディットする2つのクリップは同じレイヤーに属している必要があります。", nameof(adjacentClip));
         }
-        if (!EditValidator.CanRollEdit(clip, newStartFrame, newEndFrame, adjacentClip, adjacentNewStartFrame, adjacentNewEndFrame, ownerLayer.Objects))
+        if (!TimelineValidator.CanRollEdit(clip, newStartFrame, newEndFrame, adjacentClip, adjacentNewStartFrame, adjacentNewEndFrame, ownerLayer.Objects))
         {
             throw new ArgumentException("ロールエディット後のクリップが別のクリップと重なります、または範囲が無効です。", nameof(clip));
         }
@@ -269,7 +279,7 @@ internal sealed class EditSession : IEditSession
         List<LayerObject> ownerLayers = FindOwnerLayers(targets, nameof(clips));
         foreach (ClipObject clip in targets)
         {
-            if (!EditValidator.CanSplit(clip, splitFrame))
+            if (!TimelineValidator.CanSplit(clip, splitFrame))
             {
                 throw new ArgumentOutOfRangeException(nameof(splitFrame), $"クリップ '{clip.Id}' はフレーム {splitFrame} で分割できません。");
             }

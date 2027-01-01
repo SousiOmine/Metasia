@@ -64,8 +64,8 @@ namespace Metasia.Editor.Tests.Encode
                 ImagePath = MediaPath.CreateFromPath(".", "image.png")
             };
 
-            layer.Objects.Add(clip);
-            timeline.Layers.Add(layer);
+            layer.AddClip(clip);
+            timeline.AddLayer(layer);
             return timeline;
         }
 

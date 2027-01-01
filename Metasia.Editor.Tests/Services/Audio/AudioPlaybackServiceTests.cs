@@ -126,14 +126,14 @@ public class AudioPlaybackServiceTests
         for (int i = 0; i < 2; i++)
         {
             var layer = new LayerObject($"layer-{i}", $"layer-{i}");
-            layer.Objects.Add(new AudioObject($"clip-{i}")
+            layer.AddClip(new AudioObject($"clip-{i}")
             {
                 StartFrame = 0,
                 EndFrame = 1199,
                 AudioPath = MediaPath.CreateFromPath(".", "audio.wav"),
                 Volume = 100,
             });
-            timeline.Layers.Add(layer);
+            timeline.AddLayer(layer);
         }
 
         service.Play(timeline, projectInfo, 0, 1.0, projectInfo.AudioSamplingRate, projectInfo.AudioChannels, new FakeLoudAudioFileAccessor(), ".", new Dictionary<string, TimelineObject>());

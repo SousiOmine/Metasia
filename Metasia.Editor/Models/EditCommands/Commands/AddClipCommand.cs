@@ -29,9 +29,9 @@ namespace Metasia.Editor.Models.EditCommands.Commands
             }
 
             // オブジェクトをレイヤーに追加
-            if (!_ownerLayer.Objects.Contains(_targetObject))
+            if (!_ownerLayer.ContainsClip(_targetObject))
             {
-                _ownerLayer.Objects.Add(_targetObject);
+                _ownerLayer.AddClip(_targetObject);
                 _added = true;
             }
             else
@@ -43,9 +43,9 @@ namespace Metasia.Editor.Models.EditCommands.Commands
         public void Undo()
         {
             // このコマンドで追加したときだけレイヤーから削除する
-            if (_added && _ownerLayer.Objects.Contains(_targetObject))
+            if (_added && _ownerLayer.ContainsClip(_targetObject))
             {
-                _ownerLayer.Objects.Remove(_targetObject);
+                _ownerLayer.RemoveClip(_targetObject);
             }
             _added = false;
         }

@@ -7,8 +7,8 @@
   -->
   <PropertyGroup>
     <MetasiaEditorVersion>0.7.0-preview.1</MetasiaEditorVersion>
-    <MetasiaCoreVersion>0.7.0-preview.1</MetasiaCoreVersion>
+    <MetasiaCoreVersion>0.8.0-preview.1</MetasiaCoreVersion>
     <MetasiaAbstractionsVersion>0.7.0-preview.1</MetasiaAbstractionsVersion>
-    <MetasiaPluginVersion>0.26.0-preview.1</MetasiaPluginVersion>
+    <MetasiaPluginVersion>0.27.0-preview.1</MetasiaPluginVersion>
   </PropertyGroup>
 </Project>

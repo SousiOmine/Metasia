@@ -201,6 +201,7 @@ public class ProjectSaveLoadManager
                     }
 
                     EnsureIdsAssigned(timelineObject);
+                    AddValidationWarnings(timelineObject, warnings);
                     timelines.Add(timelineObject);
                 }
                 catch (Exception e)
@@ -222,6 +223,34 @@ public class ProjectSaveLoadManager
         }
 
         return editorProject;
+    }
+
+    private static void AddValidationWarnings(TimelineObject timeline, ICollection<string>? warnings)
+    {
+        if (warnings is null)
+        {
+            return;
+        }
+
+        foreach (TimelineValidationIssue issue in TimelineValidator.Validate(timeline))
+        {
+            warnings.Add(DescribeIssue(timeline, issue));
+        }
+    }
+
+    private static string DescribeIssue(TimelineObject timeline, TimelineValidationIssue issue)
+    {
+        string layerText = string.IsNullOrWhiteSpace(issue.LayerId)
+            ? $"レイヤー{issue.LayerIndex + 1}"
+            : $"レイヤー '{issue.LayerId}'";
+        string clipText = string.IsNullOrWhiteSpace(issue.ClipId) ? "IDのないクリップ" : $"クリップ '{issue.ClipId}'";
+        return issue.Kind switch
+        {
+            TimelineValidationIssueKind.Overlap => $"タイムライン '{timeline.Id}' の{layerText}で、{clipText}がクリップ '{issue.OtherClipId}' とフレーム範囲が重なっています。",
+            TimelineValidationIssueKind.DuplicateId => $"タイムライン '{timeline.Id}' の{layerText}で、同じID '{issue.ClipId}' のクリップが複数あります。",
+            TimelineValidationIssueKind.InvalidRange => $"タイムライン '{timeline.Id}' の{layerText}で、{clipText}のフレーム範囲が不正です。",
+            _ => $"タイムライン '{timeline.Id}' の{layerText}で、{clipText}に問題があります。"
+        };
     }
 
     private static string GetTimelineFileName(TimelineObject timeline)

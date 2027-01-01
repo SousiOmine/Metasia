@@ -238,7 +238,7 @@ public class ProjectLifecycleServiceTests
         var harness = CreateHarness();
         string filePath = Path.Combine(_tempDirectory, "save.mtpj");
         await harness.Service.CreateNewProjectAsync(new NewProjectOptions { FilePath = filePath });
-        harness.State.CurrentTimeline!.Layers.Add(new LayerObject("ExtraLayer", "Extra Layer"));
+        harness.State.CurrentTimeline!.AddLayer(new LayerObject("ExtraLayer", "Extra Layer"));
         harness.State.IsDirty = true;
 
         await harness.Service.SaveProjectAsync();
@@ -408,7 +408,7 @@ public class ProjectLifecycleServiceTests
         await writerStarted.Task;
 
         // 書き出し中に別の編集が入った
-        harness.State.CurrentTimeline!.Layers.Add(new LayerObject("AfterSnapshot", "After Snapshot"));
+        harness.State.CurrentTimeline!.AddLayer(new LayerObject("AfterSnapshot", "After Snapshot"));
         harness.State.IsDirty = true;
         allowWrite.SetResult();
         await saveTask;
@@ -487,7 +487,7 @@ public class ProjectLifecycleServiceTests
         var harness = CreateHarness();
         string filePath = Path.Combine(_tempDirectory, "snapshot-main.mtpj");
         await harness.Service.CreateNewProjectAsync(new NewProjectOptions { FilePath = filePath });
-        harness.State.CurrentTimeline!.Layers.Add(new LayerObject("SnapshotOnly", "Snapshot Only"));
+        harness.State.CurrentTimeline!.AddLayer(new LayerObject("SnapshotOnly", "Snapshot Only"));
         harness.State.IsDirty = true;
         string snapshotDirectory = Path.Combine(_tempDirectory, "backup");
         Directory.CreateDirectory(snapshotDirectory);
@@ -508,7 +508,7 @@ public class ProjectLifecycleServiceTests
         var harness = CreateHarness();
         await harness.Service.CreateNewProjectAsync(new NewProjectOptions());
         var text = new Text { Contents = "before" };
-        harness.State.CurrentTimeline!.Layers[0].Objects.Add(text);
+        harness.State.CurrentTimeline!.Layers[0].AddClip(text);
         harness.Editing.PreviewEdit("プレビュー", session => session.SetString(text, "TextContents", "preview"));
         string snapshotPath = Path.Combine(_tempDirectory, "preview.mtpj");
 
@@ -631,7 +631,7 @@ public class ProjectLifecycleServiceTests
         var harness = CreateHarness();
         string filePath = Path.Combine(_tempDirectory, "restore.mtpj");
         await harness.Service.CreateNewProjectAsync(new NewProjectOptions { FilePath = filePath });
-        harness.State.CurrentTimeline!.Layers.Add(new LayerObject("Recovered", "Recovered"));
+        harness.State.CurrentTimeline!.AddLayer(new LayerObject("Recovered", "Recovered"));
         harness.State.IsDirty = true;
         string autoSavePath = harness.Service.GetAutoSaveFilePath(filePath);
         Assert.That(await harness.Service.SaveSnapshotAsync(autoSavePath), Is.True);
@@ -726,8 +726,8 @@ public class ProjectLifecycleServiceTests
     {
         var timeline = new TimelineObject(rootTimelineId);
         var layer = new LayerObject("Layer1", "Layer 1");
-        layer.Objects.Add(new ClipObject("Clip1") { StartFrame = 0, EndFrame = 30 });
-        timeline.Layers.Add(layer);
+        layer.AddClip(new ClipObject("Clip1") { StartFrame = 0, EndFrame = 30 });
+        timeline.AddLayer(layer);
         var project = new MetasiaEditorProject(
             new DirectoryEntity(_tempDirectory),
             new MetasiaProjectFile

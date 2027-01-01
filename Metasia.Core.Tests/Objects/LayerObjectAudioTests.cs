@@ -45,7 +45,7 @@ public class LayerObjectAudioTests
     {
         var accessor = new FakeAudioFileAccessor(1.0);
         var layer = new LayerObject("layer", "layer");
-        layer.Objects.Add(CreateAudioClip(0, 119, volume: 50));
+        layer.AddClip(CreateAudioClip(0, 119, volume: 50));
         // レイヤー音量が100でもクリップ音量50は0.5のまま（二重適用されない）
         layer.Volume = 100;
 
@@ -60,7 +60,7 @@ public class LayerObjectAudioTests
     {
         var accessor = new FakeAudioFileAccessor(1.0);
         var layer = new LayerObject("layer", "layer");
-        layer.Objects.Add(CreateAudioClip(0, 119, volume: 50));
+        layer.AddClip(CreateAudioClip(0, 119, volume: 50));
         layer.Volume = 50;
 
         var chunk = await layer.GetAudioChunkAsync(CreateContext(0, SampleRate, 2.0, accessor));
@@ -74,7 +74,7 @@ public class LayerObjectAudioTests
     {
         var accessor = new FakeAudioFileAccessor(1.0);
         var layer = new LayerObject("layer", "layer");
-        layer.Objects.Add(CreateAudioClip(0, 119, volume: 100));
+        layer.AddClip(CreateAudioClip(0, 119, volume: 100));
         layer.Volume = 50;
 
         var chunk = await layer.GetAudioChunkAsync(CreateContext(0, SampleRate, 2.0, accessor));
@@ -88,7 +88,7 @@ public class LayerObjectAudioTests
         var accessor = new FakeAudioFileAccessor(1.0);
         var layer = new LayerObject("layer", "layer");
         // クリップはフレーム60〜119（1秒〜2秒）のみ
-        layer.Objects.Add(CreateAudioClip(60, 119, volume: 100));
+        layer.AddClip(CreateAudioClip(60, 119, volume: 100));
         layer.Volume = 50;
 
         // タイムライン先頭0.5秒（クリップ前）と、クリップ期間を含む1.5秒を要求
@@ -105,7 +105,7 @@ public class LayerObjectAudioTests
         var accessor = new FakeAudioFileAccessor(1.0);
         var layer = new LayerObject("layer", "layer");
         // クリップはフレーム60（1秒位置）から開始
-        layer.Objects.Add(CreateAudioClip(60, 179, volume: 100));
+        layer.AddClip(CreateAudioClip(60, 179, volume: 100));
         layer.AudioEffects.Add(new VolumeFadeEffect { In = 1.0f, Out = 0f });
 
         // タイムライン位置60フレーム（=44100サンプル）から1秒分を要求
@@ -122,7 +122,7 @@ public class LayerObjectAudioTests
     {
         var accessor = new FakeAudioFileAccessor(1.0);
         var layer = new LayerObject("layer", "layer");
-        layer.Objects.Add(CreateAudioClip(0, 10, volume: 100));
+        layer.AddClip(CreateAudioClip(0, 10, volume: 100));
         int frameSamples = SampleRate / (int)FrameRate;
 
         var chunk = await layer.GetAudioChunkAsync(CreateContext(0, frameSamples * 12L, 1.0, accessor));
@@ -137,7 +137,7 @@ public class LayerObjectAudioTests
     {
         var accessor = new FakeAudioFileAccessor(1.0);
         var layer = new LayerObject("layer", "layer");
-        layer.Objects.Add(CreateAudioClip(5, 5, volume: 100));
+        layer.AddClip(CreateAudioClip(5, 5, volume: 100));
         int frameSamples = SampleRate / (int)FrameRate;
 
         var chunk = await layer.GetAudioChunkAsync(CreateContext(frameSamples * 5L, frameSamples * 2L, 1.0, accessor));
@@ -154,8 +154,8 @@ public class LayerObjectAudioTests
         for (int i = 0; i < 2; i++)
         {
             var layer = new LayerObject($"layer-{i}", $"layer-{i}") { Volume = 80 };
-            layer.Objects.Add(CreateAudioClip(0, 119, volume: 100));
-            timeline.Layers.Add(layer);
+            layer.AddClip(CreateAudioClip(0, 119, volume: 100));
+            timeline.AddLayer(layer);
         }
 
         var chunk = await timeline.GetAudioChunkAsync(CreateContext(0, SampleRate, 2.0, accessor));
@@ -172,8 +172,8 @@ public class LayerObjectAudioTests
         for (int i = 0; i < 2; i++)
         {
             var layer = new LayerObject($"layer-{i}", $"layer-{i}") { Volume = 100 };
-            layer.Objects.Add(CreateAudioClip(0, 119, volume: 100));
-            timeline.Layers.Add(layer);
+            layer.AddClip(CreateAudioClip(0, 119, volume: 100));
+            timeline.AddLayer(layer);
         }
 
         var chunk = await timeline.GetAudioChunkAsync(CreateContext(0, SampleRate, 2.0, accessor));

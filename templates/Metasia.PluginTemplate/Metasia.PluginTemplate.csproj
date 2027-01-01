@@ -7,9 +7,9 @@
     <IsPackable>false</IsPackable>
     <!-- 作成するプラグインに合わせてAssemblyNameと各版を書き換える -->
     <AssemblyName>Metasia.PluginTemplate</AssemblyName>
-    <MetasiaPluginVersion>0.26.0-preview.1</MetasiaPluginVersion>
+    <MetasiaPluginVersion>0.27.0-preview.1</MetasiaPluginVersion>
     <MetasiaAbstractionsVersion>0.7.0-preview.1</MetasiaAbstractionsVersion>
-    <MetasiaCoreVersion>0.7.0-preview.1</MetasiaCoreVersion>
+    <MetasiaCoreVersion>0.8.0-preview.1</MetasiaCoreVersion>
     <AvaloniaVersion>12.1.5</AvaloniaVersion>
     <!-- このリポジトリの中からビルドするときだけtrueにする。公開パッケージを使う場合はfalseのまま -->
     <UseLocalMetasiaSource Condition="'$(UseLocalMetasiaSource)' == ''">false</UseLocalMetasiaSource>
