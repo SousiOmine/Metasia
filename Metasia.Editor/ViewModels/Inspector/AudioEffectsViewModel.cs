@@ -78,8 +78,45 @@ public class AudioEffectsViewModel : ViewModelBase
 
     private void LoadEffects()
     {
+        if (_disposed) return;
+        if (_isReloading)
+        {
+            _reloadPending = true;
+            return;
+        }
+        do
+        {
+            _reloadPending = false;
+            _isReloading = true;
+            try
+            {
+                LoadEffectsCore();
+            }
+            finally
+            {
+                _isReloading = false;
+            }
+        }
+        while (_reloadPending && !_disposed);
+    }
+
+    private void DrainPendingReload()
+    {
+        if (_disposed || !_reloadPending)
+        {
+            return;
+        }
+
+        _reloadPending = false;
+        LoadEffects();
+    }
+
+    private void LoadEffectsCore()
+    {
         var selectedId = SelectedAudioEffectItem is null ? string.Empty : SelectedAudioEffectItem.EffectId;
-        AudioEffectItems.Clear();
+        _selectedAudioEffectItem = null;
+        this.RaisePropertyChanged(nameof(SelectedAudioEffectItem));
+        DisposeEffectItems();
 
         for (int i = 0; i < _target.AudioEffects.Count; i++)
         {
@@ -93,17 +130,54 @@ public class AudioEffectsViewModel : ViewModelBase
                 changeIsActive: isActive => TryChangeEffectIsActive(effect.Id, isActive)));
         }
 
-        if (AudioEffectItems.Any(x => x.EffectId == selectedId))
-        {
-            SelectedAudioEffectItem = AudioEffectItems.First(x => x.EffectId == selectedId);
-        }
+        _selectedAudioEffectItem = AudioEffectItems.FirstOrDefault(x => x.EffectId == selectedId);
+        this.RaisePropertyChanged(nameof(SelectedAudioEffectItem));
+        LoadPropertiesCore();
+    }
 
-        LoadProperties();
+    private void DisposeEffectItems()
+    {
+        var items = AudioEffectItems.ToArray();
+        AudioEffectItems.Clear();
+        foreach (var item in items)
+        {
+            item.Dispose();
+        }
+    }
+
+    private void DisposeProperties()
+    {
+        var properties = Properties.ToArray();
+        Properties.Clear();
+        foreach (var property in properties)
+        {
+            property.Dispose();
+        }
     }
 
     private void LoadProperties()
     {
-        Properties.Clear();
+        if (_disposed) return;
+        if (_isReloading)
+        {
+            _reloadPending = true;
+            return;
+        }
+        _isReloading = true;
+        try
+        {
+            LoadPropertiesCore();
+        }
+        finally
+        {
+            _isReloading = false;
+        }
+        DrainPendingReload();
+    }
+
+    private void LoadPropertiesCore()
+    {
+        DisposeProperties();
         var selectedEffect = _target.AudioEffects.FirstOrDefault(x => x.Id == SelectedAudioEffectItem?.EffectId);
         if (selectedEffect is null) return;
 
@@ -147,13 +221,22 @@ public class AudioEffectsViewModel : ViewModelBase
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing && !_disposed)
         {
+            _disposed = true;
             _projectState.TimelineChanged -= LoadEffects;
+            DisposeProperties();
+            DisposeEffectItems();
+            _selectedAudioEffectItem = null;
+            this.RaisePropertyChanged(nameof(SelectedAudioEffectItem));
         }
 
         base.Dispose(disposing);
     }
+
+    private bool _disposed;
+    private bool _isReloading;
+    private bool _reloadPending;
 }
 
 public sealed class AudioEffectItemViewModel : ViewModelBase

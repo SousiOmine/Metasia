@@ -2,6 +2,8 @@ using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
+using System.Linq;
+using System.Reactive.Disposables;
 using System.Windows.Input;
 using Metasia.Core.Coordinate;
 using ReactiveUI;
@@ -13,6 +15,8 @@ namespace Metasia.Editor.ViewModels.Inspector.Properties.Components;
 public class MetaNumberCoordPointViewModel : ViewModelBase
 {
     private readonly IInterpolationLogicMenuItemViewModelFactory _interpolationLogicMenuItemFactory;
+    private readonly SerialDisposable _pointFrameSubscription = new();
+    private bool _disposed;
     public enum PointType
     {
         Start,
@@ -153,7 +157,7 @@ public class MetaNumberCoordPointViewModel : ViewModelBase
         _parentViewModel = parentViewModel;
         _target = target;
         RefreshFromTarget(target, pointType, min, max, recommendedMin, recommendedMax);
-        this.WhenAnyValue(vm => vm.PointFrame).Subscribe(_ =>
+        _pointFrameSubscription.Disposable = this.WhenAnyValue(vm => vm.PointFrame).Subscribe(_ =>
         {
             TryPreviewFrameChange();
         });
@@ -309,5 +313,22 @@ public class MetaNumberCoordPointViewModel : ViewModelBase
         {
             _parentViewModel.UpdatePointFrame(_target, beforeFrame, PointFrame);
         }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && !_disposed)
+        {
+            _disposed = true;
+            _pointFrameSubscription.Dispose();
+            var menuItems = InterpolationMenuItems.ToArray();
+            InterpolationMenuItems.Clear();
+            foreach (var menuItem in menuItems)
+            {
+                menuItem.Dispose();
+            }
+        }
+
+        base.Dispose(disposing);
     }
 }

@@ -17,7 +17,7 @@ using ReactiveUI;
 
 namespace Metasia.Editor.ViewModels.Inspector.Properties;
 
-public class MetaDoubleParamPropertyViewModel : ViewModelBase, IDisposable
+public class MetaDoubleParamPropertyViewModel : ViewModelBase
 {
     public string PropertyDisplayName
     {
@@ -188,6 +188,7 @@ public class MetaDoubleParamPropertyViewModel : ViewModelBase, IDisposable
 
     private void OnTimelineChanged()
     {
+        if (_disposed) return;
         RefreshPropertyValue();
     }
 
@@ -323,20 +324,16 @@ public class MetaDoubleParamPropertyViewModel : ViewModelBase, IDisposable
             _selectionState, _owner, _propertyIdentifier, typeof(MetaDoubleParam), _allowMultiClipApply);
     }
 
-    public void Dispose()
-    {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
+    private bool _disposed;
 
-    protected virtual void Dispose(bool disposing)
+    protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing && !_disposed)
         {
-            if (_projectState != null)
-            {
-                _projectState.TimelineChanged -= OnTimelineChanged;
-            }
+            _disposed = true;
+            _projectState.TimelineChanged -= OnTimelineChanged;
         }
+
+        base.Dispose(disposing);
     }
 }

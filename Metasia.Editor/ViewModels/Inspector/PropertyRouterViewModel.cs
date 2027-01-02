@@ -165,6 +165,7 @@ public class PropertyRouterViewModel : ViewModelBase
     private bool _isIntParamProperty = false;
     private bool _usePlaceholder;
     private ObjectPropertyFinder.EditablePropertyInfo _propertyInfo;
+    private bool _disposed;
     private readonly bool _allowMultiClipApply;
     private readonly IMetaNumberParamPropertyViewModelFactory _metaNumberParamPropertyViewModelFactory;
     private readonly IMediaPathPropertyViewModelFactory _mediaPathPropertyViewModelFactory;
@@ -368,7 +369,30 @@ public class PropertyRouterViewModel : ViewModelBase
 
     private void OnTimelineChanged()
     {
+        if (_disposed) return;
         RestructureProperty();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && !_disposed)
+        {
+            _disposed = true;
+            _projectState.TimelineChanged -= OnTimelineChanged;
+            MetaNumberParamPropertyVm?.Dispose();
+            MediaPathPropertyVm?.Dispose();
+            StringPropertyVm?.Dispose();
+            FontPropertyVm?.Dispose();
+            MetaDoubleParamPropertyVm?.Dispose();
+            MetaEnumParamPropertyVm?.Dispose();
+            ColorPropertyVm?.Dispose();
+            LayerTargetPropertyVm?.Dispose();
+            BlendModeParamPropertyVm?.Dispose();
+            BoolPropertyVm?.Dispose();
+            IntParamPropertyVm?.Dispose();
+        }
+
+        base.Dispose(disposing);
     }
 
 }

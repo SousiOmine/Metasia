@@ -59,12 +59,15 @@ public class InterpolationLogicMenuItemViewModel : ViewModelBase
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing && !_disposed)
         {
+            _disposed = true;
             _projectState.TimelineChanged -= OnTimelineChanged;
         }
         base.Dispose(disposing);
     }
+
+    private bool _disposed;
 
     private void OnSelected()
     {
@@ -74,6 +77,11 @@ public class InterpolationLogicMenuItemViewModel : ViewModelBase
 
     private void OnTimelineChanged()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         if (_targetCoordPoint.InterpolationLogic?.GetType() == _interpolationLogicType)
         {
             Header = " ・ " + GetHeader(_interpolationLogicType);

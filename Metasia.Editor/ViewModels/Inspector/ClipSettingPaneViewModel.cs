@@ -21,7 +21,7 @@ public class ClipSettingPaneViewModel : ViewModelBase
         get => _targetObject;
         set
         {
-            if (_targetObject == value) return;
+            if (_disposed || _targetObject == value) return;
             _targetObject = value;
             TargetObjectChanged?.Invoke(this, EventArgs.Empty);
             this.RaisePropertyChanged(nameof(IsAudible));
@@ -71,6 +71,7 @@ public class ClipSettingPaneViewModel : ViewModelBase
     private readonly IVisualEffectsViewModelFactory _visualEffectsViewModelFactory;
     private readonly IEditingService _editingService;
     private readonly IProjectState _projectState;
+    private bool _disposed;
     public ClipSettingPaneViewModel(
         IPropertyRouterViewModelFactory propertyRouterViewModelFactory,
         IAudioEffectsViewModelFactory audioEffectsViewModelFactory,
@@ -93,13 +94,13 @@ public class ClipSettingPaneViewModel : ViewModelBase
 
     private void buildSettingUI()
     {
-        if (TargetObject is null) return;
+        ClearSettingUI();
+        if (TargetObject is null || _disposed) return;
 
         IsActiveCheck = TargetObject.IsActive;
 
         var editableProperties = ObjectPropertyFinder.FindEditableProperties(TargetObject);
 
-        Properties.Clear();
         foreach (var property in editableProperties)
         {
             Properties.Add(_propertyRouterViewModelFactory.Create(property, allowMultiClipApply: true));
@@ -116,6 +117,27 @@ public class ClipSettingPaneViewModel : ViewModelBase
         }
     }
 
+    private void ClearSettingUI()
+    {
+        var properties = Properties.ToArray();
+        Properties.Clear();
+        foreach (var property in properties)
+        {
+            property.Dispose();
+        }
+
+        if (AudioEffectsVm is { } audioEffects)
+        {
+            AudioEffectsVm = null!;
+            audioEffects.Dispose();
+        }
+        if (VisualEffectsVm is { } visualEffects)
+        {
+            VisualEffectsVm = null!;
+            visualEffects.Dispose();
+        }
+    }
+
     private void isActiveCheck_Click()
     {
         if (TargetObject is null) return;
@@ -129,5 +151,17 @@ public class ClipSettingPaneViewModel : ViewModelBase
         _editingService.Edit("クリップの有効状態を変更", session => session.SetClipsActive([TargetObject], IsActiveCheck));
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && !_disposed)
+        {
+            _disposed = true;
+            _targetObject = null;
+            this.RaisePropertyChanged(nameof(TargetObject));
+            TargetObjectChanged?.Invoke(this, EventArgs.Empty);
+            ClearSettingUI();
+        }
 
+        base.Dispose(disposing);
+    }
 }

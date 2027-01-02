@@ -396,11 +396,13 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
 
     private void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
+        if (_disposed) return;
         RefreshFromSelection();
     }
 
     private void OnTimelineChanged()
     {
+        if (_disposed) return;
         RefreshFromSelection();
     }
 
@@ -433,12 +435,15 @@ public class MetaFontParamPropertyViewModel : ViewModelBase
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing && !_disposed)
         {
+            _disposed = true;
             _selectionState.SelectionChanged -= OnSelectionChanged;
             _projectState.TimelineChanged -= OnTimelineChanged;
         }
 
         base.Dispose(disposing);
     }
+
+    private bool _disposed;
 }

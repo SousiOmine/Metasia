@@ -149,22 +149,14 @@ public class BlendModeParamPropertyViewModel : ViewModelBase
         UpdateSelectedIndexFromValue();
     }
 
-    public new void Dispose()
+    protected override void Dispose(bool disposing)
     {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
-
-    protected new virtual void Dispose(bool disposing)
-    {
-        if (!_disposed)
+        if (disposing && !_disposed)
         {
-            if (disposing)
-            {
-                _projectState.TimelineChanged -= OnTimelineChanged;
-            }
-
             _disposed = true;
+            _projectState.TimelineChanged -= OnTimelineChanged;
         }
+
+        base.Dispose(disposing);
     }
 }
