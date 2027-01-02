@@ -1,12 +1,11 @@
+using Metasia.Editor.Services.Logging;
+using Microsoft.Extensions.Logging;
 using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Timers;
-using Avalonia.Threading;
-using Metasia.Core.Objects;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Parameters;
 using Metasia.Editor.Models;
@@ -18,10 +17,8 @@ using ReactiveUI;
 
 namespace Metasia.Editor.ViewModels.Inspector.Properties;
 
-public class LayerTargetPropertyViewModel : ViewModelBase, IDisposable
+public class LayerTargetPropertyViewModel : ViewModelBase
 {
-    private bool _disposed = false;
-
     public string PropertyDisplayName
     {
         get => _propertyDisplayName;
@@ -52,8 +49,7 @@ public class LayerTargetPropertyViewModel : ViewModelBase, IDisposable
             this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(IsLayerCountEnabled));
 
-            var current = new LayerTarget { IsInfinite = _isInfinite, LayerCount = _layerCount };
-            TryValueEnter(previous, current);
+            TryValueEnter(previous);
         }
     }
 
@@ -76,8 +72,7 @@ public class LayerTargetPropertyViewModel : ViewModelBase, IDisposable
 
             if (!_isInfinite)
             {
-                var current = new LayerTarget { IsInfinite = _isInfinite, LayerCount = _layerCount };
-                TryValueEnter(previous, current);
+                TryValueEnter(previous);
             }
         }
     }
@@ -98,10 +93,14 @@ public class LayerTargetPropertyViewModel : ViewModelBase, IDisposable
     private IMetasiaObject? _owner;
     private const double _valueEnterThreshold = 0.2;
 
-    private Timer? _valueEnterTimer;
+    private readonly InputDebounceTimer _valueEnterTimer;
     private bool _isValueEnteringFlag = false;
     private LayerTarget _beforeValue = new LayerTarget();
+    private LayerTarget? _pendingValue;
+    private List<IMetasiaObject>? _pendingOwners;
+    private bool _hasPendingPreview;
     private bool _suppressChangeEvents = false;
+    private bool _disposed;
 
     public LayerTargetPropertyViewModel(
         ISelectionState selectionState,
@@ -122,8 +121,8 @@ public class LayerTargetPropertyViewModel : ViewModelBase, IDisposable
         _allowMultiClipApply = allowMultiClipApply;
         _owner = owner;
 
-        // プロジェクトの変更を検知してプロパティ値を更新
         _projectState.TimelineChanged += OnTimelineChanged;
+        _valueEnterTimer = new InputDebounceTimer(TimeSpan.FromSeconds(_valueEnterThreshold), CommitPendingValue);
     }
 
     private void OnTimelineChanged()
@@ -135,6 +134,7 @@ public class LayerTargetPropertyViewModel : ViewModelBase, IDisposable
 
     private void RefreshPropertyValue()
     {
+        if (_disposed || _isValueEnteringFlag) return;
         var clip = _selectionState.CurrentSelectedClip ?? _selectionState.SelectedClips.FirstOrDefault();
         if (clip is null) return;
 
@@ -153,9 +153,9 @@ public class LayerTargetPropertyViewModel : ViewModelBase, IDisposable
         }
     }
 
-    private void TryValueEnter(LayerTarget previousValue, LayerTarget currentValue)
+    private void TryValueEnter(LayerTarget previousValue)
     {
-        if (_suppressChangeEvents)
+        if (_suppressChangeEvents || _disposed)
         {
             return;
         }
@@ -163,43 +163,94 @@ public class LayerTargetPropertyViewModel : ViewModelBase, IDisposable
         if (!_isValueEnteringFlag)
         {
             _beforeValue = previousValue.Clone();
+            _pendingOwners = ResolveTargetOwners();
+            if (_pendingOwners.Count == 0)
+            {
+                return;
+            }
             _isValueEnteringFlag = true;
         }
 
-        EnsureValueEnterTimer();
-        ValueChanging(currentValue);
-
-        if (_valueEnterTimer is not null)
+        var current = CreateCurrentValue();
+        if (AreEqual(current, _beforeValue))
         {
-            _valueEnterTimer.Stop();
-            _valueEnterTimer.Start();
+            _valueEnterTimer.Cancel();
+            CancelPendingPreview();
+            _isValueEnteringFlag = false;
+            _pendingOwners = null;
+            return;
         }
+
+        _hasPendingPreview = true;
+        _pendingValue = current;
+        ApplyLayerTargetValue(_pendingOwners, current, preview: true);
+        _valueEnterTimer.Restart();
     }
 
-    private void EnsureValueEnterTimer()
+    private LayerTarget CreateCurrentValue()
     {
-        if (_valueEnterTimer is not null)
+        return new LayerTarget { IsInfinite = _isInfinite, LayerCount = _layerCount };
+    }
+
+    private void CancelPendingPreview()
+    {
+        if (!_hasPendingPreview)
         {
             return;
         }
 
-        _valueEnterTimer = new Timer(_valueEnterThreshold * 1000)
+        _hasPendingPreview = false;
+        try
         {
-            AutoReset = false
-        };
-        _valueEnterTimer.Elapsed += (_, _) =>
+            _editingService.CancelPreview();
+        }
+        catch (Exception ex)
         {
-            Dispatcher.UIThread.Post(() =>
-            {
-                var currentValue = new LayerTarget { IsInfinite = _isInfinite, LayerCount = _layerCount };
-                if (!AreEqual(currentValue, _beforeValue))
-                {
-                    UpdateLayerTargetValue(_beforeValue, currentValue);
-                }
+            AppLogging.For(typeof(LayerTargetPropertyViewModel)).LogError(ex, "対象レイヤー指定のプレビューを取り消せませんでした。");
+        }
+    }
 
-                _isValueEnteringFlag = false;
-            });
-        };
+    internal void CommitPendingValue()
+    {
+        if (!_isValueEnteringFlag)
+        {
+            return;
+        }
+
+        _isValueEnteringFlag = false;
+        var owners = _pendingOwners;
+        var value = _pendingValue;
+        _pendingOwners = null;
+        _pendingValue = null;
+        if (owners is null || owners.Count == 0 || value is null)
+        {
+            _hasPendingPreview = false;
+            return;
+        }
+
+        if (AreEqual(value, _beforeValue))
+        {
+            CancelPendingPreview();
+            return;
+        }
+
+        try
+        {
+            ApplyLayerTargetValue(owners, value, preview: false);
+            _hasPendingPreview = false;
+        }
+        catch (Exception ex)
+        {
+            CancelPendingPreview();
+            _suppressChangeEvents = true;
+            _isInfinite = _beforeValue.IsInfinite;
+            _layerCount = _beforeValue.IsInfinite ? 5 : _beforeValue.LayerCount;
+            _suppressChangeEvents = false;
+            this.RaisePropertyChanged(nameof(IsInfinite));
+            this.RaisePropertyChanged(nameof(LayerCount));
+            this.RaisePropertyChanged(nameof(IsLayerCountEnabled));
+            AppLogging.For(typeof(LayerTargetPropertyViewModel)).LogError(ex, "未確定の対象レイヤー指定を確定できませんでした。");
+        }
     }
 
     private bool AreEqual(LayerTarget a, LayerTarget b)
@@ -207,25 +258,9 @@ public class LayerTargetPropertyViewModel : ViewModelBase, IDisposable
         return a.IsInfinite == b.IsInfinite && a.LayerCount == b.LayerCount;
     }
 
-    private void ValueChanging(LayerTarget currentValue)
+    private void ApplyLayerTargetValue(List<IMetasiaObject>? owners, LayerTarget value, bool preview)
     {
-        PreviewUpdateLayerTargetValue(_beforeValue, currentValue);
-    }
-
-    private void UpdateLayerTargetValue(LayerTarget beforeValue, LayerTarget value)
-    {
-        ApplyLayerTargetValue(value, preview: false);
-    }
-
-    private void PreviewUpdateLayerTargetValue(LayerTarget beforeValue, LayerTarget value)
-    {
-        ApplyLayerTargetValue(value, preview: true);
-    }
-
-    private void ApplyLayerTargetValue(LayerTarget value, bool preview)
-    {
-        var owners = ResolveTargetOwners();
-        if (owners.Count == 0)
+        if (owners is null || owners.Count == 0)
         {
             return;
         }
@@ -256,34 +291,22 @@ public class LayerTargetPropertyViewModel : ViewModelBase, IDisposable
             .ToList();
     }
 
-    public void Dispose()
+    protected override void Dispose(bool disposing)
     {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
-
-    protected virtual void Dispose(bool disposing)
-    {
-        if (!_disposed)
+        if (disposing && !_disposed)
         {
-            if (disposing)
-            {
-                // イベント購読を解除
-                if (_projectState != null)
-                {
-                    _projectState.TimelineChanged -= OnTimelineChanged;
-                }
-
-                // タイマーを破棄
-                if (_valueEnterTimer != null)
-                {
-                    _valueEnterTimer.Stop();
-                    _valueEnterTimer.Dispose();
-                    _valueEnterTimer = null;
-                }
-            }
-
             _disposed = true;
+            _projectState.TimelineChanged -= OnTimelineChanged;
+            try
+            {
+                CommitPendingValue();
+            }
+            finally
+            {
+                _valueEnterTimer.Dispose();
+            }
         }
+
+        base.Dispose(disposing);
     }
 }

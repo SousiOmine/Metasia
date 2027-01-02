@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
+using Avalonia;
 using Avalonia.Threading;
 using Metasia.Core.Coordinate;
 using Metasia.Core.Objects;
@@ -72,6 +73,7 @@ public class MetaNumberParamPropertyViewModel : ViewModelBase
     private bool _isMovable;
     private bool _allowMultiClipApply;
     private IMetasiaObject? _owner;
+    private bool _disposed;
     public MetaNumberParamPropertyViewModel(
         IMetaNumberCoordPointViewModelFactory coordPointViewModelFactory,
         ISelectionState selectionState,
@@ -272,7 +274,12 @@ public class MetaNumberParamPropertyViewModel : ViewModelBase
 
     private void OnTimelineChanged()
     {
-        if (Dispatcher.UIThread.CheckAccess())
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (Application.Current is null || Dispatcher.UIThread.CheckAccess())
         {
             RestructureParams();
             return;
@@ -283,6 +290,11 @@ public class MetaNumberParamPropertyViewModel : ViewModelBase
 
     private void RestructureParams()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         IsMovable = _propertyValue.IsMovable;
         var desiredPoints = new List<(CoordPoint, MetaNumberCoordPointViewModel.PointType)>
         {
@@ -309,7 +321,9 @@ public class MetaNumberParamPropertyViewModel : ViewModelBase
             var isDesired = desiredPoints.Any(p => p.Item1.Id == existingPoint.TargetId);
             if (!isDesired)
             {
+                var removed = CoordPoints[i];
                 CoordPoints.RemoveAt(i);
+                removed.Dispose();
             }
         }
 
@@ -361,4 +375,20 @@ public class MetaNumberParamPropertyViewModel : ViewModelBase
         }
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && !_disposed)
+        {
+            _disposed = true;
+            _projectState.TimelineChanged -= OnTimelineChanged;
+            var points = CoordPoints.ToArray();
+            CoordPoints.Clear();
+            foreach (var point in points)
+            {
+                point.Dispose();
+            }
+        }
+
+        base.Dispose(disposing);
+    }
 }

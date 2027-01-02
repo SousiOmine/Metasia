@@ -78,8 +78,45 @@ public class VisualEffectsViewModel : ViewModelBase
 
     private void LoadEffects()
     {
+        if (_disposed) return;
+        if (_isReloading)
+        {
+            _reloadPending = true;
+            return;
+        }
+        do
+        {
+            _reloadPending = false;
+            _isReloading = true;
+            try
+            {
+                LoadEffectsCore();
+            }
+            finally
+            {
+                _isReloading = false;
+            }
+        }
+        while (_reloadPending && !_disposed);
+    }
+
+    private void DrainPendingReload()
+    {
+        if (_disposed || !_reloadPending)
+        {
+            return;
+        }
+
+        _reloadPending = false;
+        LoadEffects();
+    }
+
+    private void LoadEffectsCore()
+    {
         var selectedId = SelectedVisualEffectItem is null ? string.Empty : SelectedVisualEffectItem.EffectId;
-        VisualEffectItems.Clear();
+        _selectedVisualEffectItem = null;
+        this.RaisePropertyChanged(nameof(SelectedVisualEffectItem));
+        DisposeEffectItems();
 
         for (int i = 0; i < _target.VisualEffects.Count; i++)
         {
@@ -93,19 +130,55 @@ public class VisualEffectsViewModel : ViewModelBase
                 changeIsActive: isActive => TryChangeEffectIsActive(effect.Id, isActive)));
         }
 
-        if (VisualEffectItems.Any(x => x.EffectId == selectedId))
+        var nextSelected = VisualEffectItems.FirstOrDefault(x => x.EffectId == selectedId);
+        _selectedVisualEffectItem = nextSelected;
+        this.RaisePropertyChanged(nameof(SelectedVisualEffectItem));
+        LoadPropertiesCore();
+    }
+
+    private void DisposeEffectItems()
+    {
+        var items = VisualEffectItems.ToArray();
+        VisualEffectItems.Clear();
+        foreach (var item in items)
         {
-            SelectedVisualEffectItem = VisualEffectItems.First(x => x.EffectId == selectedId);
+            item.Dispose();
         }
-        else
+    }
+
+    private void DisposeProperties()
+    {
+        var properties = Properties.ToArray();
+        Properties.Clear();
+        foreach (var property in properties)
         {
-            LoadProperties();
+            property.Dispose();
         }
     }
 
     private void LoadProperties()
     {
-        Properties.Clear();
+        if (_disposed) return;
+        if (_isReloading)
+        {
+            _reloadPending = true;
+            return;
+        }
+        _isReloading = true;
+        try
+        {
+            LoadPropertiesCore();
+        }
+        finally
+        {
+            _isReloading = false;
+        }
+        DrainPendingReload();
+    }
+
+    private void LoadPropertiesCore()
+    {
+        DisposeProperties();
         var selectedEffect = _target.VisualEffects.FirstOrDefault(x => x.Id == SelectedVisualEffectItem?.EffectId);
         if (selectedEffect is null) return;
 
@@ -149,13 +222,22 @@ public class VisualEffectsViewModel : ViewModelBase
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing && !_disposed)
         {
+            _disposed = true;
             _projectState.TimelineChanged -= LoadEffects;
+            DisposeProperties();
+            DisposeEffectItems();
+            _selectedVisualEffectItem = null;
+            this.RaisePropertyChanged(nameof(SelectedVisualEffectItem));
         }
 
         base.Dispose(disposing);
     }
+
+    private bool _disposed;
+    private bool _isReloading;
+    private bool _reloadPending;
 }
 
 public sealed class VisualEffectItemViewModel : ViewModelBase

@@ -42,6 +42,7 @@ public class MediaPathPropertyViewModel : ViewModelBase
     private readonly ProjectUiWorkflow _projectUiWorkflow;
     private readonly bool _allowMultiClipApply;
     private readonly IMetasiaObject? _owner;
+    private bool _disposed;
 
     public MediaPathPropertyViewModel(
         string propertyIdentifier,
@@ -79,6 +80,7 @@ public class MediaPathPropertyViewModel : ViewModelBase
 
     private void TimelineChanged()
     {
+        if (_disposed) return;
         _fileName = _target?.FileName ?? "";
     }
 
@@ -135,5 +137,16 @@ public class MediaPathPropertyViewModel : ViewModelBase
         }
 
         return patterns.Count > 0 ? patterns.ToArray() : ["*"];
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && !_disposed)
+        {
+            _disposed = true;
+            _projectState.TimelineChanged -= TimelineChanged;
+        }
+
+        base.Dispose(disposing);
     }
 }

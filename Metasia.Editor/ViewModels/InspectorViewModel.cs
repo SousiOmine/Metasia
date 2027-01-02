@@ -16,10 +16,10 @@ namespace Metasia.Editor.ViewModels
     {
         public ObservableCollection<ClipSettingPaneViewModel> ClipSettingPanes { get; set; } = new();
 
-        private string _testCharacters = String.Empty;
         private readonly ISelectionState _selectionState;
         private readonly IProjectState _projectState;
         private readonly IClipSettingPaneViewModelFactory _clipSettingPaneViewModelFactory;
+        private bool _disposed;
         public InspectorViewModel(ISelectionState selectionState, IProjectState projectState, IClipSettingPaneViewModelFactory clipSettingPaneViewModelFactory)
         {
             ArgumentNullException.ThrowIfNull(selectionState);
@@ -33,17 +33,37 @@ namespace Metasia.Editor.ViewModels
 
         private void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
-            if (e.SelectedClips.Count > 0)
+            ClearPanes();
+            if (_disposed || e.SelectedClips.Count == 0)
             {
-                ClipSettingPanes.Clear();
-                var clipSettingPaneViewModel = _clipSettingPaneViewModelFactory.Create();
-                clipSettingPaneViewModel.TargetObject = e.SelectedClips.FirstOrDefault();
-                ClipSettingPanes.Add(clipSettingPaneViewModel);
+                return;
             }
-            else
+
+            var clipSettingPaneViewModel = _clipSettingPaneViewModelFactory.Create();
+            clipSettingPaneViewModel.TargetObject = e.SelectedClips.FirstOrDefault();
+            ClipSettingPanes.Add(clipSettingPaneViewModel);
+        }
+
+        private void ClearPanes()
+        {
+            var panes = ClipSettingPanes.ToArray();
+            ClipSettingPanes.Clear();
+            foreach (var pane in panes)
             {
-                ClipSettingPanes.Clear();
+                pane.Dispose();
             }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && !_disposed)
+            {
+                _disposed = true;
+                _selectionState.SelectionChanged -= OnSelectionChanged;
+                ClearPanes();
+            }
+
+            base.Dispose(disposing);
         }
     }
 }

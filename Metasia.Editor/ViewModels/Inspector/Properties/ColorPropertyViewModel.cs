@@ -1,12 +1,12 @@
+using Metasia.Editor.Services.Logging;
+using Microsoft.Extensions.Logging;
 using Metasia.Editor.Services.Notification;
 using Metasia.Editor.Models.States;
 using Metasia.Editor.Models.EditCommands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Timers;
 using Avalonia.Media;
-using Avalonia.Threading;
 using Metasia.Core.Objects;
 using Metasia.Core.Objects.Parameters.Color;
 using Metasia.Editor.Models;
@@ -61,10 +61,14 @@ public class ColorPropertyViewModel : ViewModelBase
     private readonly IMetasiaObject? _owner;
     private const double _valueEnterThreshold = 0.2;
 
-    private Timer? _valueEnterTimer;
+    private readonly InputDebounceTimer _valueEnterTimer;
     private bool _isValueEnteringFlag = false;
     private Color _beforeColor;
+    private Color _pendingColor;
+    private List<IMetasiaObject>? _pendingOwners;
+    private bool _hasPendingPreview;
     private bool _suppressChangeEvents = false;
+    private bool _disposed;
 
     public ColorPropertyViewModel(
         ISelectionState selectionState,
@@ -84,11 +88,12 @@ public class ColorPropertyViewModel : ViewModelBase
         _projectState = projectState;
         _allowMultiClipApply = allowMultiClipApply;
         _owner = owner;
+        _valueEnterTimer = new InputDebounceTimer(TimeSpan.FromSeconds(_valueEnterThreshold), CommitPendingValue);
     }
 
     private void TryValueEnter(Color previousValue)
     {
-        if (_suppressChangeEvents)
+        if (_suppressChangeEvents || _disposed)
         {
             return;
         }
@@ -96,71 +101,101 @@ public class ColorPropertyViewModel : ViewModelBase
         if (!_isValueEnteringFlag)
         {
             _beforeColor = previousValue;
+            _pendingOwners = ResolveTargetOwners();
+            if (_pendingOwners.Count == 0)
+            {
+                return;
+            }
             _isValueEnteringFlag = true;
         }
 
         if (SelectedColor.Equals(_beforeColor))
         {
+            _valueEnterTimer.Cancel();
+            CancelPendingPreview();
             _isValueEnteringFlag = false;
+            _pendingOwners = null;
             return;
         }
 
-        EnsureValueEnterTimer();
         ValueChanging();
-
-        if (_valueEnterTimer is not null)
-        {
-            _valueEnterTimer.Stop();
-            _valueEnterTimer.Start();
-        }
-    }
-
-    private void EnsureValueEnterTimer()
-    {
-        if (_valueEnterTimer is not null)
-        {
-            return;
-        }
-
-        _valueEnterTimer = new Timer(_valueEnterThreshold * 1000)
-        {
-            AutoReset = false
-        };
-        _valueEnterTimer.Elapsed += (_, _) =>
-        {
-            Dispatcher.UIThread.Post(() =>
-            {
-                if (!SelectedColor.Equals(_beforeColor))
-                {
-                    UpdateColorValue(_beforeColor, SelectedColor);
-                }
-
-                _isValueEnteringFlag = false;
-            });
-        };
+        _valueEnterTimer.Restart();
     }
 
     private void ValueChanging()
     {
-        PreviewUpdateColorValue(_beforeColor, SelectedColor);
+        if (_pendingOwners is null || _pendingOwners.Count == 0)
+        {
+            return;
+        }
+
+        _hasPendingPreview = true;
+        _pendingColor = SelectedColor;
+        ApplyColorValue(_pendingOwners, ToColorRgb8(_pendingColor), preview: true);
     }
 
-    private void UpdateColorValue(Color beforeValue, Color value)
+    private void CancelPendingPreview()
     {
+        if (!_hasPendingPreview)
+        {
+            return;
+        }
+
+        _hasPendingPreview = false;
+        try
+        {
+            _editingService.CancelPreview();
+        }
+        catch (Exception ex)
+        {
+            AppLogging.For(typeof(ColorPropertyViewModel)).LogError(ex, "色プロパティのプレビューを取り消せませんでした。");
+        }
+    }
+
+    internal void CommitPendingValue()
+    {
+        if (!_isValueEnteringFlag)
+        {
+            return;
+        }
+
+        _isValueEnteringFlag = false;
+        var owners = _pendingOwners;
+        var value = _pendingColor;
+        _pendingOwners = null;
+        if (owners is null || owners.Count == 0)
+        {
+            _hasPendingPreview = false;
+            return;
+        }
+
+        if (value.Equals(_beforeColor))
+        {
+            CancelPendingPreview();
+            return;
+        }
+
         var afterColor = ToColorRgb8(value);
-        _propertyValue = afterColor;
-        ApplyColorValue(afterColor, preview: false);
+        try
+        {
+            ApplyColorValue(owners, afterColor, preview: false);
+            _propertyValue = afterColor;
+            _hasPendingPreview = false;
+        }
+        catch (Exception ex)
+        {
+            CancelPendingPreview();
+            _suppressChangeEvents = true;
+            _selectedColor = _beforeColor;
+            _suppressChangeEvents = false;
+            this.RaisePropertyChanged(nameof(SelectedColor));
+            AppLogging.For(typeof(ColorPropertyViewModel)).LogError(ex, "未確定の色プロパティを確定できませんでした。");
+        }
     }
 
-    private void PreviewUpdateColorValue(Color beforeValue, Color value)
+    private void ApplyColorValue(List<IMetasiaObject>? owners, ColorRgb8 value, bool preview)
     {
-        ApplyColorValue(ToColorRgb8(value), preview: true);
-    }
-
-    private void ApplyColorValue(ColorRgb8 value, bool preview)
-    {
-        var owners = ResolveTargetOwners();
-        if (owners.Count == 0)
+        if (owners is null || owners.Count == 0)
         {
             return;
         }
@@ -189,6 +224,24 @@ public class ColorPropertyViewModel : ViewModelBase
             .ResolveEditablePropertyTargets(_selectionState, _owner, _propertyIdentifier, typeof(ColorRgb8), _allowMultiClipApply)
             .Select(target => target.Owner)
             .ToList();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && !_disposed)
+        {
+            _disposed = true;
+            try
+            {
+                CommitPendingValue();
+            }
+            finally
+            {
+                _valueEnterTimer.Dispose();
+            }
+        }
+
+        base.Dispose(disposing);
     }
 
     private static Color ToAvaloniaColor(ColorRgb8 value)
